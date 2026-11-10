@@ -1,0 +1,85 @@
+# Módulos e camadas do ARGOS
+
+## Estado desta fundação
+
+Há um pai/agregador Maven e sete projetos filhos: `application`, `auth`, `sessions`, `participation`, `events`, `evidence` e `realtime`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns e ainda não possuem regras ou casos de uso implementados.
+
+Os limites funcionais são reconhecidos por packages anotados, mesmo estando em projetos Maven separados. Cada módulo contém:
+
+```text
+<modulo>/
+├── pom.xml
+└── src/
+    ├── main/
+    │   ├── java/br/edu/argos/<modulo>/
+    │   │   ├── package-info.java          # @ApplicationModule
+    │   │   └── api/package-info.java      # @NamedInterface("api")
+    │   └── resources/.gitkeep
+    └── test/java/.gitkeep
+```
+
+Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout; não representam funcionalidades.
+
+## Responsabilidades futuras dos módulos funcionais
+
+| Módulo | Responsabilidades | Limites |
+| --- | --- | --- |
+| `auth` | Integração IAM/SUAP; usuários institucionais; identidade autenticada; perfis e permissões gerais; contratos de identidade. | Não implementa login próprio nem emissão manual de JWT. O fluxo institucional ainda será detalhado. |
+| `sessions` | Criar, configurar e consultar sessões; códigos temporários; início e fim; políticas de monitoramento; categorias e regras de bloqueio da sessão. | É a autoridade sobre o ciclo de vida e a autorização temporal do monitoramento. |
+| `participation` | Solicitações de ingresso; identificação de participantes/dispositivos; vínculo sessão–participante–dispositivo; aprovação/rejeição pelo aplicador; estado de participação e conexão. | Não assume a propriedade do ciclo de vida da sessão ou da identidade institucional. |
+| `events` | Recepção de eventos do cliente; validação do contexto autorizado; persistência; idempotência das retransmissões; histórico; regras e alertas. | Eventos e alertas são registros de apoio e não prova automática de fraude. |
+| `evidence` | Solicitar upload; autorizar temporariamente o armazenamento; metadados e referências; associação ao evento; consulta e acesso autorizado; futura integração MinIO/S3. | A captura da tela pertence ao cliente nativo. O backend recebe e controla acesso às referências/evidências. |
+| `realtime` | Distribuir notificações e atualizações para a dashboard; assinaturas de sessões; SSE; integração com eventos internos de negócio. | Sem SSE funcional nesta entrega; sem WebSocket ou broker externo para comunicação interna. |
+
+O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os futuros fluxos de eventos/evidências devem verificar explicitamente esse contexto.
+
+## Composição em application
+
+`br.edu.argos.ArgosApplication` inicializa o contexto e realiza o component scan de `br.edu.argos`. O projeto compõe os seis JARs funcionais, os starters MVC/Validation/Security/Actuator, profiles e configurações transversais em `br.edu.argos.config`. Não contém UseCases ou regras de negócio.
+
+O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais verificam arquitetura e política HTTP. O profile `local` permite iniciar o artefato empacotado em loopback. O health permanece anônimo; as demais URLs são negadas enquanto o IAM/SUAP não está definido.
+
+## Convenção para futuras funcionalidades
+
+```text
+br.edu.argos.<modulo>/
+├── api/
+├── usecases/
+├── domain/
+│   └── exceptions/
+├── ports/
+├── http/
+│   ├── controllers/
+│   ├── dto/
+│   │   ├── request/
+│   │   └── response/
+│   └── mappers/
+├── persistence/
+│   ├── entities/
+│   ├── repositories/
+│   └── mappers/
+├── events/
+│   └── listeners/
+└── config/
+```
+
+Essa árvore é uma convenção, não uma lista de diretórios ou classes a criar antecipadamente. Em `realtime`, use `http`, `streaming`, `events/listeners` e `config` conforme necessário, sem domínio ou persistência artificiais. `evidence` poderá usar `storage` quando integrar armazenamento de objetos.
+
+- `api`: contratos públicos mínimos, interfaces, tipos de entrada/saída e eventos destinados a outros módulos. Não expõe representações HTTP ou entidades persistidas.
+- `usecases`: operações de aplicação, coordenação de domínio, validação de aplicação, transações e portas externas. Exemplos de nomenclatura: `CreateSessionUseCase`, `StartSessionUseCase`, `FinishSessionUseCase`, `ApproveParticipationUseCase`, `ReceiveEventUseCase`.
+- `domain`: regras e conceitos de negócio; exceções em `domain.exceptions`.
+- `ports`: interfaces que a aplicação necessita para persistência e outras dependências externas. Implementações ficam nos adapters.
+- `http`: controllers e DTOs exclusivos do transporte. Mappers convertem request/response em comandos/resultados adequados à aplicação.
+- `persistence`: entidades, repositories e mappers exclusivos do armazenamento; implementa portas sem vazar detalhes para consumidores de outros módulos.
+- `events/listeners`: integração com eventos internos, respeitando os contratos expostos em `api` quando cruzar módulos.
+- `config`: configuração interna do módulo.
+
+Um UseCase não depende de DTOs HTTP, controllers, adapters de infraestrutura nem de entidades JPA/repositories concretos de outro módulo. As operações não são agrupadas em serviços genéricos sem responsabilidade clara. Não se criam módulos compartilhados sem uma necessidade demonstrada.
+
+## Contratos e evolução
+
+Consumidores de outro módulo só podem usar `<outroModulo>.api`. É proibido importar `domain`, `usecases`, `http`, `persistence` ou demais packages internos de outro módulo, mesmo que suas classes sejam `public` para uso dentro do próprio módulo.
+
+Comunicação síncrona usa APIs públicas; notificações podem usar eventos de aplicação publicados como contratos. Não é necessário RabbitMQ para isso. As permissões máximas estão em [dependencies.md](dependencies.md). Na fundação, nenhuma dependência Maven entre os seis módulos foi adicionada.
+
+O Rota Fácil foi uma referência para nomes e separação de projetos, conforme a solicitação de implementação. Esta organização define seus próprios limites e não depende de código ou componentes desse projeto.

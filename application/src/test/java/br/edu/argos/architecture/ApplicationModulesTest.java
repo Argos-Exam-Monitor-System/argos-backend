@@ -1,0 +1,54 @@
+package br.edu.argos.architecture;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import br.edu.argos.ArgosApplication;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.springframework.modulith.ApplicationModule;
+import org.springframework.modulith.core.ApplicationModules;
+
+class ApplicationModulesTest {
+
+  @Test
+  void verifiesSixBusinessModulesAndTheirBoundaries() {
+    var modules = ApplicationModules.of(ArgosApplication.class);
+
+    assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
+        .containsExactlyInAnyOrder(
+            "auth", "sessions", "participation", "events", "evidence", "realtime");
+    modules.forEach(module -> assertThat(module.getNamedInterfaces().getByName("api")).isPresent());
+
+    modules.verify();
+  }
+
+  @Test
+  void keepsTheAuthorizedDependencyMatrixRestrictedToPublicApis() throws Exception {
+    var allowedDependencies =
+        Map.of(
+            "auth", Set.<String>of(),
+            "sessions", Set.of("auth :: api"),
+            "participation", Set.of("auth :: api", "sessions :: api"),
+            "events", Set.of("sessions :: api", "participation :: api"),
+            "evidence", Set.of("events :: api", "auth :: api"),
+            "realtime",
+                Set.of(
+                    "auth :: api",
+                    "sessions :: api",
+                    "participation :: api",
+                    "events :: api",
+                    "evidence :: api"));
+
+    for (var entry : allowedDependencies.entrySet()) {
+      var modulePackage =
+          Class.forName("br.edu.argos." + entry.getKey() + ".package-info").getPackage();
+      var declaration = modulePackage.getAnnotation(ApplicationModule.class);
+
+      assertThat(declaration).isNotNull();
+      assertThat(declaration.type()).isEqualTo(ApplicationModule.Type.CLOSED);
+      assertThat(declaration.allowedDependencies())
+          .containsExactlyInAnyOrderElementsOf(entry.getValue());
+    }
+  }
+}

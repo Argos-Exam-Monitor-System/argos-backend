@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: argos-backend
+  modulith:
+    detection-strategy: explicitly-annotated
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never

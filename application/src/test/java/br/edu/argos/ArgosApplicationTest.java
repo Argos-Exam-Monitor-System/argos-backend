@@ -1,0 +1,107 @@
+package br.edu.argos;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Validator;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+@Import(ArgosApplicationTest.ProtectedProbe.class)
+class ArgosApplicationTest {
+
+  @LocalServerPort private int port;
+
+  @Autowired private ConfigurableApplicationContext context;
+
+  @Autowired private ObjectMapper objectMapper;
+
+  @Test
+  void loadsApplicationContextWithoutExternalInfrastructure() {
+    assertThat(context.isActive()).isTrue();
+    assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("test");
+    assertThat(context.getBean(ArgosApplication.class)).isNotNull();
+    assertThat(context.getBean(SecurityFilterChain.class)).isNotNull();
+    assertThat(context.getBean(Validator.class)).isNotNull();
+    assertThat(context.getBeansOfType(UserDetailsService.class)).isEmpty();
+  }
+
+  @Test
+  void exposesOnlyHealthStatusWithoutAuthentication() throws Exception {
+    var response = get("/actuator/health");
+
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(objectMapper.readTree(response.body()))
+        .isEqualTo(objectMapper.readTree("{\"status\":\"UP\"}"));
+    assertThat(response.headers().firstValue("X-Content-Type-Options")).contains("nosniff");
+  }
+
+  @Test
+  void deniesAnExistingApplicationEndpointByDefault() throws Exception {
+    // O controller existe apenas no teste: 403 não pode ser confundido com um simples 404.
+    var mappings =
+        context.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
+    assertThat(mappings.getHandlerMethods().values())
+        .anyMatch(handler -> handler.getBeanType().equals(ProtectedProbe.class));
+
+    var response = get("/foundation-security-probe");
+
+    assertThat(response.statusCode()).isEqualTo(403);
+    assertThat(response.body()).doesNotContain("probe-reached");
+    assertThat(response.headers().firstValue("Location")).isEmpty();
+    assertThat(response.headers().firstValue("WWW-Authenticate")).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "/api/sessions",
+        "/unimplemented",
+        "/actuator/env",
+        "/actuator/beans",
+        "/actuator/configprops",
+        "/login"
+      })
+  void deniesUnimplementedAndAdministrativeEndpoints(String path) throws Exception {
+    assertThat(get(path).statusCode()).isEqualTo(403);
+  }
+
+  private HttpResponse<String> get(String path) throws Exception {
+    try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
+      var request =
+          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+              .timeout(Duration.ofSeconds(5))
+              .GET()
+              .build();
+      return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+  }
+
+  @RestController
+  static class ProtectedProbe {
+
+    @GetMapping("/foundation-security-probe")
+    String probe() {
+      return "probe-reached";
+    }
+  }
+}

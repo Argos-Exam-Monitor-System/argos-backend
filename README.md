@@ -71,7 +71,7 @@ Execute os comandos na raiz do projeto:
 java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-O profile `local` escuta em `127.0.0.1:8080`. Para alterar a porta, acrescente `--server.port=8081`. Encerre com `Ctrl+C`.
+O profile `local` escuta em `127.0.0.1:8080`. A porta `8081` é usada pelo Keycloak da infraestrutura local; para alterar a porta do backend, escolha outra livre, por exemplo `--server.port=8082`. Encerre com `Ctrl+C`.
 
 ```bash
 curl -i http://127.0.0.1:8080/actuator/health

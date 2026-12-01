@@ -8,7 +8,7 @@ não uma inferência feita por quem gerou código.
 | --- | --- | --- | --- | --- | --- | --- |
 | #1 | Título não recuperado | [Issue #1](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/1) | [001](001-titulo-da-issue-indisponivel.md) | CONCLUÍDA (informado pela equipe; não verificado) | Não confirmadas | PD-01, PD-02, PD-09 |
 | #2 | Título não recuperado | [Issue #2](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/2) | [002](002-titulo-da-issue-indisponivel.md) | EM TESTES | Não confirmadas | PD-01, PD-02, PD-09 |
-| #6 | T05 · Contrato da API no Swagger | [Issue #6](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/6) | [006](006-contrato-da-api-no-swagger.md) | APROVADA | Nenhuma; #12 (T16-backend) depende desta | PD-03, PD-05, PD-06, PD-07; PD-04, PD-06 e PD-14 do Plano de Testes v5.6; Q-04, Q-07 e Q-10 em aberto |
+| #6 | T05 · Contrato da API no Swagger | [Issue #6](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/6) | [006](006-contrato-da-api-no-swagger.md) | EM REVISÃO | Nenhuma; #12 (T16-backend) depende desta | PD-03, PD-05, PD-06, PD-07; PD-04, PD-06 e PD-14 do Plano de Testes v5.6; Q-04, Q-07 e Q-10 em aberto |
 | #8 | T49 — Migração para Spring Boot 4.x | [Issue #8](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/8) | [008](008-migracao-spring-boot-4.md) | APROVADA | #5 | Execução antecipada autorizada; CI, revisão e integração pendentes |
 
 

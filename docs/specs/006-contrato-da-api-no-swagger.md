@@ -9,7 +9,7 @@
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/6 |
 | Tarefa | T05 |
 | Tipo | Feature (contrato HTTP e de mensageria, sem regra de negócio) |
-| Status | APROVADA |
+| Status | EM REVISÃO (implementação local concluída; faltam a revisão de Murilo e Ayrton, o CI e o PR) |
 | Versão da especificação | 1.0.0 |
 | Aprovação | Responsável pela issue, em 01/12/2026, com as recomendações da seção 11. A revisão de Murilo e Ayrton continua pendente (critério da issue). |
 | Responsável | @Nathan1227n |
@@ -634,8 +634,8 @@ real, com o `SseEmitter` aberto, é da T21.
 
 Fonte das regras de operação: Plano de Testes v5.6, seção 8 (“filas duráveis,
 confirmação de publicação, ack manual após persistência, até três tentativas e DLQ”).
-Os payloads são **Decidido**, exceto onde está indicado. Na Etapa 2, este conteúdo
-vai para `docs/contracts/messaging.md`, e esta seção passa a apontar para lá.
+Os payloads são **Decidido**, exceto onde está indicado. Os campos e os exemplos JSON
+de cada fila estão em [docs/contracts/messaging.md](../contracts/messaging.md).
 
 | Fila | Publica | Consome | Chave de idempotência | Origem |
 | --- | --- | --- | --- | --- |
@@ -653,94 +653,18 @@ Regras de operação:
 - São até três tentativas; depois, a mensagem vai para a DLQ (Issue #17; MQ-009;
   RPT-008).
 - **Proposta:** a DLQ de cada fila se chama `<fila>.dlq`. O `content_type` é
-  `application/json` e o `message_id` é a chave natural (id do lote, `evidence_id` ou
-  `report_id`). JSON em snake_case e datas em UTC, como na API.
+  `application/json` e o `message_id` é a chave natural (`evidence_id`, `report_id` ou,
+  no lote de eventos, o `id` do primeiro evento). JSON em snake_case e datas em UTC, como na API.
 - A topologia (exchanges e bindings) e a forma de contar as tentativas ficam para a
   T20 e para a infraestrutura (T08).
 
-`api.eventos.processar` — o lote aceito:
+Decisões da revisão de 01/12/2026 sobre as mensagens:
 
-```json
-{
-  "connection_id": "7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f",
-  "received_at": "2026-12-03T13:05:04Z",
-  "events": [
-    {
-      "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
-      "connection_id": "7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f",
-      "sequence": 42,
-      "occurred_at": "2026-12-03T13:05:03Z",
-      "type": "process_started",
-      "classification": "alert",
-      "blacklist_item": "Programa de IA Exemplo",
-      "blacklist_version": 2,
-      "data": { "name": "iaexemplo.exe" },
-      "hmac": "9b8a7f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a",
-      "evidence_id": "6c5b4a39-2817-4f06-9e5d-4c3b2a190807",
-      "evidence_sha256": "a3f1c9e7b5d3f1a9c7e5b3d1f9a7c5e3b1d9f7a5c3e1b9d7f5a3c1e9b7d5f3a1"
-    }
-  ]
-}
-```
-
-`api.evidencias.recebidas`:
-
-```json
-{
-  "evidence_id": "6c5b4a39-2817-4f06-9e5d-4c3b2a190807",
-  "storage_key": "sessoes/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901/6c5b4a39-2817-4f06-9e5d-4c3b2a190807.jpg",
-  "sha256": "a3f1c9e7b5d3f1a9c7e5b3d1f9a7c5e3b1d9f7a5c3e1b9d7f5a3c1e9b7d5f3a1",
-  "size_bytes": 482133,
-  "received_at": "2026-12-03T13:05:09Z"
-}
-```
-
-`api.relatorios.gerar`. Os campos `participation_id` e `participant_id` aparecem só
-no relatório individual. `participant_id` entrou na Revisão de 01/12 (Q-02), porque a
-rota interna da T51 recebe `{participantId}`:
-
-```json
-{
-  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
-  "session_id": "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a",
-  "participation_id": "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b",
-  "participant_id": "2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901",
-  "type": "individual",
-  "requested_by": "3c2b1a09-8f7e-4d6c-9b5a-493827160504",
-  "requested_at": "2026-12-03T15:10:00Z"
-}
-```
-
-`api.relatorios.concluidos` leva os estados `processing`, `ready` e `failed`. O
-`processing` entrou na Revisão de 01/12 (Q-03), porque CT-065 e RPT-005 exigem esse
-estado e não havia outro canal. O Serviço de Relatórios publica `processing` ao
-começar a gerar. Publica `failed`, com `error`, quando a última das três tentativas
-falha, antes de a mensagem ir para a DLQ.
-
-```json
-{
-  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
-  "status": "processing"
-}
-```
-
-```json
-{
-  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
-  "status": "ready",
-  "storage_key": "relatorios/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/4e3d2c1b-0a99-4887-b766-554433221100.pdf",
-  "sha256": "b4e2d0f8a6c4e2b0d8f6a4c2e0b8d6f4a2c0e8b6d4f2a0c8e6b4d2f0a8c6e4b2",
-  "pages": 7
-}
-```
-
-```json
-{
-  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
-  "status": "failed",
-  "error": "Modelo do relatório inválido."
-}
-```
+- `api.relatorios.gerar` ganha `participant_id` no relatório individual (Q-02), porque a
+  rota interna da T51 recebe `{participantId}`.
+- `api.relatorios.concluidos` também leva `processing` (Q-03), porque CT-065 e RPT-005
+  exigem esse estado. O Serviço de Relatórios publica `failed`, com `error`, quando a
+  última das três tentativas falha, antes de a mensagem ir para a DLQ.
 
 ### 7.13 Documento salvo e teste de atualização
 
@@ -816,17 +740,17 @@ falha, antes de a mensagem ir para a DLQ.
 
 | ID | Camada/tipo | Cenário | Resultado esperado | Estado |
 | --- | --- | --- | --- | --- |
-| VT-001 | Build | `./mvnw -pl application -am dependency:tree` | springdoc 3.2.0 e Boot 4.1.2 | A EXECUTAR |
-| VT-002 | API/contrato | `GET /swagger-ui/index.html` e `GET /v3/api-docs` com `local` | `200` | A EXECUTAR |
-| VT-003 | Negativo/segurança | Os mesmos caminhos com `test` | `403` | A EXECUTAR |
-| VT-004 | Negativo/segurança | Todas as operações do documento, sem credencial, com `local` | `403` e sem corpo de exemplo | A EXECUTAR |
-| VT-005 | API/contrato | Comparação entre `/v3/api-docs` e `docs/openapi/openapi.json` | Iguais | A EXECUTAR |
-| VT-006 | API/contrato | Alterar o arquivo salvo e rodar o teste | Falha com instrução de regeneração | A EXECUTAR |
-| VT-007 | API/contrato | Inspeção das 35 operações, dos schemas e dos esquemas de segurança | CA-05 a CA-08 | A EXECUTAR |
-| VT-008 | Regressão | `ArgosApplicationTest` e `PostgreSQLMigrationIntegrationTest` | Verdes | A EXECUTAR |
-| VT-009 | Arquitetura | `ApplicationModulesTest` | Verde, seis módulos | A EXECUTAR |
-| VT-010 | Qualidade | `./mvnw spotless:apply` e `./mvnw clean verify` | BUILD SUCCESS | A EXECUTAR |
-| VT-011 | Revisão | Diff contra o escopo | CA-13 | A EXECUTAR |
+| VT-001 | Build | `./mvnw -pl application -am dependency:tree` | springdoc 3.2.0 e Boot 4.1.2 | PASS |
+| VT-002 | API/contrato | `GET /swagger-ui/index.html` e `GET /v3/api-docs` com `local` | `200` | PASS |
+| VT-003 | Negativo/segurança | Os mesmos caminhos com `test` | `403` | PASS |
+| VT-004 | Negativo/segurança | Todas as operações do documento, sem credencial, com `local` | `403` e sem corpo de exemplo | PASS |
+| VT-005 | API/contrato | Comparação entre `/v3/api-docs` e `docs/openapi/openapi.json` | Iguais | PASS |
+| VT-006 | API/contrato | Alterar o arquivo salvo e rodar o teste | Falha com instrução de regeneração | PASS |
+| VT-007 | API/contrato | Inspeção das 35 operações, dos schemas e dos esquemas de segurança | CA-05 a CA-08 | PASS |
+| VT-008 | Regressão | `ArgosApplicationTest` e `PostgreSQLMigrationIntegrationTest` | Verdes | PASS |
+| VT-009 | Arquitetura | `ApplicationModulesTest` | Verde, seis módulos | PASS |
+| VT-010 | Qualidade | `./mvnw spotless:apply` e `./mvnw clean verify` | BUILD SUCCESS | PASS |
+| VT-011 | Revisão | Diff contra o escopo | CA-13 | PASS |
 | VT-012 | Revisão humana | Murilo e Ayrton no Swagger local | Aprovado | A EXECUTAR |
 | VT-013 | CI | Pipeline do PR para `develop` | Verde | A EXECUTAR |
 
@@ -846,18 +770,18 @@ Etapa 1 — spec:
 
 Etapa 2 — depois da aprovação:
 
-- [ ] Importar o BOM do springdoc no POM pai e adicionar o starter ao `application`.
-- [ ] Configurar o springdoc: desligado no `application.yml`, ligado no
+- [x] Importar o BOM do springdoc no POM pai e adicionar o starter ao `application`.
+- [x] Configurar o springdoc: desligado no `application.yml`, ligado no
       `application-local.yml`, versão 3.0.1, chaves ordenadas.
-- [ ] Criar a cadeia de segurança da documentação, condicionada ao springdoc.
-- [ ] Criar `OpenApiConfiguration`: info, servidor local, tags, esquemas de
+- [x] Criar a cadeia de segurança da documentação, condicionada ao springdoc.
+- [x] Criar `OpenApiConfiguration`: info, servidor local, tags, esquemas de
       segurança, schemas e respostas de ProblemDetail.
-- [ ] Criar DTOs e controllers por área (cliente, dashboard, internas, JWKS).
-- [ ] Criar os testes VT-002 a VT-006 e gerar `docs/openapi/openapi.json`.
-- [ ] Criar `docs/contracts/messaging.md` a partir da seção 7.12.
-- [ ] Atualizar `docs/architecture/modules.md` e o `README.md`.
-- [ ] Rodar `./mvnw spotless:apply` e `./mvnw clean verify`.
-- [ ] Preencher a seção 12.
+- [x] Criar DTOs e controllers por área (cliente, dashboard, internas, JWKS).
+- [x] Criar os testes VT-002 a VT-006 e gerar `docs/openapi/openapi.json`.
+- [x] Criar `docs/contracts/messaging.md` a partir da seção 7.12.
+- [x] Atualizar `docs/architecture/modules.md` e o `README.md`.
+- [x] Rodar `./mvnw spotless:apply` e `./mvnw clean verify`.
+- [x] Preencher a seção 12.
 
 Commits previstos, em Conventional Commits e terminando com `Refs #6`:
 `docs(spec)`, `build(deps)`, `feat(api)` (um por grupo de áreas),
@@ -900,24 +824,29 @@ ficaram em aberto, o contrato publica a Proposta como padrão.
 
 ## 12. Registro de implementação e validação
 
+Execução em 01/12/2026, no branch `feat/contrato-api-swagger`, com JDK 21.0.13.1
+(Temurin), Maven 3.9.11 pelo wrapper e Docker disponível para o Testcontainers.
+
 | Campo | Registro |
 | --- | --- |
-| Arquivos modificados | Etapa 1: esta spec e `docs/specs/README.md`. |
-| Comandos executados | `./mvnw -q -B dependency:get -Dartifact=org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0` (01/12/2026): resolveu sem erro. |
-| Testes executados | Nenhum. A Etapa 2 ainda não começou. |
-| Resultados observados | Os POMs `springdoc-openapi` no Maven Central herdam: 3.1.1 → Boot 4.1.0; 3.2.0 → Boot 4.1.2; 3.2.1 → Boot 4.2.0. |
-| Evidências disponíveis | Consultas a `repo1.maven.org` em 01/12/2026. |
-| Defeitos encontrados | Nenhum. |
-| Limitações | Fontes oficiais ainda não transcritas; revisão de Murilo e Ayrton pendente. |
+| Arquivos criados | `application/src/main/java/br/edu/argos/config/OpenApiConfiguration.java`; 28 classes em `application/src/main/java/br/edu/argos/contract/` (`common` e as 13 áreas); `application/src/test/java/br/edu/argos/contract/OpenApiDocumentTest.java` e `ContractNamingTest.java`; `docs/openapi/openapi.json` (5.889 linhas); `docs/contracts/messaging.md`. |
+| Arquivos modificados | `pom.xml`, `application/pom.xml`, `application.yml`, `application-local.yml`, `HttpSecurityConfiguration.java`, `ArgosApplicationTest.java`, `README.md`, `docs/architecture/modules.md`, `docs/specs/README.md` e esta spec. |
+| Comandos executados | `./mvnw -B -pl application dependency:tree`; `./mvnw -B spotless:apply`; `./mvnw -B clean verify`; `./mvnw -B -pl application -am test -Dtest=OpenApiDocumentTest -Dsurefire.failIfNoSpecifiedTests=false` com o JSON salvo alterado e depois restaurado; `java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --server.port=8082` com o PostgreSQL do `argos-infra`, seguido de `curl`. |
+| Testes executados | `./mvnw -B clean verify`: 31 testes, 0 falhas, 0 erros, 0 ignorados. `ArgosApplicationTest` 16, `ApplicationModulesTest` 2, `ContractNamingTest` 2, `OpenApiDocumentTest` 9 e `PostgreSQLMigrationIntegrationTest` 2. |
+| Resultados observados | VT-001: springdoc 3.2.0 (swagger-core 2.2.55, swagger-ui 5.34.0) com Boot 4.1.2. VT-002 a VT-005 e VT-007: verdes no `OpenApiDocumentTest`, com 35 operações, OpenAPI 3.0.1, esquemas `bearer-jwt` e `api-key`, erros 400, 401, 403, 404, 409, 422, 429 e 503 em `application/problem+json` e snake_case em schemas e parâmetros de query. VT-003: o `ArgosApplicationTest` recebe 403 em `/v3/api-docs`, `/v3/api-docs/swagger-config`, `/swagger-ui.html` e `/swagger-ui/index.html` no profile `test`. VT-006: com o título alterado no JSON salvo, o teste falhou com a instrução de regeneração; restaurado, passou. VT-009: `ApplicationModulesTest` verde, com os seis módulos. VT-010: BUILD SUCCESS. Profile `local` real: `/swagger-ui/index.html` 200, `/swagger-ui.html` 302 para o UI, `/v3/api-docs` 200 e igual ao JSON salvo, `GET /api/v1/sessions`, `POST /api/v1/enrollments` e `GET /.well-known/jwks.json` 403, health 200. |
+| Evidências disponíveis | Relatórios Surefire em `application/target/surefire-reports/` da execução local; `./mvnw -B clean verify` de 01/12/2026 às 20:37 (BUILD SUCCESS, 17,1 s). |
+| Decisões de implementação | snake_case: `@JsonProperty` só nos componentes com mais de uma palavra, porque os demais já são snake_case. O `ContractNamingTest` cobre o Jackson 3, e o `OpenApiDocumentTest`, o documento. Os enums usam constantes em minúsculas, que são os próprios valores do JSON e dos filtros. Os campos ausentes são omitidos por `spring.jackson.default-property-inclusion: non_null` (seção 7.3). O `SseEmitter` é ignorado como tipo de resposta, e as mensagens do stream ficam em `oneOf` com exemplos. A extensão `x-argos-roles` gera a linha “Papéis” da descrição e as respostas 401 e 403. O conteúdo de ProblemDetail é aplicado por um `OpenApiCustomizer`, e os controllers usam só anotações padrão para poderem migrar. |
+| Defeitos encontrados | Durante o desenvolvimento: (1) a linha “Papéis” não entrava, porque o swagger-core entrega a extensão como array JSON e não como `List`; (2) o sucesso saía como `*/*`; (3) havia um schema `SseEmitter` órfão; (4) as listas de texto e os mapas livres herdavam exemplo e descrição nos itens; (5) o `ContractNamingTest` lia `@JsonProperty` no componente do record, mas a anotação só é propagada ao campo e ao acessor. Todos corrigidos antes da execução final. |
+| Limitações | CI, revisão de Murilo e Ayrton, revisão do PR e integração estão pendentes. Push e PR não foram autorizados nesta execução. As fontes oficiais citadas ainda não estão transcritas em `docs/reference/`. `docs/reference/architecture.md` ainda diz que não há contratos REST; ele será substituído na transcrição das fontes. Q-04, Q-07 e Q-10 continuam em aberto. |
 
 ## 13. Definition of Done
 
-- [ ] Escopo implementado sem alterações fora da issue.
-- [ ] CA-01 a CA-13 atendidos e registrados com evidência.
-- [ ] Swagger acessível no profile local (critério da issue).
-- [ ] JSON do OpenAPI salvo em `docs/` (critério da issue).
+- [x] Escopo implementado sem alterações fora da issue.
+- [x] CA-01 a CA-13 atendidos e registrados com evidência.
+- [x] Swagger acessível no profile local (critério da issue).
+- [x] JSON do OpenAPI salvo em `docs/` (critério da issue).
 - [ ] Contrato revisado por Murilo e Ayrton (critério da issue).
 - [ ] Testes e análise estática verdes no CI.
-- [ ] Rastreabilidade, documentação e decisões pendentes atualizadas.
-- [ ] Segurança revisada: nenhuma rota liberada além da documentação no profile local.
+- [x] Rastreabilidade, documentação e decisões pendentes atualizadas.
+- [x] Segurança revisada: nenhuma rota liberada além da documentação no profile local.
 - [ ] PR revisado por outra pessoa e integrado ao `develop`.

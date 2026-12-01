@@ -1,0 +1,167 @@
+# Contrato das filas do ARGOS
+
+- **Origem:** [SPEC-006](../specs/006-contrato-da-api-no-swagger.md), issue #6 (T05).
+- **Situação:** contrato v1 aprovado pelo responsável em 01/12/2026. A revisão do Ayrton
+  (Serviço de Relatórios) e a do responsável pelo Serviço de Evidências continuam
+  pendentes. Itens marcados como **Proposta** podem mudar nessa revisão.
+- **Regras de operação:** Plano de Testes v5.6, seção 8. As filas são duráveis, com
+  confirmação de publicação, ack manual depois da persistência, até três tentativas e DLQ.
+
+Os clientes Windows e a dashboard nunca acessam o RabbitMQ diretamente. As mensagens
+usam JSON em snake_case, ids UUID e datas ISO-8601 em UTC, como a API HTTP.
+
+## Visão geral
+
+| Fila | Publica | Consome | Chave de idempotência | Tarefas |
+| --- | --- | --- | --- | --- |
+| `api.eventos.processar` | API, depois de aceitar o lote do cliente | API | `id` de cada evento e o par (`connection_id`, `sequence`) | T20 |
+| `api.evidencias.recebidas` | Serviço de Evidências, depois de gravar no MinIO | API | `evidence_id` | T22, T23 |
+| `api.relatorios.gerar` | API, por externalização de evento do Modulith | Serviço de Relatórios | `report_id` | T27, T48 |
+| `api.relatorios.concluidos` | Serviço de Relatórios | API | `report_id` mais `status` | T27, T48 |
+
+## Regras de operação
+
+- Filas duráveis e mensagens persistentes.
+- O publicador usa confirmação de publicação (publisher confirms). Em
+  `api.eventos.processar`, a API só responde `202` ao cliente depois da confirmação do
+  broker. Sem confirmação, responde `503` com `Retry-After`, e o cliente mantém os eventos
+  na fila local (MQ-001, MQ-007, MQ-010).
+- O consumidor faz ack manual, só depois de persistir o resultado.
+- Cada mensagem tem até três tentativas. Na terceira falha, vai para a DLQ sem bloquear a
+  fila principal (MQ-009, RPT-008).
+- O consumo é idempotente pela chave da tabela acima. Uma reentrega não gera registro
+  duplicado (MQ-004, MQ-013).
+- **Proposta:** a DLQ de cada fila se chama `<fila>.dlq`. As propriedades AMQP são
+  `content_type = application/json`, `delivery_mode = 2` (persistente) e
+  `message_id` igual à chave natural: `evidence_id`, `report_id` ou, no lote de eventos,
+  o `id` do primeiro evento.
+- A topologia (exchanges e bindings), a forma de contar as tentativas e o tempo entre
+  elas ficam para a T20 e para a infraestrutura (T08).
+
+## `api.eventos.processar`
+
+É o lote aceito em `POST /api/v1/connections/{id}/events`. Os campos do evento são os mesmos
+da API HTTP (schema `ClientEvent`). A forma canônica do HMAC encadeado é da T16.
+
+| Campo | Tipo | Observação |
+| --- | --- | --- |
+| `connection_id` | UUID | Conexão da rota. |
+| `received_at` | data-hora | Horário de recebimento na API. A ordem usa a sequência e esse horário (RNF-08). |
+| `events` | array | Eventos do lote, como o cliente enviou. |
+
+```json
+{
+  "connection_id": "7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f",
+  "received_at": "2026-12-03T13:05:04Z",
+  "events": [
+    {
+      "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "connection_id": "7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f",
+      "sequence": 42,
+      "occurred_at": "2026-12-03T13:05:03Z",
+      "type": "process_started",
+      "classification": "alert",
+      "blacklist_item": "Programa de IA Exemplo",
+      "blacklist_version": 2,
+      "data": { "name": "iaexemplo.exe" },
+      "hmac": "9b8a7f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a",
+      "evidence_id": "6c5b4a39-2817-4f06-9e5d-4c3b2a190807",
+      "evidence_sha256": "a3f1c9e7b5d3f1a9c7e5b3d1f9a7c5e3b1d9f7a5c3e1b9d7f5a3c1e9b7d5f3a1"
+    }
+  ]
+}
+```
+
+## `api.evidencias.recebidas`
+
+O Serviço de Evidências publica esta mensagem depois de gravar o JPEG no MinIO. A chave
+segue `sessoes/{sessao}/{participante}/{evidencia}.jpg`, em que `{participante}` é o id do
+usuário participante (**Proposta**) e `{evidencia}` é o `evidence_id` do evento de print.
+A API compara o `sha256` com o informado no evento: se for igual, a evidência fica
+`received` (ou `received_late`); se for diferente, fica `inconsistent` e gera alerta. A
+divisão dessa verificação com o Serviço de Evidências segue o PD-04 do Plano v5.6, ainda
+aberto. Um aviso que chega antes do evento é guardado e completado depois (EVD-014).
+
+| Campo | Tipo | Observação |
+| --- | --- | --- |
+| `evidence_id` | UUID | Igual ao `evidence_id` do evento de print. |
+| `storage_key` | texto | Chave do objeto no MinIO. |
+| `sha256` | hex de 64 caracteres | Resumo do arquivo gravado. |
+| `size_bytes` | inteiro | Tamanho do arquivo (até 2 MB, RNF-28). |
+| `received_at` | data-hora | Horário de recebimento no Serviço de Evidências. |
+
+```json
+{
+  "evidence_id": "6c5b4a39-2817-4f06-9e5d-4c3b2a190807",
+  "storage_key": "sessoes/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901/6c5b4a39-2817-4f06-9e5d-4c3b2a190807.jpg",
+  "sha256": "a3f1c9e7b5d3f1a9c7e5b3d1f9a7c5e3b1d9f7a5c3e1b9d7f5a3c1e9b7d5f3a1",
+  "size_bytes": 482133,
+  "received_at": "2026-12-03T13:05:09Z"
+}
+```
+
+## `api.relatorios.gerar`
+
+A API publica esta mensagem quando registra o pedido de `POST /api/v1/sessions/{id}/reports`.
+O Serviço de Relatórios busca os dados nas rotas internas da API com a API key (T51) e lê
+os prints no MinIO pela `storage_key` que essas rotas devolvem.
+
+| Campo | Tipo | Observação |
+| --- | --- | --- |
+| `report_id` | UUID | Id do relatório. |
+| `session_id` | UUID | Sessão. Usar em `GET /api/v1/internal/sessions/{id}/report-data`. |
+| `participation_id` | UUID | Só no relatório individual. |
+| `participant_id` | UUID | Só no relatório individual. Usar em `.../participants/{participantId}/report-data`. Incluído na revisão de 01/12/2026 (Q-02). |
+| `type` | `general` ou `individual` | Tipo do relatório. |
+| `requested_by` | UUID | Usuário que pediu. |
+| `requested_at` | data-hora | Horário do pedido. |
+
+```json
+{
+  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
+  "session_id": "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a",
+  "participation_id": "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b",
+  "participant_id": "2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901",
+  "type": "individual",
+  "requested_by": "3c2b1a09-8f7e-4d6c-9b5a-493827160504",
+  "requested_at": "2026-12-03T15:10:00Z"
+}
+```
+
+## `api.relatorios.concluidos`
+
+O Serviço de Relatórios informa o andamento do relatório. O `processing` foi incluído na
+revisão de 01/12/2026 (Q-03), porque CT-065 e RPT-005 exigem esse estado.
+
+| `status` | Quando | Campos adicionais |
+| --- | --- | --- |
+| `processing` | Ao começar a gerar. | — |
+| `ready` | PDF gravado em `relatorios/{sessao}/{relatorio}.pdf` (chave: **Proposta**). | `storage_key`, `sha256`, `pages` |
+| `failed` | Na última das três tentativas, antes de a mensagem ir para a DLQ. | `error` |
+
+A API atualiza o relatório e avisa a dashboard pela mensagem SSE `relatorio` (MQ-012).
+
+```json
+{
+  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
+  "status": "processing"
+}
+```
+
+```json
+{
+  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
+  "status": "ready",
+  "storage_key": "relatorios/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/4e3d2c1b-0a99-4887-b766-554433221100.pdf",
+  "sha256": "b4e2d0f8a6c4e2b0d8f6a4c2e0b8d6f4a2c0e8b6d4f2a0c8e6b4d2f0a8c6e4b2",
+  "pages": 7
+}
+```
+
+```json
+{
+  "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
+  "status": "failed",
+  "error": "Modelo do relatório inválido."
+}
+```

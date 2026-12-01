@@ -4433,6 +4433,21 @@
         "example" : "received",
         "enum" : [ "pending", "received", "received_late", "inconsistent", "not_received" ]
       },
+      "FieldError" : {
+        "type" : "object",
+        "description" : "Erro de um campo do corpo ou de um parâmetro.",
+        "properties" : {
+          "field" : {
+            "type" : "string",
+            "description" : "Campo em snake_case."
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "Mensagem em português."
+          }
+        },
+        "required" : [ "field", "message" ]
+      },
       "FreeItem" : {
         "required" : [ "type", "value" ],
         "type" : "object",
@@ -5048,6 +5063,35 @@
           }
         },
         "description" : "Dados para criar ou editar um preset."
+      },
+      "Problem" : {
+        "type" : "object",
+        "description" : "ProblemDetail (RFC 9457).",
+        "properties" : {
+          "detail" : {
+            "type" : "string",
+            "description" : "Explicação em português."
+          },
+          "instance" : {
+            "type" : "string",
+            "description" : "Caminho da requisição que falhou."
+          },
+          "status" : {
+            "type" : "integer",
+            "description" : "Status HTTP.",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "Resumo em português."
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "URN do problema: urn:argos:problem:<slug> (Proposta).",
+            "example" : "urn:argos:problem:not-found"
+          }
+        },
+        "required" : [ "status", "title", "type" ]
       },
       "ProgramInfo" : {
         "required" : [ "name" ],
@@ -5851,6 +5895,42 @@
           }
         },
         "description" : "Referência a um usuário."
+      },
+      "ValidationProblem" : {
+        "type" : "object",
+        "description" : "ProblemDetail (RFC 9457) com a extensão errors, usado em 400 e 422.",
+        "properties" : {
+          "detail" : {
+            "type" : "string",
+            "description" : "Explicação em português."
+          },
+          "errors" : {
+            "type" : "array",
+            "description" : "Campos rejeitados.",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldError"
+            }
+          },
+          "instance" : {
+            "type" : "string",
+            "description" : "Caminho da requisição que falhou."
+          },
+          "status" : {
+            "type" : "integer",
+            "description" : "Status HTTP.",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "Resumo em português."
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "URN do problema: urn:argos:problem:<slug> (Proposta).",
+            "example" : "urn:argos:problem:not-found"
+          }
+        },
+        "required" : [ "status", "title", "type" ]
       },
       "VsCodeExtensionInfo" : {
         "required" : [ "id" ],

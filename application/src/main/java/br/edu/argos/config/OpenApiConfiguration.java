@@ -141,21 +141,26 @@ class OpenApiConfiguration {
                         .name("X-API-Key")
                         .description(
                             "Chave do Serviço de Relatórios. Vale só em /api/v1/internal/**,"
-                                + " onde o JWT não vale. Validação: T51."))
-                .addSchemas(FIELD_ERROR_SCHEMA, fieldErrorSchema())
-                .addSchemas(PROBLEM_SCHEMA, problemSchema(false))
-                .addSchemas(VALIDATION_PROBLEM_SCHEMA, problemSchema(true)));
+                                + " onde o JWT não vale. Validação: T51.")));
   }
 
   /** Aplica as convenções de papéis e de erros a todas as operações. */
   @Bean
   OpenApiCustomizer argosContractConventions() {
-    return openApi ->
-        openApi
-            .getPaths()
-            .forEach(
-                (path, item) ->
-                    item.readOperations().forEach(operation -> applyConventions(path, operation)));
+    return openApi -> {
+      // Os schemas de erro entram aqui: o springdoc remove schemas sem referência antes de
+      // executar os customizers, e as referências só são criadas abaixo.
+      openApi
+          .getComponents()
+          .addSchemas(FIELD_ERROR_SCHEMA, fieldErrorSchema())
+          .addSchemas(PROBLEM_SCHEMA, problemSchema(false))
+          .addSchemas(VALIDATION_PROBLEM_SCHEMA, problemSchema(true));
+      openApi
+          .getPaths()
+          .forEach(
+              (path, item) ->
+                  item.readOperations().forEach(operation -> applyConventions(path, operation)));
+    };
   }
 
   private static void applyConventions(String path, Operation operation) {

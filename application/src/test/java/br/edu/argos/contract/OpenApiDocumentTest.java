@@ -248,6 +248,39 @@ class OpenApiDocumentTest {
   }
 
   @Test
+  void resolvesEveryInternalReference() {
+    var schemas = document.path("components").path("schemas");
+    var references = new TreeSet<String>();
+    collectReferences(document, references);
+
+    assertThat(references).isNotEmpty();
+    assertThat(references)
+        .allSatisfy(
+            reference -> {
+              assertThat(reference).startsWith("#/components/schemas/");
+              assertThat(schemas.has(reference.substring("#/components/schemas/".length())))
+                  .as(reference)
+                  .isTrue();
+            });
+  }
+
+  private static void collectReferences(JsonNode node, Set<String> references) {
+    if (node.isObject()) {
+      node.properties()
+          .forEach(
+              entry -> {
+                if ("$ref".equals(entry.getKey())) {
+                  references.add(entry.getValue().asString());
+                } else {
+                  collectReferences(entry.getValue(), references);
+                }
+              });
+    } else if (node.isArray()) {
+      node.forEach(child -> collectReferences(child, references));
+    }
+  }
+
+  @Test
   void omitsAbsentFieldsFromResponses() {
     var json = objectMapper.writeValueAsString(new ProxyInfo(false, null, null));
 

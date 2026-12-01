@@ -27,11 +27,15 @@ renumerar casos nesta base.
 
 | Capacidade | Tecnologia atual |
 | --- | --- |
-| Testes de aplicação/HTTP | JUnit Jupiter, Spring Boot Test e cliente HTTP Java. |
+| Testes de aplicação/HTTP | JUnit Jupiter 6.0.3, Spring Boot Test e cliente HTTP Java. |
 | Arquitetura modular | Spring Modulith `ApplicationModules.verify()`. |
 | PostgreSQL e migrations | Testcontainers PostgreSQL, Spring JDBC e Flyway. |
 | Qualidade | Spotless, Google Java Format e Checkstyle, todos integrados ao build Maven. |
 | Automação | GitHub Actions executando `./mvnw -B clean verify`. |
+
+A SPEC-008 adota JUnit 6 como evolução técnica em relação ao JUnit 5 proposto
+na Estratégia de Testes v5.4. A sincronização do documento oficial permanece
+pendente de revisão da equipe; este arquivo não altera a fonte original.
 
 Não há testes implementados para identidade Keycloak/SUAP, endpoints de domínio,
 SSE, RabbitMQ, MinIO, Serviço de Relatórios, Serviço de Evidências, carga ou os

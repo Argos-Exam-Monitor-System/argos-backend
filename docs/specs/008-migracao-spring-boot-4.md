@@ -7,7 +7,7 @@
 | Issue | #8 |
 | Tarefa | T49 |
 | Tipo | Chore |
-| Status | RASCUNHO |
+| Status | APROVADA |
 | Versão | 1.0 |
 | Responsável | @vix-git |
 | Sprint | Sprint 4 |
@@ -303,49 +303,49 @@ Os identificadores VT pertencem exclusivamente a esta spec e não substituem os 
 
 ### Etapa 1 — Diagnóstico
 
-- [ ] Ler o AGENTS.md.
+- [x] Ler o AGENTS.md.
 - [ ] Ler a documentação de referência aplicável.
-- [ ] Verificar a situação da issue #5.
-- [ ] Analisar o pom.xml existente.
-- [ ] Identificar versões de dependências e plugins.
-- [ ] Analisar os workflows do CI.
-- [ ] Identificar testes e verificações arquiteturais existentes.
-- [ ] Executar o build inicial para estabelecer uma referência.
+- [x] Verificar a situação da issue #5.
+- [x] Analisar o pom.xml existente.
+- [x] Identificar versões de dependências e plugins.
+- [x] Analisar os workflows do CI.
+- [x] Identificar testes e verificações arquiteturais existentes.
+- [x] Executar o build inicial para estabelecer uma referência.
 
 ### Etapa 2 — Atualização tecnológica
 
-- [ ] Consultar o guia oficial de migração.
-- [ ] Selecionar a versão estável do Spring Boot 4.x.
-- [ ] Selecionar a versão compatível do Spring Modulith.
-- [ ] Atualizar o gerenciamento de dependências.
-- [ ] Substituir o starter JDBC pelo starter Data JPA.
-- [ ] Garantir a utilização do JUnit 6.
-- [ ] Ajustar plugins Maven incompatíveis.
+- [x] Consultar o guia oficial de migração.
+- [x] Selecionar a versão estável do Spring Boot 4.x.
+- [x] Selecionar a versão compatível do Spring Modulith.
+- [x] Atualizar o gerenciamento de dependências.
+- [x] Substituir o starter JDBC pelo starter Data JPA.
+- [x] Garantir a utilização do JUnit 6.
+- [x] Ajustar plugins Maven incompatíveis.
 
 ### Etapa 3 — Adequação do código
 
-- [ ] Corrigir incompatibilidades decorrentes da atualização.
-- [ ] Adaptar configurações necessárias.
-- [ ] Preservar os testes existentes.
-- [ ] Ajustar Spotless e Checkstyle.
-- [ ] Verificar a compatibilidade do CI.
+- [x] Corrigir incompatibilidades decorrentes da atualização.
+- [x] Adaptar configurações necessárias.
+- [x] Preservar os testes existentes.
+- [x] Ajustar Spotless e Checkstyle.
+- [x] Verificar a compatibilidade do CI.
 
 ### Etapa 4 — Validação
 
-- [ ] Verificar a árvore de dependências.
-- [ ] Confirmar as versões efetivamente resolvidas.
-- [ ] Executar os testes automatizados.
-- [ ] Executar o teste de arquitetura.
-- [ ] Executar `./mvnw clean verify`.
-- [ ] Conferir o diff contra o escopo autorizado.
+- [x] Verificar a árvore de dependências.
+- [x] Confirmar as versões efetivamente resolvidas.
+- [x] Executar os testes automatizados.
+- [x] Executar o teste de arquitetura.
+- [x] Executar `./mvnw clean verify`.
+- [x] Conferir o diff contra o escopo autorizado.
 
 ### Etapa 5 — Documentação
 
-- [ ] Criar o ADR.
-- [ ] Atualizar referências técnicas afetadas.
-- [ ] Registrar resultados dos testes.
-- [ ] Atualizar o índice de specs.
-- [ ] Preparar descrição do pull request.
+- [x] Criar o ADR.
+- [x] Atualizar referências técnicas afetadas.
+- [x] Registrar resultados dos testes.
+- [x] Atualizar o índice de specs.
+- [x] Preparar descrição do pull request.
 
 ### Etapa 6 — Revisão humana
 
@@ -384,50 +384,88 @@ Mudanças que ultrapassem o escopo da issue deverão ser submetidas à equipe.
 
 | Tecnologia | Versão anterior | Versão adotada |
 |---|---|---|
-| Spring Boot | 3.5.16 | A definir |
-| Spring Modulith | Verificar | A definir |
-| JUnit | Verificar | 6.x |
-| Spring Data JPA | Verificar | A definir |
-| Java | Verificar | A definir |
-| Spotless | Verificar | A definir |
-| Checkstyle | Verificar | A definir |
+| Spring Boot | 3.5.16 | 4.1.2 |
+| Spring Modulith | 1.4.13 | 2.1.2 |
+| JUnit Jupiter | 5.12.2 | 6.0.3 |
+| Spring Data JPA | Não utilizado | 4.1.2 |
+| Java | 21 | 21.0.13 |
+| Spotless / Google Java Format | 2.46.1 / 1.25.2 | 2.46.1 / 1.25.2 |
+| Plugin Checkstyle / Checkstyle | 3.6.0 / 10.21.4 | 3.6.0 / 10.21.4 |
 
 ### Resultados dos testes
 
 | Teste | Status | Evidência |
 |---|---|---|
-| VT-001 a VT-012 | A EXECUTAR | Pendente |
+| VT-001 | PASS | `./mvnw -pl application -am dependency:tree`: Boot 4.1.2. |
+| VT-002 | PASS | BOM 2.1.2, POM publicado referencia Boot 4.1.2; teste de arquitetura passou. |
+| VT-003 | PASS | Árvore Maven: starter Data JPA direto; JDBC transitivo. |
+| VT-004 | PASS | Árvore Maven: Jupiter/engine 6.0.3; Surefire 3.5.6 executou os testes. |
+| VT-005 | PASS | `./mvnw clean verify`: 13 testes, sem falhas, erros ou skips. |
+| VT-006 | PASS | `ApplicationModulesTest`: 2 testes no relatório Surefire. |
+| VT-007 | PASS | `clean verify`: Spotless na fase validate. |
+| VT-008 | PASS | `clean verify`: Checkstyle sem violações. |
+| VT-009 | PASS | `./mvnw clean verify`: BUILD SUCCESS com Docker e portas locais acessíveis. |
+| VT-010 | A EXECUTAR | CI depende de PR/push, não autorizado nesta execução. |
+| VT-011 | PASS | Diff revisado: sem entidades, tabelas de domínio ou autenticação T06/T07. |
+| VT-012 | PASS | [ADR 0002](../adr/0002-spring-boot-4-jpa.md), proposta sujeita à revisão da equipe. |
 
 Após a execução, registrar individualmente cada teste, comando, resultado obtido e evidência correspondente.
 
 ### Arquivos modificados
 
-A preencher durante a implementação.
+`pom.xml`, `application/pom.xml`, `ArgosApplication.java`, `application.yml`,
+`application-test.yml`, `ArgosApplicationTest.java`, `AGENTS.md`, `README.md`,
+`docs/reference/architecture.md`, `docs/reference/test-strategy.md`,
+`docs/adr/README.md`, `docs/adr/0002-spring-boot-4-jpa.md`,
+`docs/specs/README.md` e esta spec.
+
+### Situação dos critérios de aceitação
+
+CA-01 a CA-06 e CA-08 a CA-10: atendidos localmente pelas evidências VT acima.
+CA-07: pendente de execução e aprovação do CI em pull request para `develop`.
+O POM efetivo aponta Surefire e Failsafe 3.5.6; Failsafe não é utilizado no
+projeto. A análise de CI constatou que o workflow mantém Java 21 e `clean verify`,
+mas não substitui uma execução remota.
 
 ### Defeitos encontrados
 
-A preencher durante a implementação.
+O primeiro build migrado falhou na compilação por mudança de pacote Jackson;
+após adaptação, falhou porque o Boot 4 passou a expor grupos no health. Ambos
+foram corrigidos preservando o teste e o contrato HTTP; a execução final passou.
+
+### Descrição proposta para o pull request
+
+Atualiza a fundação para Boot 4.1.2, Modulith 2.1.2, JPA e JUnit 6,
+preservando a arquitetura, Flyway e o contrato HTTP de health. `./mvnw clean
+verify` passou com 13 testes; CI e revisão por outra pessoa permanecem pendentes.
 
 ### Limitações
 
-A preencher durante a implementação.
+- Em 01/12/2026, a [issue #5](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/5)
+  estava aberta, com status `Todo` e critérios de conclusão desmarcados, conforme
+  consulta à API do GitHub. O usuário autorizou explicitamente iniciar a T49 antes
+  da conclusão da #5 nesta conversa; a conclusão da dependência continua pendente.
+- O build inicial fora do sandbox passou com 13 testes; no sandbox, falhou por
+  restrições de acesso ao Docker e portas locais. O build final passou fora do sandbox.
+- CI, revisão por outro integrante, integração e sincronização da Estratégia de
+  Testes oficial permanecem pendentes. Testcontainers emite aviso de API obsoleta.
 
 ## 13. Definition of Done
 
-- [ ] Spring Boot 4.x estável adotado.
-- [ ] Spring Modulith compatível.
-- [ ] Spring Data JPA configurado.
-- [ ] JUnit 6 em utilização.
-- [ ] Testes existentes aprovados.
-- [ ] Teste de arquitetura aprovado.
-- [ ] Spotless aprovado.
-- [ ] Checkstyle aprovado.
-- [ ] `./mvnw clean verify` aprovado.
+- [x] Spring Boot 4.x estável adotado.
+- [x] Spring Modulith compatível.
+- [x] Spring Data JPA configurado.
+- [x] JUnit 6 em utilização.
+- [x] Testes existentes aprovados.
+- [x] Teste de arquitetura aprovado.
+- [x] Spotless aprovado.
+- [x] Checkstyle aprovado.
+- [x] `./mvnw clean verify` aprovado.
 - [ ] CI aprovado.
-- [ ] ADR criado.
-- [ ] Documentação técnica atualizada.
-- [ ] Resultados registrados na spec.
-- [ ] Escopo da T06 e T07 preservado.
+- [x] ADR criado.
+- [x] Documentação técnica atualizada.
+- [x] Resultados registrados na spec.
+- [x] Escopo da T06 e T07 preservado.
 - [ ] Pull request revisado por outro integrante.
 - [ ] Alterações integradas ao develop.
 

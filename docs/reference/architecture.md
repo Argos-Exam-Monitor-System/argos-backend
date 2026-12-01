@@ -26,7 +26,7 @@ observabilidade não foram disponibilizados. Eles continuam pendentes.
 
 ## Estado efetivamente implementado neste repositório
 
-O backend é um monólito modular Maven em Java 21 e Spring Boot 3.5.16. `application`
+O backend é um monólito modular Maven em Java 21 e Spring Boot 4.1.2. `application`
 compõe seis módulos funcionais (`auth`, `sessions`, `participation`, `events`,
 `evidence` e `realtime`) no mesmo processo. Spring Modulith verifica os limites de
 pacotes e o CI executa `./mvnw -B clean verify`.

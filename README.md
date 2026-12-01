@@ -14,6 +14,8 @@ Esta entrega contém infraestrutura de aplicação e limites arquiteturais verif
 | Spring Boot | 3.5.16 |
 | Spring Modulith | 1.4.13 |
 | Spring MVC, Validation, Security e Actuator | Gerenciados pelo parent Spring Boot |
+| Spring JDBC, PostgreSQL JDBC e Flyway | Gerenciados pelo parent Spring Boot |
+| Testcontainers PostgreSQL | Gerenciado pelo BOM do Spring Boot |
 | JUnit Jupiter | 5.12.2, gerenciado pelo Spring Boot |
 | Spotless / Google Java Format | 2.46.1 / 1.25.2 |
 | Maven Checkstyle Plugin / Checkstyle | 3.6.0 / 10.21.4 |
@@ -35,11 +37,36 @@ Fontes oficiais consultadas:
 - JDK 21 e `JAVA_HOME` apontando para ele.
 - Linux/macOS: shell POSIX, `curl` ou `wget` e `unzip` para o primeiro download do Wrapper. Windows: PowerShell e `mvnw.cmd`.
 - Acesso ao Maven Central na primeira execução para obter o Maven e as dependências. Os downloads ficam no cache Maven do usuário.
-- Nenhum banco de dados, broker ou serviço de identidade é necessário para iniciar.
+- O repositório [`argos-infra`](../argos-infra) iniciado para executar a aplicação com o profile `local`.
+- Docker Engine para o teste de integração PostgreSQL com Testcontainers.
 
 Não é necessário instalar Maven globalmente. O Enforcer aceita Maven 3.9.x e impede builds com outro major de Java/Maven.
 
 ## Compilar e executar localmente
+
+Inicie primeiro o PostgreSQL do `argos-infra`:
+
+```bash
+cd ../argos-infra
+cp .env.example .env
+docker compose up -d
+cd ../argos-backend
+```
+
+Exporte as mesmas credenciais configuradas no `.env` da infraestrutura. A senha não tem valor de
+fallback e nunca deve ser versionada:
+
+```bash
+set -a
+source ../argos-infra/.env
+set +a
+
+export DB_HOST=127.0.0.1
+export DB_PORT="$POSTGRES_PORT"
+export DB_NAME="$POSTGRES_DB"
+export DB_USERNAME="$POSTGRES_USER"
+export DB_PASSWORD="$POSTGRES_PASSWORD"
+```
 
 Execute os comandos na raiz do projeto:
 
@@ -48,7 +75,7 @@ Execute os comandos na raiz do projeto:
 java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-O profile `local` escuta em `127.0.0.1:8080`. Para alterar a porta, acrescente `--server.port=8081`. Encerre com `Ctrl+C`.
+O profile `local` escuta em `127.0.0.1:8080`. A porta `8081` é usada pelo Keycloak da infraestrutura local; para alterar a porta do backend, escolha outra livre, por exemplo `--server.port=8082`. Encerre com `Ctrl+C`.
 
 ```bash
 curl -i http://127.0.0.1:8080/actuator/health
@@ -58,11 +85,14 @@ Resposta saudável: HTTP 200 e `{"status":"UP"}`. Somente `health` está exposto
 
 Os profiles são:
 
-- `application.yml`: nome, descoberta explícita de módulos e exposição mínima do Actuator.
-- `application-local.yml`: endereço e porta para desenvolvimento local.
-- `application-test.yml`: endereço de loopback, porta aleatória e banner desativado. Os testes ativam `test` explicitamente.
+- `application.yml`: nome, descoberta explícita dos módulos, configuração compartilhada do Flyway e exposição mínima do Actuator.
+- `application-local.yml`: endereço/porta de desenvolvimento e datasource PostgreSQL construído a partir de `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` e `DB_PASSWORD`.
+- `application-test.yml`: endereço de loopback, porta aleatória, banner desativado e exclusão do datasource para os testes que não precisam de infraestrutura. O teste de migração configura seu PostgreSQL isolado dinamicamente.
 
-Nenhum profile contém credenciais ou integrações externas. Sem profile explícito, são usados os defaults do Boot e as configurações globais.
+Nenhum profile contém credenciais reais. O Flyway executa automaticamente as migrations no profile
+local e no contexto de integração que recebe um datasource. As migrations ficam em
+`application/src/main/resources/db/migration/` e seguem `V<versão>__<descrição>.sql`; migrations
+já aplicadas não devem ser alteradas.
 
 ## Segurança inicial
 
@@ -87,8 +117,16 @@ Testes em `application`:
 
 - `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos.
 - `ApplicationModulesTest`: descoberta exata dos seis módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
+- `PostgreSQLMigrationIntegrationTest`: inicia PostgreSQL 16 isolado com Testcontainers, aplica a migration inicial, consulta o banco, confirma o histórico do Flyway e verifica que uma nova instância do Flyway não reaplica a migration.
 
-Relatórios: `application/target/surefire-reports/`. Não há testes com infraestrutura externa. O controller de prova da segurança só existe em `src/test` e não entra no JAR distribuído.
+Execute o teste de integração (e todos os módulos necessários do reactor) com Docker disponível:
+
+```bash
+./mvnw -pl application -am test
+```
+
+Relatórios: `application/target/surefire-reports/`. O controller de prova da segurança só existe em
+`src/test` e não entra no JAR distribuído.
 
 O workflow [CI](.github/workflows/ci.yml) executa `./mvnw -B clean verify` em push e pull request com Java 21 e cache Maven. Falhas de compilação, testes, arquitetura, formatação ou estilo reprovam o job.
 
@@ -141,7 +179,7 @@ Não crie `GenericService`, `BaseService`, `CommonService`, `Helper` nem módulo
 
 ## Escopo futuro
 
-Ainda não foram implementados: autenticação SUAP, operações de sessão/participação, recepção de eventos, avaliação de regras, persistência, evidências, SSE ou relatórios. Não há JPA, migrations, PostgreSQL, RabbitMQ, Keycloak, MinIO, Testcontainers, WebSocket, API Gateway ou microsserviços.
+Ainda não foram implementados: autenticação SUAP, operações de sessão/participação, recepção de eventos, avaliação de regras, persistência de domínio, evidências, SSE ou relatórios. Esta entrega fornece somente a conexão PostgreSQL, a migration de bootstrap e sua validação isolada; não há JPA, entidades de domínio, RabbitMQ, Keycloak, MinIO, WebSocket, API Gateway ou microsserviços integrados ao backend.
 
 Próximas etapas:
 
@@ -149,7 +187,7 @@ Próximas etapas:
 2. Definir o fluxo IAM/SUAP, identidade autenticada e autorização HTTP.
 3. Implementar sessões e políticas com comandos e contratos públicos mínimos.
 4. Implementar participação e dispositivos antes da validação de eventos e evidências.
-5. Introduzir persistência, armazenamento e migrações quando houver casos de uso concretos; evoluir testes junto dessas integrações.
+5. Evoluir a persistência, o armazenamento e as migrations junto de casos de uso concretos.
 6. Adicionar SSE com eventos internos. Avaliar relatórios e eventual extração apenas com requisitos e limites comprovados.
 
 Documentos anteriores do ARGOS descrevem RabbitMQ e um microsserviço de relatórios. A implementação inicial segue um monólito multimódulo sem esses componentes. Esta entrega não afirma aprovação formal dessa mudança e não modifica documentos oficiais de escopo ou requisitos.

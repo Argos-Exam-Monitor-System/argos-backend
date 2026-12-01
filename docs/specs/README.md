@@ -8,6 +8,8 @@ não uma inferência feita por quem gerou código.
 | --- | --- | --- | --- | --- | --- | --- |
 | #1 | Título não recuperado | [Issue #1](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/1) | [001](001-titulo-da-issue-indisponivel.md) | CONCLUÍDA (informado pela equipe; não verificado) | Não confirmadas | PD-01, PD-02, PD-09 |
 | #2 | Título não recuperado | [Issue #2](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/2) | [002](002-titulo-da-issue-indisponivel.md) | EM TESTES | Não confirmadas | PD-01, PD-02, PD-09 |
+| #8 | T49 — Migração para Spring Boot 4.x | [Issue #8](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/8) | [008](008-migracao-spring-boot-4.md) | APROVADA | #5 | Execução antecipada autorizada; CI, revisão e integração pendentes |
+
 
 Não foi possível obter o backlog real nesta execução: a autenticação do GitHub CLI
 está inválida e a consulta pública falhou. Portanto, não foram criadas specs ou

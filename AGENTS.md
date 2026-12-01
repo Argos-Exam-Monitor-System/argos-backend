@@ -15,8 +15,8 @@ não determinam automaticamente fraude. O monitoramento deve ficar limitado à s
 autorizada, ao período autorizado e à finalidade informada.
 
 O código atual é uma fundação Java 21 de monólito modular Maven. Ele não implementa
-as funcionalidades de negócio. A persistência atualmente se limita à configuração
-PostgreSQL/Flyway e à migration técnica inicial. A política HTTP libera somente
+as funcionalidades de negócio. A persistência atualmente se limita à infraestrutura
+JPA, configuração PostgreSQL/Flyway e à migration técnica inicial. A política HTTP libera somente
 `/actuator/health` e nega os demais caminhos até que a integração institucional de
 identidade e autorização seja especificada e implementada.
 
@@ -31,9 +31,9 @@ brief de adoção SDD e o estado efetivo do código são mantidos separadamente 
 | --- | --- |
 | Linguagem | Java 21; o Enforcer exige JDK >= 21 e < 22. |
 | Build | Maven Wrapper 3.9.11, via `./mvnw`. |
-| Framework | Spring Boot 3.5.16 e Spring Modulith 1.4.13. |
+| Framework | Spring Boot 4.1.2 e Spring Modulith 2.1.2. |
 | Testes | JUnit Jupiter, Spring Boot Test, Spring Modulith e Testcontainers PostgreSQL. |
-| Persistência | PostgreSQL, Spring JDBC e Flyway. |
+| Persistência | PostgreSQL, Spring Data JPA e Flyway. |
 | Qualidade | Spotless/Google Java Format e Checkstyle. |
 | Pipeline | GitHub Actions executa `./mvnw -B clean verify`. |
 

@@ -11,25 +11,24 @@ Esta entrega contém infraestrutura de aplicação e limites arquiteturais verif
 | Java | 21 LTS (`--release 21`; build exige JDK 21) |
 | Maven | 3.9.11, via Wrapper oficial Apache |
 | Maven Wrapper | 3.3.4, distribuição `only-script` |
-| Spring Boot | 3.5.16 |
-| Spring Modulith | 1.4.13 |
+| Spring Boot | 4.1.2 |
+| Spring Modulith | 2.1.2 |
 | Spring MVC, Validation, Security e Actuator | Gerenciados pelo parent Spring Boot |
-| Spring JDBC, PostgreSQL JDBC e Flyway | Gerenciados pelo parent Spring Boot |
+| Spring Data JPA | 4.1.2, gerenciado pelo parent Spring Boot |
+| PostgreSQL JDBC e Flyway | Gerenciados pelo parent Spring Boot |
 | Testcontainers PostgreSQL | Gerenciado pelo BOM do Spring Boot |
-| JUnit Jupiter | 5.12.2, gerenciado pelo Spring Boot |
+| JUnit Jupiter | 6.0.3, gerenciado pelo Spring Boot |
 | Spotless / Google Java Format | 2.46.1 / 1.25.2 |
 | Maven Checkstyle Plugin / Checkstyle | 3.6.0 / 10.21.4 |
 | Maven Enforcer Plugin | 3.5.0 |
 
-As referências iniciais **Boot 4.1.2 e Modulith 2.1.2 existem no Maven Central e são compatíveis entre si**, conforme seus metadados e POMs publicados. Contudo, Boot 4 utiliza Spring Framework 7, cujo `SpringExtension` exige **JUnit Jupiter 6 ou superior**. Para atender ao requisito de JUnit 5, esta fundação fixa Boot 3.5.16 e Modulith 1.4.13. O POM publicado do Modulith 1.4.13 referencia exatamente Boot 3.5.16. Essa combinação suporta Java 21. Não há override de Spring Framework ou JUnit para forçar uma combinação incompatível.
-
-Para Boot 3.5, o starter MVC apropriado é `spring-boot-starter-web`. `spring-boot-starter-webmvc` deverá ser reavaliado em uma migração futura para Boot 4, junto da atualização para JUnit 6.
+A migração para Boot 4.1.2 e Modulith 2.1.2 adota JUnit 6 e Spring Data JPA, mantendo Java 21 e as fronteiras modulares. O starter MVC e o starter Flyway foram ajustados à modularização do Boot 4; a geração automática de schema está desativada. Detalhes e consequências estão na [ADR 0002](docs/adr/0002-spring-boot-4-jpa.md).
 
 Fontes oficiais consultadas:
 
 - [Metadados Maven do Spring Boot](https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot/maven-metadata.xml) e [do Spring Modulith](https://repo.maven.apache.org/maven2/org/springframework/modulith/spring-modulith-bom/maven-metadata.xml).
 - [POM do Modulith 2.1.2](https://repo.maven.apache.org/maven2/org/springframework/modulith/spring-modulith-core/2.1.2/spring-modulith-core-2.1.2.pom) e [do Modulith 1.4.13](https://repo.maven.apache.org/maven2/org/springframework/modulith/spring-modulith-core/1.4.13/spring-modulith-core-1.4.13.pom).
-- [Requisitos do Boot 3.5](https://docs.spring.io/spring-boot/3.5/system-requirements.html) e [requisito de JUnit do Spring Framework 7](https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/support-classes.html).
+- [Guia de migração do Boot 4](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide) e [requisito de JUnit do Spring Framework 7](https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/support-classes.html).
 - [Fundamentos do Modulith](https://docs.spring.io/spring-modulith/reference/fundamentals.html), [verificação oficial](https://docs.spring.io/spring-modulith/reference/verification.html) e [Maven Wrapper](https://maven.apache.org/wrapper/).
 
 ## Pré-requisitos
@@ -179,7 +178,7 @@ Não crie `GenericService`, `BaseService`, `CommonService`, `Helper` nem módulo
 
 ## Escopo futuro
 
-Ainda não foram implementados: autenticação SUAP, operações de sessão/participação, recepção de eventos, avaliação de regras, persistência de domínio, evidências, SSE ou relatórios. Esta entrega fornece somente a conexão PostgreSQL, a migration de bootstrap e sua validação isolada; não há JPA, entidades de domínio, RabbitMQ, Keycloak, MinIO, WebSocket, API Gateway ou microsserviços integrados ao backend.
+Ainda não foram implementados: autenticação SUAP, operações de sessão/participação, recepção de eventos, avaliação de regras, persistência de domínio, evidências, SSE ou relatórios. Esta entrega fornece a infraestrutura JPA, conexão PostgreSQL, migration de bootstrap e sua validação isolada; não há entidades de domínio, RabbitMQ, Keycloak, MinIO, WebSocket, API Gateway ou microsserviços integrados ao backend.
 
 Próximas etapas:
 

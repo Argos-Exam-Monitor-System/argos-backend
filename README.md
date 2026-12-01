@@ -57,11 +57,15 @@ Exporte as mesmas credenciais configuradas no `.env` da infraestrutura. A senha 
 fallback e nunca deve ser versionada:
 
 ```bash
+set -a
+source ../argos-infra/.env
+set +a
+
 export DB_HOST=127.0.0.1
-export DB_PORT=5432
-export DB_NAME=argos
-export DB_USERNAME=argos
-export DB_PASSWORD='the-local-postgres-password-from-argos-infra'
+export DB_PORT="$POSTGRES_PORT"
+export DB_NAME="$POSTGRES_DB"
+export DB_USERNAME="$POSTGRES_USER"
+export DB_PASSWORD="$POSTGRES_PASSWORD"
 ```
 
 Execute os comandos na raiz do projeto:

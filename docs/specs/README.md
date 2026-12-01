@@ -1,0 +1,33 @@
+# Índice de especificações
+
+As specs são a referência de trabalho por issue. Elas devem ser versionadas e
+revisadas antes de orientar implementação. O status descreve a informação conhecida,
+não uma inferência feita por quem gerou código.
+
+| Issue | Título | Link | Spec | Status | Dependências | Pendências relevantes |
+| --- | --- | --- | --- | --- | --- | --- |
+| #1 | Título não recuperado | [Issue #1](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/1) | [001](001-titulo-da-issue-indisponivel.md) | CONCLUÍDA (informado pela equipe; não verificado) | Não confirmadas | PD-01, PD-02, PD-09 |
+| #2 | Título não recuperado | [Issue #2](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/2) | [002](002-titulo-da-issue-indisponivel.md) | EM TESTES | Não confirmadas | PD-01, PD-02, PD-09 |
+
+Não foi possível obter o backlog real nesta execução: a autenticação do GitHub CLI
+está inválida e a consulta pública falhou. Portanto, não foram criadas specs ou
+linhas fictícias para issues adicionais. Atualize este índice após recuperar o
+backlog, criando uma spec em `RASCUNHO` apenas quando houver informação suficiente.
+
+## Fluxo para novas issues
+
+1. Criar ou identificar a issue.
+2. Copiar [TEMPLATE.md](TEMPLATE.md) para uma spec numerada com o título real.
+3. Relacionar requisitos, regras, casos de uso e casos de teste.
+4. Revisar e aprovar a spec.
+5. Versionar a spec no Git.
+6. Solicitar ao agente a implementação da spec aprovada.
+7. Elaborar o plano técnico.
+8. Implementar somente o escopo autorizado.
+9. Executar os testes aplicáveis.
+10. Registrar resultados e evidências.
+11. Abrir pull request para revisão.
+12. Concluir a issue somente após aprovação da equipe.
+
+Se um requisito mudar durante a implementação, atualize e aprove a spec antes de
+alterar o comportamento correspondente.

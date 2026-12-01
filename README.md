@@ -85,7 +85,7 @@ Resposta saudável: HTTP 200 e `{"status":"UP"}`. Somente `health` está exposto
 Os profiles são:
 
 - `application.yml`: nome, descoberta explícita dos módulos, configuração compartilhada do Flyway e exposição mínima do Actuator.
-- `application-local.yml`: endereço/porta de desenvolvimento e datasource PostgreSQL construído a partir de `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` e `DB_PASSWORD`.
+- `application-local.yml`: endereço/porta de desenvolvimento, datasource PostgreSQL construído a partir de `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` e `DB_PASSWORD`, e springdoc ligado para o Swagger.
 - `application-test.yml`: endereço de loopback, porta aleatória, banner desativado e exclusão do datasource para os testes que não precisam de infraestrutura. O teste de migração configura seu PostgreSQL isolado dinamicamente.
 
 Nenhum profile contém credenciais reais. O Flyway executa automaticamente as migrations no profile
@@ -93,9 +93,26 @@ local e no contexto de integração que recebe um datasource. As migrations fica
 `application/src/main/resources/db/migration/` e seguem `V<versão>__<descrição>.sql`; migrations
 já aplicadas não devem ser alteradas.
 
+## Contrato da API (Swagger)
+
+O contrato v1 da API ([SPEC-006](docs/specs/006-contrato-da-api-no-swagger.md)) fica no Swagger UI
+somente no profile `local`: `http://127.0.0.1:8080/swagger-ui/index.html`. O documento em JSON
+fica em `http://127.0.0.1:8080/v3/api-docs`, e uma cópia versionada para o cliente e a dashboard
+fica em [docs/openapi/openapi.json](docs/openapi/openapi.json). As mensagens das filas estão em
+[docs/contracts/messaging.md](docs/contracts/messaging.md).
+
+As rotas respondem exemplos fixos e continuam negadas (403) até a T07 liberar o acesso por papel.
+Fora do profile `local`, o springdoc fica desligado e a documentação não é exposta. Depois de
+uma mudança aprovada no contrato, regenere o JSON versionado e revise o diff:
+
+```bash
+./mvnw -pl application -am test -Dtest=OpenApiDocumentTest \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dargos.openapi.update=true
+```
+
 ## Segurança inicial
 
-`/actuator/health` e seus subcaminhos permitem acesso anônimo, respeitando as demais proteções HTTP. Todo o restante é negado por `denyAll`, com HTTP 403, até a definição do fluxo IAM/SUAP e das autorizações de cada operação. A regra também bloqueia futuros controllers que sejam adicionados sem revisão da política de acesso.
+`/actuator/health` e seus subcaminhos permitem acesso anônimo, respeitando as demais proteções HTTP. Com o springdoc ligado (somente no profile `local`), `GET` em `/v3/api-docs/**` e `/swagger-ui/**` também é liberado. Todo o restante é negado por `denyAll`, com HTTP 403, até a definição do fluxo IAM/SUAP e das autorizações de cada operação. A regra também bloqueia futuros controllers que sejam adicionados sem revisão da política de acesso.
 
 Não há formulário de login, HTTP Basic configurado, JWT próprio nem usuário/senha gerados automaticamente. A autoconfiguração de `UserDetailsService` foi excluída para não criar uma identidade fictícia. CSRF e os headers de segurança do Spring permanecem ativos. A autenticação institucional obrigatória via SUAP será implementada em uma tarefa específica.
 
@@ -116,6 +133,8 @@ Testes em `application`:
 
 - `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos.
 - `ApplicationModulesTest`: descoberta exata dos seis módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
+- `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case, e confirma que toda rota documentada continua 403.
+- `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
 - `PostgreSQLMigrationIntegrationTest`: inicia PostgreSQL 16 isolado com Testcontainers, aplica a migration inicial, consulta o banco, confirma o histórico do Flyway e verifica que uma nova instância do Flyway não reaplica a migration.
 
 Execute o teste de integração (e todos os módulos necessários do reactor) com Docker disponível:

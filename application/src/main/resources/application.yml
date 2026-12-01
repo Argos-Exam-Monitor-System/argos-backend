@@ -6,6 +6,9 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
+  jackson:
+    # Campos ausentes são omitidos das respostas (SPEC-006, seção 7.3).
+    default-property-inclusion: non_null
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -22,3 +25,14 @@ management:
       show-components: never
       probes:
         enabled: false
+
+# Contrato OpenAPI (SPEC-006): desligado por padrão; somente o profile local liga.
+springdoc:
+  api-docs:
+    enabled: false
+    version: openapi_3_0
+  swagger-ui:
+    enabled: false
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true

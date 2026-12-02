@@ -127,7 +127,8 @@ public final class InternalDtos {
           UUID evidenceId,
       @JsonProperty("storage_key")
           @Schema(
-              description = "Chave no MinIO: sessoes/{sessao}/{participante}/{evidencia}.jpg.",
+              description =
+                  "Chave no MinIO: sessoes/{session_id}/{participation_id}/{evidence_id}.jpg.",
               example = ExampleValues.EVIDENCE_STORAGE_KEY,
               requiredMode = REQUIRED)
           String storageKey,

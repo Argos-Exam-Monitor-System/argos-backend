@@ -280,7 +280,7 @@
     },
     "/api/v1/connections/{id}/events" : {
       "post" : {
-        "description" : "**Papéis:** participante.\n\nExige token do participante dono da conexão e participação aprovada; senão 401 ou 403 e nada é publicado (T20). O lote vai para a fila `api.eventos.processar`, e o 202 só é devolvido depois da confirmação do broker. Sem 202, o cliente mantém os eventos na fila local e reenvia. O evento de print traz `evidence_id` e `evidence_sha256`; o arquivo é gravado no MinIO com a chave `sessoes/{sessao}/{participante}/{evidencia}.jpg`. Eventos ocorridos antes do fim e enviados depois são aceitos (CT-095).",
+        "description" : "**Papéis:** participante.\n\nExige token do participante dono da conexão e participação aprovada; senão 401 ou 403 e nada é publicado (T20). O lote vai para a fila `api.eventos.processar`, e o 202 só é devolvido depois da confirmação do broker. Sem 202, o cliente mantém os eventos na fila local e reenvia. O evento de print traz `evidence_id` e `evidence_sha256`; o arquivo é gravado no MinIO com a chave `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`. Eventos ocorridos antes do fim e enviados depois são aceitos (CT-095).",
         "operationId" : "sendEvents",
         "parameters" : [ {
           "description" : "Id da conexão.",
@@ -1084,9 +1084,9 @@
         "x-argos-roles" : [ "professor", "coordenador" ]
       }
     },
-    "/api/v1/internal/sessions/{id}/participants/{participantId}/report-data" : {
+    "/api/v1/internal/sessions/{id}/participations/{participationId}/report-data" : {
       "get" : {
-        "description" : "Sessão, participante, alertas e linha do tempo do participante (T51). O `participantId` é o id do usuário participante, enviado em `participant_id` na fila `api.relatorios.gerar` (Q-02).",
+        "description" : "Sessão, participante, alertas e linha do tempo do participante (T51). O `participationId` é o id da participação (Participacoes.id), o mesmo `participation_id` da fila `api.relatorios.gerar` e do relatório (DER: Relatorios.participacao_id). Revisão de 01/12; a issue #16 escrevia `participants/{participantId}`.",
         "operationId" : "participantReportData",
         "parameters" : [ {
           "description" : "Id da sessão.",
@@ -1099,10 +1099,10 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "Id do usuário participante.",
-          "example" : "2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901",
+          "description" : "Id da participação (Participacoes.id).",
+          "example" : "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b",
           "in" : "path",
-          "name" : "participantId",
+          "name" : "participationId",
           "required" : true,
           "schema" : {
             "type" : "string",
@@ -1125,7 +1125,7 @@
               "application/problem+json" : {
                 "example" : {
                   "detail" : "Credencial ausente, inválida ou expirada.",
-                  "instance" : "/api/v1/internal/sessions/{id}/participants/{participantId}/report-data",
+                  "instance" : "/api/v1/internal/sessions/{id}/participations/{participationId}/report-data",
                   "status" : 401,
                   "title" : "Não autenticado",
                   "type" : "urn:argos:problem:unauthorized"
@@ -1142,7 +1142,7 @@
               "application/problem+json" : {
                 "example" : {
                   "detail" : "O recurso não existe ou não está visível para o usuário.",
-                  "instance" : "/api/v1/internal/sessions/{id}/participants/{participantId}/report-data",
+                  "instance" : "/api/v1/internal/sessions/{id}/participations/{participationId}/report-data",
                   "status" : 404,
                   "title" : "Recurso não encontrado",
                   "type" : "urn:argos:problem:not-found"
@@ -1152,7 +1152,7 @@
                 }
               }
             },
-            "description" : "Sessão ou participante inexistente."
+            "description" : "Sessão inexistente ou participação de outra sessão."
           }
         },
         "security" : [ {
@@ -4063,7 +4063,7 @@
           },
           "evidence_id" : {
             "type" : "string",
-            "description" : "Só no evento de print: o alerta que disparou a captura (RF-36). Cada captura gera um novo evento (PD-07 do Plano v5.6). O arquivo vai para o Serviço de Evidências e é gravado no MinIO com a chave `sessoes/{sessao}/{participante}/{evidencia}.jpg`, em que `{participante}` é o id do usuário participante (Proposta) e `{evidencia}` é este `evidence_id`.",
+            "description" : "Só no evento de print: o alerta que disparou a captura (RF-36). Cada captura gera um novo evento (PD-07 do Plano v5.6). O arquivo vai para o Serviço de Evidências e é gravado no MinIO com a chave `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`, com `session_id` e `participation_id` lidos do token da prova e `evidence_id` igual a este campo (Revisão de 01/12).",
             "format" : "uuid",
             "example" : "6c5b4a39-2817-4f06-9e5d-4c3b2a190807"
           },
@@ -4526,8 +4526,8 @@
           },
           "proof_token" : {
             "type" : "string",
-            "description" : "Token da prova: JWT com chave assimétrica (B6), válido até 10 minutos depois do fim da sessão, só para evidências pendentes (RN-18). O `kid` aponta para o JWKS. Vem no primeiro heartbeat depois da aprovação ou de um reinício (Proposta).",
-            "example" : "eyJhbGciOiJFUzI1NiIsImtpZCI6ImFyZ29zLTIwMjYtMTIifQ.eyJleGVtcGxvIjp0cnVlfQ.ZXhlbXBsbw"
+            "description" : "Token da prova: JWT com chave assimétrica (B6) que o cliente apresenta ao Serviço de Evidências no envio do print. O `kid` do cabeçalho aponta para o JWKS. O payload segue o schema `ProofTokenClaims`: `iss`, `aud`, `jti`, `iat`, `exp`, `session_id`, `participation_id` e `connection_id`; o serviço monta a chave do print com essas claims. `exp` é o horário-limite vigente mais 10 minutos (RN-18). Vem no primeiro heartbeat depois da aprovação ou de um reinício, e de novo quando o horário-limite muda ou a sessão é encerrada (Proposta).",
+            "example" : "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImFyZ29zLTIwMjYtMTIifQ.eyJpc3MiOiJhcmdvcy1hcGkiLCJhdWQiOiJhcmdvcy1ldmlkZW5jZSIsImp0aSI6IjBlMWQyYzNiLTRhNTktNDY4Ny05NTY0LTczODI5MWEwYjFjMiIsImlhdCI6MTc5NjMwMjc1MCwiZXhwIjoxNzk2MzEwNjAwLCJzZXNzaW9uX2lkIjoiOWQ4YzdiNmEtNWY0ZS00ZDNjLThiMmEtMWYwZTlkOGM3YjZhIiwicGFydGljaXBhdGlvbl9pZCI6IjVhOGYwYzJlLTFiM2QtNGU1Zi04YTliLTBjMWQyZTNmNGE1YiIsImNvbm5lY3Rpb25faWQiOiI3YjFkM2M1ZS0yZjRhLTRiNmMtOWQ4ZS0wYTFiMmMzZDRlNWYifQ.ZXhlbXBsby1kZS1hc3NpbmF0dXJh"
           },
           "server_time" : {
             "type" : "string",
@@ -5121,6 +5121,59 @@
         },
         "description" : "Programa aberto no computador."
       },
+      "ProofTokenClaims" : {
+        "required" : [ "aud", "connection_id", "exp", "iat", "iss", "jti", "participation_id", "session_id" ],
+        "type" : "object",
+        "properties" : {
+          "aud" : {
+            "type" : "string",
+            "description" : "Destinatário.",
+            "example" : "argos-evidence"
+          },
+          "connection_id" : {
+            "type" : "string",
+            "description" : "Conexão dona do token; o envio de outra conexão é rejeitado (EVD-013).",
+            "format" : "uuid",
+            "example" : "7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f"
+          },
+          "exp" : {
+            "type" : "integer",
+            "description" : "Expiração, em segundos desde 1970-01-01T00:00:00Z: horário-limite vigente mais 10 minutos (RN-18). Se a sessão terminar antes, o heartbeat entrega um token com o fim real mais 10 minutos, e a API ainda confere o prazo ao consumir `api.evidencias.recebidas`, porque um token antigo continua válido até o próprio `exp`.",
+            "format" : "int64",
+            "example" : 1796310600
+          },
+          "iat" : {
+            "type" : "integer",
+            "description" : "Emissão, em segundos desde 1970-01-01T00:00:00Z.",
+            "format" : "int64",
+            "example" : 1796302750
+          },
+          "iss" : {
+            "type" : "string",
+            "description" : "Emissor.",
+            "example" : "argos-api"
+          },
+          "jti" : {
+            "type" : "string",
+            "description" : "Id único do token.",
+            "format" : "uuid",
+            "example" : "0e1d2c3b-4a59-4687-9564-738291a0b1c2"
+          },
+          "participation_id" : {
+            "type" : "string",
+            "description" : "Participação (Participacoes.id); segundo segmento da chave do print.",
+            "format" : "uuid",
+            "example" : "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b"
+          },
+          "session_id" : {
+            "type" : "string",
+            "description" : "Sessão; primeiro segmento da chave do print.",
+            "format" : "uuid",
+            "example" : "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+          }
+        },
+        "description" : "Payload do token da prova (JWT). Proposta da revisão de 01/12; o algoritmo de assinatura segue em aberto (Q-07). O Serviço de Evidências valida a assinatura pelo JWKS, confere `aud` e `exp` e monta a chave do print com `session_id`, `participation_id` e o `evidence_id` da rota de envio."
+      },
       "ProxyInfo" : {
         "type" : "object",
         "properties" : {
@@ -5381,8 +5434,8 @@
           },
           "storage_key" : {
             "type" : "string",
-            "description" : "Chave no MinIO: sessoes/{sessao}/{participante}/{evidencia}.jpg.",
-            "example" : "sessoes/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901/6c5b4a39-2817-4f06-9e5d-4c3b2a190807.jpg"
+            "description" : "Chave no MinIO: sessoes/{session_id}/{participation_id}/{evidence_id}.jpg.",
+            "example" : "sessoes/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b/6c5b4a39-2817-4f06-9e5d-4c3b2a190807.jpg"
           }
         },
         "description" : "Print do alerta. A `storage_key` só aparece nas rotas internas."

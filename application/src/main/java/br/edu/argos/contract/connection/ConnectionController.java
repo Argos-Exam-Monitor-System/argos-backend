@@ -121,7 +121,7 @@ class ConnectionController {
               + " o 202 só é devolvido depois da confirmação do broker. Sem 202, o cliente mantém"
               + " os eventos na fila local e reenvia. O evento de print traz `evidence_id` e"
               + " `evidence_sha256`; o arquivo é gravado no MinIO com a chave"
-              + " `sessoes/{sessao}/{participante}/{evidencia}.jpg`. Eventos ocorridos antes do"
+              + " `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`. Eventos ocorridos antes do"
               + " fim e enviados depois são aceitos (CT-095).",
       extensions =
           @Extension(

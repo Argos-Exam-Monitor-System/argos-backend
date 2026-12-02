@@ -75,8 +75,9 @@ da API HTTP (schema `ClientEvent`). A forma canônica do HMAC encadeado é da T1
 ## `api.evidencias.recebidas`
 
 O Serviço de Evidências publica esta mensagem depois de gravar o JPEG no MinIO. A chave
-segue `sessoes/{sessao}/{participante}/{evidencia}.jpg`, em que `{participante}` é o id do
-usuário participante (**Proposta**) e `{evidencia}` é o `evidence_id` do evento de print.
+é `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`: `session_id` e
+`participation_id` vêm das claims do token da prova (schema `ProofTokenClaims` no Swagger),
+e `evidence_id` é o do evento de print.
 A API compara o `sha256` com o informado no evento: se for igual, a evidência fica
 `received` (ou `received_late`); se for diferente, fica `inconsistent` e gera alerta. A
 divisão dessa verificação com o Serviço de Evidências segue o PD-04 do Plano v5.6, ainda
@@ -93,7 +94,7 @@ aberto. Um aviso que chega antes do evento é guardado e completado depois (EVD-
 ```json
 {
   "evidence_id": "6c5b4a39-2817-4f06-9e5d-4c3b2a190807",
-  "storage_key": "sessoes/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901/6c5b4a39-2817-4f06-9e5d-4c3b2a190807.jpg",
+  "storage_key": "sessoes/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b/6c5b4a39-2817-4f06-9e5d-4c3b2a190807.jpg",
   "sha256": "a3f1c9e7b5d3f1a9c7e5b3d1f9a7c5e3b1d9f7a5c3e1b9d7f5a3c1e9b7d5f3a1",
   "size_bytes": 482133,
   "received_at": "2026-12-03T13:05:09Z"
@@ -110,8 +111,7 @@ os prints no MinIO pela `storage_key` que essas rotas devolvem.
 | --- | --- | --- |
 | `report_id` | UUID | Id do relatório. |
 | `session_id` | UUID | Sessão. Usar em `GET /api/v1/internal/sessions/{id}/report-data`. |
-| `participation_id` | UUID | Só no relatório individual. |
-| `participant_id` | UUID | Só no relatório individual. Usar em `.../participants/{participantId}/report-data`. Incluído na revisão de 01/12/2026 (Q-02). |
+| `participation_id` | UUID | Só no relatório individual. Usar em `GET /api/v1/internal/sessions/{id}/participations/{participationId}/report-data`. |
 | `type` | `general` ou `individual` | Tipo do relatório. |
 | `requested_by` | UUID | Usuário que pediu. |
 | `requested_at` | data-hora | Horário do pedido. |
@@ -121,7 +121,6 @@ os prints no MinIO pela `storage_key` que essas rotas devolvem.
   "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",
   "session_id": "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a",
   "participation_id": "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b",
-  "participant_id": "2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901",
   "type": "individual",
   "requested_by": "3c2b1a09-8f7e-4d6c-9b5a-493827160504",
   "requested_at": "2026-12-03T15:10:00Z"

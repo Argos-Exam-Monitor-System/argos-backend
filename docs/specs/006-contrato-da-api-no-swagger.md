@@ -10,7 +10,7 @@
 | Tarefa | T05 |
 | Tipo | Feature (contrato HTTP e de mensageria, sem regra de negócio) |
 | Status | EM REVISÃO (implementação local concluída; faltam a revisão de Murilo e Ayrton, o CI e o PR) |
-| Versão da especificação | 1.0.0 |
+| Versão da especificação | 1.1.0 (segunda revisão de 01/12/2026: participação na chave e na rota interna; claims do token da prova) |
 | Aprovação | Responsável pela issue, em 01/12/2026, com as recomendações da seção 11. A revisão de Murilo e Ayrton continua pendente (critério da issue). |
 | Responsável | @Nathan1227n |
 | Revisores do contrato | Murilo (cliente Rust) e Ayrton (Serviço de Relatórios), conforme a issue |
@@ -40,7 +40,8 @@ Cada item de contrato traz a origem:
 - **Proposta**: não está nas issues nem nas decisões. Em 01/12/2026, o responsável
   aprovou as Propostas como padrão do contrato v1. A marcação continua para que Murilo,
   Ayrton e a equipe saibam o que ainda podem contestar na revisão do Swagger.
-- **Revisão de 01/12**: decisão tomada na aprovação da spec (seção 11).
+- **Revisão de 01/12**: decisão tomada na aprovação da spec ou na segunda revisão do
+  mesmo dia (seção 11).
 
 Os itens PD aparecem em dois registros com a mesma numeração. Nesta spec,
 “PD-xx do repositório” é [pending-decisions.md](../reference/pending-decisions.md), e
@@ -318,7 +319,7 @@ repetem na tabela.
 | # | Método e rota | Sucesso | Erros | Tarefa | Origem |
 | --- | --- | --- | --- | --- | --- |
 | 33 | `GET /api/v1/internal/sessions/{id}/report-data` | `200` | `401` (**Proposta:** chave ausente ou inválida, inclusive quando só vem JWT; o CT-118 aceita `401` ou `403`); `404` | T51 | Issue #16 |
-| 34 | `GET /api/v1/internal/sessions/{id}/participants/{participantId}/report-data` | `200` | `401`; `404` | T51 | Issue #16 |
+| 34 | `GET /api/v1/internal/sessions/{id}/participations/{participationId}/report-data` | `200` | `401`; `404` | T51 | Issue #16, com `participants/{participantId}`. Trocado por `participations/{participationId}` na Revisão de 01/12 |
 
 #### Pública
 
@@ -441,11 +442,32 @@ Resposta `200`:
 | --- | --- | --- |
 | `session_status`, `participation_status`, `deadline`, `server_time`, `blacklist_version` | sempre | Issue #14 e Decidido (`server_time`) |
 | `blacklist` = `{ version, items, signature, kid }` | só quando a versão muda | Issue #14; formato do objeto: Decidido |
-| `proof_token` | só quando o cliente ainda não o tem | Issue #14. Regra “primeiro heartbeat depois da aprovação ou de um reinício”: Proposta |
+| `proof_token` | quando o cliente ainda não o tem e quando o horário-limite muda ou a sessão é encerrada | Issue #14. Regras de entrega: Proposta |
 | `hmac_key` (base64) | só quando o cliente ainda não a tem | Issue #14; mesma regra Proposta; PD-06 do Plano v5.6 em aberto |
 
 - `proof_token`: JWT com chave assimétrica (B6), válido até 10 minutos depois do fim
-  da sessão (Issue #14). O `kid` do cabeçalho aponta para uma chave do JWKS.
+  da sessão (Issue #14). O `kid` do cabeçalho aponta para uma chave do JWKS. O cliente
+  apresenta o token ao Serviço de Evidências no envio do print (`POST /evidence/{id}`
+  no `argos-evidence`, decisão B2), e o serviço monta a chave do print com as claims.
+  Claims (**Revisão de 01/12**; schema `ProofTokenClaims` no Swagger):
+
+  | Claim | Conteúdo |
+  | --- | --- |
+  | `iss` | `argos-api` |
+  | `aud` | `argos-evidence` |
+  | `jti` | UUID único do token |
+  | `iat` | emissão, em segundos desde 1970-01-01T00:00:00Z |
+  | `exp` | horário-limite vigente mais 10 minutos (RN-18) |
+  | `session_id` | sessão; primeiro segmento da chave do print |
+  | `participation_id` | participação (`Participacoes.id`); segundo segmento da chave |
+  | `connection_id` | conexão dona do token; envio de outra conexão é rejeitado (EVD-013) |
+
+  O token é emitido antes do fim real da sessão, então `exp` parte do horário-limite.
+  Quando o horário-limite muda ou a sessão termina antes, o heartbeat seguinte entrega
+  um token novo com o prazo ajustado. Um token antigo continua válido até o próprio
+  `exp`, por isso a API também confere `received_at` contra o fim mais 10 minutos ao
+  consumir `api.evidencias.recebidas` (T15 e T23). O algoritmo de assinatura segue em
+  aberto (Q-07); o exemplo usa ES256.
 - `blacklist.items` (**Proposta**): `{ id, name, category, source, rules }`, com
   `category` igual a `program`, `site`, `extension` ou `general_signal` e `source`
   igual a `catalog` ou `free`. Os itens livres viram regras do mesmo formato.
@@ -506,10 +528,12 @@ O corpo é `{ "events": [ ... ] }`, com pelo menos um evento. **Proposta:** máx
 
 O “evento de print” é o evento de alerta que disparou a captura (RN-13, RF-36), e cada
 captura gera um novo evento (PD-07 do Plano v5.6). O cliente envia o arquivo ao
-Serviço de Evidências. A API e o Serviço de Evidências gravam o arquivo no MinIO com a
-chave `sessoes/{sessao}/{participante}/{evidencia}.jpg` (Issue #6). **Proposta:**
-`{participante}` é o id do usuário participante, e `{evidencia}` é o `evidence_id`
-(Q-09). Essa regra aparece na descrição do evento no Swagger.
+Serviço de Evidências, que grava o arquivo no MinIO com a chave
+`sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`. É a regra
+`sessoes/{sessao}/{participante}/{evidencia}.jpg` da Issue #6 com cada segmento explícito
+(**Revisão de 01/12**, Q-09): `session_id` e `participation_id` vêm das claims do token
+da prova, e `evidence_id` é o do evento de print. A API calcula a mesma chave ao criar a
+evidência pendente (T23). A regra aparece na descrição do evento no Swagger.
 
 ```json
 {
@@ -587,7 +611,8 @@ Rotas internas (T51; os dados exigidos estão na Issue #16, e a estrutura é
     type, blacklist_item, occurred_at, reviewed_at, reviewed_by, evidence {
     evidence_id, storage_key, sha256, status } }`. A `storage_key` da evidência
     (“alertas com a chave do print”) só aparece nas rotas internas.
-- `ParticipantReportData`: `session`, `participant` (mesmo formato do item de
+- `ParticipantReportData` (rota `.../participations/{participationId}/report-data`, em que
+  `participationId` é o `participation_id` da fila e do relatório): `session`, `participant` (mesmo formato do item de
   `participants[]`), `alerts[]` do participante e `timeline[]`. A `timeline` traz
   todos os eventos do participante em ordem: `{ event_id, origin, type,
   classification, blacklist_item, occurred_at, received_at, data, evidence }`.
@@ -627,7 +652,7 @@ real, com o `SseEmitter` aberto, é da T21.
 
 | Objeto | Chave | Origem |
 | --- | --- | --- |
-| Evidência | `sessoes/{sessao}/{participante}/{evidencia}.jpg` | Issue #6. Significado de `{participante}`: Proposta (Q-09) |
+| Evidência | `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg` | Issue #6 (`sessoes/{sessao}/{participante}/{evidencia}.jpg`); segmentos explícitos na Revisão de 01/12 (Q-09) |
 | Relatório | `relatorios/{sessao}/{relatorio}.pdf` | Proposta |
 
 ### 7.12 Filas — conteúdo de `docs/contracts/messaging.md`
@@ -660,8 +685,10 @@ Regras de operação:
 
 Decisões da revisão de 01/12/2026 sobre as mensagens:
 
-- `api.relatorios.gerar` ganha `participant_id` no relatório individual (Q-02), porque a
-  rota interna da T51 recebe `{participantId}`.
+- `api.relatorios.gerar` mantém só `participation_id` no relatório individual (Q-02). A
+  primeira revisão acrescentou `participant_id`; a segunda o retirou e trocou a rota
+  interna para `participations/{participationId}`, porque o relatório individual pertence
+  à participação (DER: `Relatorios.participacao_id`, DER-011).
 - `api.relatorios.concluidos` também leva `processing` (Q-03), porque CT-065 e RPT-005
   exigem esse estado. O Serviço de Relatórios publica `failed`, com `error`, quando a
   última das três tentativas falha, antes de a mensagem ir para a DLQ.
@@ -804,20 +831,35 @@ Push e PR só com autorização.
 | Risco da Opção A | Risco | Depois da T07, uma rota liberada cujo controller ainda seja exemplo devolve dados fictícios. A tarefa dona precisa trocar o exemplo antes de liberar a rota fora do ambiente local. | ABERTO |
 | Fontes oficiais fora de `docs/reference/` | Limitação | A rastreabilidade cita documentos ainda não versionados no repositório. | PENDENTE (conversão adiada) |
 
+Itens do contrato que não estão no planejamento. O planejamento trata os nomes como
+proposta a confirmar na publicação do Swagger, então o Swagger é a versão final; estes
+itens precisam ser comunicados no PR:
+
+| Item | Interessados |
+| --- | --- |
+| `GET /presets/{id}` e `DELETE /presets/{id}` (exclusão lógica) | Dashboard |
+| `GET /sessions/{id}/events` com filtros | Dashboard |
+| `GET /sessions/{id}/reports` | Dashboard |
+| `POST /participations/{id}/connections/{connectionId}/authorize` (troca de computador) | Dashboard e cliente |
+| `GET /.well-known/jwks.json` | Cliente e Serviço de Evidências |
+| Estado `processing` em `api.relatorios.concluidos` | Ayrton (T48) e dashboard |
+| Rota interna `participations/{participationId}` no lugar de `participants/{participantId}` | Ayrton (T51 e T48) |
+| Chave do print com `participation_id` e claims do token da prova | Serviço de Evidências (T22) e cliente |
+
 Questões para os revisores e o que a revisão de 01/12/2026 decidiu. Nas questões que
 ficaram em aberto, o contrato publica a Proposta como padrão.
 
 | ID | Pergunta | Quem responde | Situação em 01/12/2026 |
 | --- | --- | --- | --- |
 | Q-01 | Documento em OpenAPI 3.0.1 (compatível com geradores Rust) ou 3.1? | Murilo | Adotada a 3.0.1; o Murilo confirma. |
-| Q-02 | `{participantId}` da rota interna é o id do usuário; a mensagem `api.relatorios.gerar` ganha `participant_id`? | Ayrton | Decidido: a mensagem ganha `participant_id` no relatório individual. |
+| Q-02 | Qual id identifica o participante na rota interna e na mensagem `api.relatorios.gerar`? | Ayrton | Decidido na segunda revisão: o id da participação. A rota passa a `participations/{participationId}` e a mensagem usa `participation_id`; `participant_id` saiu da mensagem. |
 | Q-03 | Como o estado `processing` chega à API, se a conclusão só tem `ready` e `failed`? | Ayrton | Decidido: `api.relatorios.concluidos` também leva `processing`. |
 | Q-04 | Na troca de computador (T54), o cliente novo chama `POST /enrollments` com o código e recebe uma conexão aguardando a autorização? | Murilo e T54 | Em aberto. |
 | Q-05 | Código inexistente ou de sessão finalizada: `422` (proposto) ou `404`? | Murilo | Proposta `422` publicada. |
 | Q-06 | Nomes dos eventos SSE em português (Issue #18) ou em inglês (B2)? | Equipe da dashboard | Proposta publicada: português, como na Issue #18. |
-| Q-07 | Algoritmo e conteúdo assinado da blacklist; algoritmo do token da prova (`kid` no JWKS). | T15 | Em aberto. |
+| Q-07 | Algoritmo e conteúdo assinado da blacklist; algoritmo do token da prova (`kid` no JWKS). | T15 | Em aberto. As claims do token foram definidas na segunda revisão (seção 7.8). |
 | Q-08 | Limite de eventos por lote (proposto: 100). | Murilo | Proposta publicada: 100. |
-| Q-09 | `{participante}` na chave do MinIO é o id do usuário ou o `participation_id`? | Murilo, T22 e T23 | Proposta publicada: id do usuário. |
+| Q-09 | `{participante}` na chave do MinIO é o id do usuário ou o `participation_id`? | Murilo, T22 e T23 | Decidido na segunda revisão: `participation_id`, lido das claims do token da prova. |
 | Q-10 | Catálogo de valores de `type` dos eventos: quem define e onde fica? | Murilo e T20 | Em aberto. |
 | Q-11 | Formato de `rules` no catálogo e na blacklist. | T12 e Murilo | Proposta publicada (seção 7.8). |
 | Q-12 | O código em texto só aparece em `POST /sessions` e `POST /sessions/{id}/code`, porque é guardado como hash. | Equipe da dashboard | Confirmado. Se o professor perder o código, gera um novo. |
@@ -832,11 +874,12 @@ Execução em 01/12/2026, no branch `feat/contrato-api-swagger`, com JDK 21.0.13
 | Arquivos criados | `application/src/main/java/br/edu/argos/config/OpenApiConfiguration.java`; 28 classes em `application/src/main/java/br/edu/argos/contract/` (`common` e as 13 áreas); `application/src/test/java/br/edu/argos/contract/OpenApiDocumentTest.java` e `ContractNamingTest.java`; `docs/openapi/openapi.json` (5.889 linhas); `docs/contracts/messaging.md`. |
 | Arquivos modificados | `pom.xml`, `application/pom.xml`, `application.yml`, `application-local.yml`, `HttpSecurityConfiguration.java`, `ArgosApplicationTest.java`, `README.md`, `docs/architecture/modules.md`, `docs/specs/README.md` e esta spec. |
 | Comandos executados | `./mvnw -B -pl application dependency:tree`; `./mvnw -B spotless:apply`; `./mvnw -B clean verify`; `./mvnw -B -pl application -am test -Dtest=OpenApiDocumentTest -Dsurefire.failIfNoSpecifiedTests=false` com o JSON salvo alterado e depois restaurado; `java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --server.port=8082` com o PostgreSQL do `argos-infra`, seguido de `curl`. |
-| Testes executados | `./mvnw -B clean verify`: 32 testes, 0 falhas, 0 erros, 0 ignorados. `ArgosApplicationTest` 16, `ApplicationModulesTest` 2, `ContractNamingTest` 2, `OpenApiDocumentTest` 10 e `PostgreSQLMigrationIntegrationTest` 2. |
+| Testes executados | `./mvnw -B clean verify`: 33 testes, 0 falhas, 0 erros, 0 ignorados. `ArgosApplicationTest` 16, `ApplicationModulesTest` 2, `ContractNamingTest` 2, `OpenApiDocumentTest` 11 e `PostgreSQLMigrationIntegrationTest` 2. |
 | Resultados observados | VT-001: springdoc 3.2.0 (swagger-core 2.2.55, swagger-ui 5.34.0) com Boot 4.1.2. VT-002 a VT-005 e VT-007: verdes no `OpenApiDocumentTest`, com 35 operações, OpenAPI 3.0.1, esquemas `bearer-jwt` e `api-key`, erros 400, 401, 403, 404, 409, 422, 429 e 503 em `application/problem+json` e snake_case em schemas e parâmetros de query. VT-003: o `ArgosApplicationTest` recebe 403 em `/v3/api-docs`, `/v3/api-docs/swagger-config`, `/swagger-ui.html` e `/swagger-ui/index.html` no profile `test`. VT-006: com o título alterado no JSON salvo, o teste falhou com a instrução de regeneração; restaurado, passou. VT-009: `ApplicationModulesTest` verde, com os seis módulos. VT-010: BUILD SUCCESS. Profile `local` real: `/swagger-ui/index.html` 200, `/swagger-ui.html` 302 para o UI, `/v3/api-docs` 200 e igual ao JSON salvo, `GET /api/v1/sessions`, `POST /api/v1/enrollments` e `GET /.well-known/jwks.json` 403, health 200. |
-| Evidências disponíveis | Relatórios Surefire em `application/target/surefire-reports/` da execução local; `./mvnw -B clean verify` final de 01/12/2026 (BUILD SUCCESS, 32 testes). |
+| Evidências disponíveis | Relatórios Surefire em `application/target/surefire-reports/` da execução local; `./mvnw -B clean verify` final de 01/12/2026, depois da segunda revisão (BUILD SUCCESS, 33 testes). |
 | Decisões de implementação | snake_case: `@JsonProperty` só nos componentes com mais de uma palavra, porque os demais já são snake_case. O `ContractNamingTest` cobre o Jackson 3, e o `OpenApiDocumentTest`, o documento. Os enums usam constantes em minúsculas, que são os próprios valores do JSON e dos filtros. Os campos ausentes são omitidos por `spring.jackson.default-property-inclusion: non_null` (seção 7.3). O `SseEmitter` é ignorado como tipo de resposta, e as mensagens do stream ficam em `oneOf` com exemplos. A extensão `x-argos-roles` gera a linha “Papéis” da descrição e as respostas 401 e 403. O conteúdo de ProblemDetail é aplicado por um `OpenApiCustomizer`, e os controllers usam só anotações padrão para poderem migrar. |
 | Defeitos encontrados | Durante o desenvolvimento: (1) a linha “Papéis” não entrava, porque o swagger-core entrega a extensão como array JSON e não como `List`; (2) o sucesso saía como `*/*`; (3) havia um schema `SseEmitter` órfão; (4) as listas de texto e os mapas livres herdavam exemplo e descrição nos itens; (5) o `ContractNamingTest` lia `@JsonProperty` no componente do record, mas a anotação só é propagada ao campo e ao acessor. Todos corrigidos antes da primeira execução completa. (6) Na conferência final contra a issue, os schemas `Problem`, `ValidationProblem` e `FieldError` não estavam no JSON, e 127 referências ficavam quebradas. O springdoc remove os schemas sem referência antes de rodar os customizers. A correção registra esses schemas no próprio customizer, e o teste `resolvesEveryInternalReference` passou a exigir que toda referência resolva: ele falha no código anterior e passa no corrigido. |
+| Segunda revisão (01/12/2026) | Pedida pela revisão do contrato. (a) A chave do print passa a `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`, e a rota interna individual passa a `participations/{participationId}`; `participant_id` saiu de `api.relatorios.gerar`. (b) As claims do token da prova não estavam definidas na versão 1.0.0. Agora estão na seção 7.8 e no schema `ProofTokenClaims`, publicado por `ProofTokenSchemaCustomizer` e verificado pelo teste `publishesTheProofTokenClaimsUsedByTheEvidenceService`; o token de exemplo carrega essas claims. (c) A seção 11 lista os itens fora do planejamento para a descrição do PR. |
 | Limitações | CI, revisão de Murilo e Ayrton, revisão do PR e integração estão pendentes. Push e PR não foram autorizados nesta execução. As fontes oficiais citadas ainda não estão transcritas em `docs/reference/`. `docs/reference/architecture.md` ainda diz que não há contratos REST; ele será substituído na transcrição das fontes. Q-04, Q-07 e Q-10 continuam em aberto. |
 
 ## 13. Definition of Done

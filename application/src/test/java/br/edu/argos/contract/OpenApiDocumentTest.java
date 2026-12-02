@@ -85,7 +85,7 @@ class OpenApiDocumentTest {
           "GET /api/v1/coordination/sessions",
           "GET /api/v1/audit",
           "GET /api/v1/internal/sessions/{id}/report-data",
-          "GET /api/v1/internal/sessions/{id}/participants/{participantId}/report-data",
+          "GET /api/v1/internal/sessions/{id}/participations/{participationId}/report-data",
           "GET /.well-known/jwks.json");
 
   @LocalServerPort private int port;
@@ -278,6 +278,16 @@ class OpenApiDocumentTest {
     } else if (node.isArray()) {
       node.forEach(child -> collectReferences(child, references));
     }
+  }
+
+  @Test
+  void publishesTheProofTokenClaimsUsedByTheEvidenceService() {
+    var claims = document.path("components").path("schemas").path("ProofTokenClaims");
+
+    assertThat(claims.path("properties").propertyNames())
+        .containsExactlyInAnyOrder(
+            "iss", "aud", "jti", "iat", "exp", "session_id", "participation_id", "connection_id");
+    assertThat(claims.path("required")).hasSize(8);
   }
 
   @Test

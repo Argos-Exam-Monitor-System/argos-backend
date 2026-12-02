@@ -125,23 +125,27 @@ class InternalController {
     return new SessionReportData(SESSION, List.of(PARTICIPANT), List.of(ALERT));
   }
 
-  @GetMapping("/participants/{participantId}/report-data")
+  @GetMapping("/participations/{participationId}/report-data")
   @Operation(
       summary = "Dados do relatório individual",
       description =
           "Sessão, participante, alertas e linha do tempo do participante (T51). O"
-              + " `participantId` é o id do usuário participante, enviado em `participant_id`"
-              + " na fila `api.relatorios.gerar` (Q-02).")
+              + " `participationId` é o id da participação (Participacoes.id), o mesmo"
+              + " `participation_id` da fila `api.relatorios.gerar` e do relatório (DER:"
+              + " Relatorios.participacao_id). Revisão de 01/12; a issue #16 escrevia"
+              + " `participants/{participantId}`.")
   @ApiResponse(responseCode = "200", description = "Dados do participante.")
-  @ApiResponse(responseCode = "404", description = "Sessão ou participante inexistente.")
+  @ApiResponse(
+      responseCode = "404",
+      description = "Sessão inexistente ou participação de outra sessão.")
   ParticipantReportData participantReportData(
       @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
           UUID id,
       @Parameter(
-              description = "Id do usuário participante.",
-              example = ExampleValues.PARTICIPANT_ID)
+              description = "Id da participação (Participacoes.id).",
+              example = ExampleValues.PARTICIPATION_ID)
           @PathVariable
-          UUID participantId) {
+          UUID participationId) {
     return new ParticipantReportData(SESSION, PARTICIPANT, List.of(ALERT), TIMELINE);
   }
 }

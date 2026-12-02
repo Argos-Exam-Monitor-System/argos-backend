@@ -65,14 +65,28 @@ public final class ExampleValues {
   public static final String RECORD_HMAC =
       "3f7a9c1e5b2d4f6081a3c5e7f9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5f7";
   public static final String PROOF_TOKEN =
-      "eyJhbGciOiJFUzI1NiIsImtpZCI6ImFyZ29zLTIwMjYtMTIifQ.eyJleGVtcGxvIjp0cnVlfQ.ZXhlbXBsbw";
+      "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImFyZ29zLTIwMjYtMTIifQ"
+          + ".eyJpc3MiOiJhcmdvcy1hcGkiLCJhdWQiOiJhcmdvcy1ldmlkZW5jZSIsImp0aSI6IjBlMWQyYzNiLTRhNTkt"
+          + "NDY4Ny05NTY0LTczODI5MWEwYjFjMiIsImlhdCI6MTc5NjMwMjc1MCwiZXhwIjoxNzk2MzEwNjAwLCJzZXNz"
+          + "aW9uX2lkIjoiOWQ4YzdiNmEtNWY0ZS00ZDNjLThiMmEtMWYwZTlkOGM3YjZhIiwicGFydGljaXBhdGlvbl9p"
+          + "ZCI6IjVhOGYwYzJlLTFiM2QtNGU1Zi04YTliLTBjMWQyZTNmNGE1YiIsImNvbm5lY3Rpb25faWQiOiI3YjFk"
+          + "M2M1ZS0yZjRhLTRiNmMtOWQ4ZS0wYTFiMmMzZDRlNWYifQ"
+          + ".ZXhlbXBsby1kZS1hc3NpbmF0dXJh";
+  public static final String PROOF_TOKEN_ID = "0e1d2c3b-4a59-4687-9564-738291a0b1c2";
+
+  /** 2026-12-03T12:59:10Z, aprovação da participação. */
+  public static final String PROOF_TOKEN_IAT = "1796302750";
+
+  /** 2026-12-03T15:10:00Z: horário-limite (15:00) mais 10 minutos. */
+  public static final String PROOF_TOKEN_EXP = "1796310600";
+
   public static final String HMAC_KEY = "ZXhlbXBsby1kZS1jaGF2ZS1obWFjLTMyLWJ5dGVzISE=";
   public static final String BLACKLIST_SIGNATURE = "ZXhlbXBsby1kZS1hc3NpbmF0dXJh";
   public static final String KEY_ID = "argos-2026-12";
   public static final String JWK_X = "L4FOjSO3XX_oCiHHSsNJ03kE3wfV-lNLlT50UiizQ4U";
   public static final String JWK_Y = "-FM2kVUNzUF6a94g16MCTWxpAJ__o8mIbGAGyF6YTCY";
   public static final String EVIDENCE_STORAGE_KEY =
-      "sessoes/" + SESSION_ID + "/" + PARTICIPANT_ID + "/" + EVIDENCE_ID + ".jpg";
+      "sessoes/" + SESSION_ID + "/" + PARTICIPATION_ID + "/" + EVIDENCE_ID + ".jpg";
 
   public static final UUID SESSION = UUID.fromString(SESSION_ID);
   public static final UUID PRESET = UUID.fromString(PRESET_ID);

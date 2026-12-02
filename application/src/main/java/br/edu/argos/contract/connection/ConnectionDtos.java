@@ -96,10 +96,14 @@ public final class ConnectionDtos {
       @JsonProperty("proof_token")
           @Schema(
               description =
-                  "Token da prova: JWT com chave assimétrica (B6), válido até 10 minutos depois do"
-                      + " fim da sessão, só para evidências pendentes (RN-18). O `kid` aponta para"
-                      + " o JWKS. Vem no primeiro heartbeat depois da aprovação ou de um reinício"
-                      + " (Proposta).",
+                  "Token da prova: JWT com chave assimétrica (B6) que o cliente apresenta ao"
+                      + " Serviço de Evidências no envio do print. O `kid` do cabeçalho aponta para"
+                      + " o JWKS. O payload segue o schema `ProofTokenClaims`: `iss`, `aud`, `jti`,"
+                      + " `iat`, `exp`, `session_id`, `participation_id` e `connection_id`; o"
+                      + " serviço monta a chave do print com essas claims. `exp` é o horário-limite"
+                      + " vigente mais 10 minutos (RN-18). Vem no primeiro heartbeat depois da"
+                      + " aprovação ou de um reinício, e de novo quando o horário-limite muda ou a"
+                      + " sessão é encerrada (Proposta).",
               example = ExampleValues.PROOF_TOKEN)
           String proofToken,
       @JsonProperty("hmac_key")
@@ -228,9 +232,9 @@ public final class ConnectionDtos {
                   "Só no evento de print: o alerta que disparou a captura (RF-36). Cada captura"
                       + " gera um novo evento (PD-07 do Plano v5.6). O arquivo vai para o Serviço"
                       + " de Evidências e é gravado no MinIO com a chave"
-                      + " `sessoes/{sessao}/{participante}/{evidencia}.jpg`, em que"
-                      + " `{participante}` é o id do usuário participante (Proposta) e"
-                      + " `{evidencia}` é este `evidence_id`.",
+                      + " `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`, com `session_id` e"
+                      + " `participation_id` lidos do token da prova e `evidence_id` igual a este"
+                      + " campo (Revisão de 01/12).",
               example = ExampleValues.EVIDENCE_ID)
           UUID evidenceId,
       @JsonProperty("evidence_sha256")
@@ -253,6 +257,56 @@ public final class ConnectionDtos {
               example = ExampleValues.RECEIVED_AT,
               requiredMode = REQUIRED)
           Instant receivedAt) {}
+
+  @Schema(
+      description =
+          "Payload do token da prova (JWT). Proposta da revisão de 01/12; o algoritmo de"
+              + " assinatura segue em aberto (Q-07). O Serviço de Evidências valida a assinatura"
+              + " pelo JWKS, confere `aud` e `exp` e monta a chave do print com `session_id`,"
+              + " `participation_id` e o `evidence_id` da rota de envio.")
+  public record ProofTokenClaims(
+      @Schema(description = "Emissor.", example = "argos-api", requiredMode = REQUIRED) String iss,
+      @Schema(description = "Destinatário.", example = "argos-evidence", requiredMode = REQUIRED)
+          String aud,
+      @Schema(
+              description = "Id único do token.",
+              example = ExampleValues.PROOF_TOKEN_ID,
+              requiredMode = REQUIRED)
+          UUID jti,
+      @Schema(
+              description = "Emissão, em segundos desde 1970-01-01T00:00:00Z.",
+              example = ExampleValues.PROOF_TOKEN_IAT,
+              requiredMode = REQUIRED)
+          long iat,
+      @Schema(
+              description =
+                  "Expiração, em segundos desde 1970-01-01T00:00:00Z: horário-limite vigente mais"
+                      + " 10 minutos (RN-18). Se a sessão terminar antes, o heartbeat entrega um"
+                      + " token com o fim real mais 10 minutos, e a API ainda confere o prazo ao"
+                      + " consumir `api.evidencias.recebidas`, porque um token antigo continua"
+                      + " válido até o próprio `exp`.",
+              example = ExampleValues.PROOF_TOKEN_EXP,
+              requiredMode = REQUIRED)
+          long exp,
+      @JsonProperty("session_id")
+          @Schema(
+              description = "Sessão; primeiro segmento da chave do print.",
+              example = ExampleValues.SESSION_ID,
+              requiredMode = REQUIRED)
+          UUID sessionId,
+      @JsonProperty("participation_id")
+          @Schema(
+              description = "Participação (Participacoes.id); segundo segmento da chave do print.",
+              example = ExampleValues.PARTICIPATION_ID,
+              requiredMode = REQUIRED)
+          UUID participationId,
+      @JsonProperty("connection_id")
+          @Schema(
+              description =
+                  "Conexão dona do token; o envio de outra conexão é rejeitado (EVD-013).",
+              example = ExampleValues.CONNECTION_ID,
+              requiredMode = REQUIRED)
+          UUID connectionId) {}
 
   @Schema(description = "Conjunto de chaves públicas (RFC 7517). Exemplo sintético.")
   public record JwkSet(@Schema(requiredMode = REQUIRED) List<Jwk> keys) {}

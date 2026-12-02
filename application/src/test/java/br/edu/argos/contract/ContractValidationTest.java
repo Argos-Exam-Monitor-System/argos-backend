@@ -1,0 +1,81 @@
+package br.edu.argos.contract;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.core.type.filter.TypeFilter;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Bean Validation dos controllers e DTOs de contrato (SPEC-007, seção 7.8). */
+class ContractValidationTest {
+
+  @Test
+  void everyRequestBodyIsValidated() throws Exception {
+    var missing = new ArrayList<String>();
+    var bodies = 0;
+    for (var controller : types(new AnnotationTypeFilter(RestController.class))) {
+      for (var method : controller.getDeclaredMethods()) {
+        for (var parameter : method.getParameters()) {
+          if (parameter.isAnnotationPresent(RequestBody.class)) {
+            bodies++;
+            if (!parameter.isAnnotationPresent(Valid.class)) {
+              missing.add(controller.getSimpleName() + "." + method.getName());
+            }
+          }
+        }
+      }
+    }
+
+    assertThat(bodies).isEqualTo(9);
+    assertThat(missing).isEmpty();
+  }
+
+  /**
+   * O advice converte o caminho Java do erro em snake_case. Isso só vale se cada nome publicado for
+   * o nome do componente em snake_case.
+   */
+  @Test
+  void publishedNamesAreTheComponentNamesInSnakeCase() throws Exception {
+    var divergent = new ArrayList<String>();
+    for (var type : types((reader, factory) -> true)) {
+      if (!type.isRecord()) {
+        continue;
+      }
+      for (var component : type.getRecordComponents()) {
+        var property = type.getDeclaredField(component.getName()).getAnnotation(JsonProperty.class);
+        var snake =
+            component.getName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
+        if (property != null && !property.value().equals(snake)) {
+          divergent.add(type.getSimpleName() + "." + component.getName());
+        }
+      }
+    }
+
+    assertThat(divergent).isEmpty();
+  }
+
+  private static List<Class<?>> types(TypeFilter filter) throws ClassNotFoundException {
+    var scanner =
+        new ClassPathScanningCandidateComponentProvider(false) {
+          @Override
+          protected boolean isCandidateComponent(AnnotatedBeanDefinition definition) {
+            return true;
+          }
+        };
+    scanner.addIncludeFilter(filter);
+    var types = new ArrayList<Class<?>>();
+    for (var definition : scanner.findCandidateComponents("br.edu.argos.contract")) {
+      types.add(Class.forName(definition.getBeanClassName()));
+    }
+    return types;
+  }
+}

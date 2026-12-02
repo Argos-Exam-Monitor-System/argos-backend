@@ -6,6 +6,8 @@ import br.edu.argos.contract.common.CommonDtos.UserRef;
 import br.edu.argos.contract.common.ContractEnums.BlacklistCategory;
 import br.edu.argos.contract.common.ContractEnums.FreeItemType;
 import br.edu.argos.contract.common.ContractEnums.PresetAuthorType;
+import br.edu.argos.contract.common.CrossFieldRules;
+import br.edu.argos.contract.common.CrossFieldValid;
 import br.edu.argos.contract.common.ExampleValues;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,6 +17,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** DTOs de presets de blacklist (T12). */
@@ -76,8 +79,19 @@ public final class PresetDtos {
           List<@Valid PresetItemRequest> items) {}
 
   @Schema(description = "Item informado: `catalog_item_id` ou `free_item`, exatamente um.")
+  @CrossFieldValid
   public record PresetItemRequest(
       @JsonProperty("catalog_item_id") @Schema(example = ExampleValues.CATALOG_ITEM_ID)
           UUID catalogItemId,
-      @JsonProperty("free_item") @Valid FreeItem freeItem) {}
+      @JsonProperty("free_item") @Valid FreeItem freeItem)
+      implements CrossFieldRules {
+
+    /** Exatamente um alvo por item (SPEC-006, seção 7.9; DER-010). */
+    @Override
+    public Map<String, String> crossFieldViolations() {
+      return (catalogItemId == null) == (freeItem == null)
+          ? Map.of("", "informe exatamente um entre catalog_item_id e free_item")
+          : Map.of();
+    }
+  }
 }

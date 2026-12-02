@@ -9,6 +9,17 @@ spring:
   jackson:
     # Campos ausentes são omitidos das respostas (SPEC-006, seção 7.3).
     default-property-inclusion: non_null
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Emissor do realm (SPEC-007, seção 7.2). A descoberta só acontece no primeiro token, então
+          # a API sobe sem o Keycloak. O "iss" segue o host do login: use localhost, não 127.0.0.1.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/argos-dev}
+  web:
+    # Mensagens de validação sempre em português, independentemente do Accept-Language (SPEC-007).
+    locale: pt_BR
+    locale-resolver: fixed
   flyway:
     enabled: true
     locations: classpath:db/migration

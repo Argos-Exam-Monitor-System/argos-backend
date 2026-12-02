@@ -163,6 +163,7 @@ Testes em `application`:
 - `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case.
 - `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
 - `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak) e uma porta de propriedade falsa em que as sessões de exemplo são do professor A.
+- `SecurityTestJwtTest`: os papéis da issue #7 com o `jwt()` do `spring-security-test` (sem assinatura) e as authorities do conversor real: CT-002, CT-069, CT-091, CT-092, CT-093, NFR-02, TRN-11 e TRN-12 em rotas de exemplo.
 - `SessionOwnershipFailClosedTest`: sem `SessionOwnerLookup`, as 18 rotas de sessão negam a todos.
 - `IdentityProviderUnavailableTest`: com o emissor fora do ar, a aplicação sobe, o health responde e o token recebe 503; quando o emissor volta, o token é aceito.
 - `CurrentUserTest`: usuário autenticado de `auth :: api` (sub, matrícula e papéis efetivos).

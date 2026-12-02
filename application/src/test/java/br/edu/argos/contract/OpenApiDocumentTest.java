@@ -3,7 +3,6 @@ package br.edu.argos.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
-import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.enrollment.EnrollmentDtos.ProxyInfo;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -146,23 +145,6 @@ class OpenApiDocumentTest {
   }
 
   @Test
-  void keepsEveryDocumentedOperationDenied() throws Exception {
-    // As rotas só serão liberadas por papel na T07; até lá nenhum exemplo pode vazar.
-    for (var operation : operations()) {
-      var parts = operation.split(" ", 2);
-      var path = parts[1].replaceAll("\\{[^}]+}", ExampleValues.SESSION_ID);
-      var response = send(parts[0], path);
-
-      assertThat(response.statusCode()).as(operation).isEqualTo(403);
-      assertThat(response.body())
-          .as(operation)
-          .doesNotContain(ExampleValues.PARTICIPATION_ID)
-          .doesNotContain(ExampleValues.CONNECTION_ID)
-          .doesNotContain(ExampleValues.REPORT_ID);
-    }
-  }
-
-  @Test
   void separatesBearerApiKeyAndPublicRoutes() {
     forEachOperation(
         (key, operation) -> {
@@ -178,6 +160,11 @@ class OpenApiDocumentTest {
             assertThat(operation.path("x-argos-roles")).as(key).isNotEmpty();
             assertThat(operation.path("responses").has("401")).as(key).isTrue();
             assertThat(operation.path("responses").has("403")).as(key).isTrue();
+            // O 401 do Bearer traz o desafio (SPEC-007, seção 7.9).
+            assertThat(
+                    operation.path("responses").path("401").path("headers").has("WWW-Authenticate"))
+                .as(key)
+                .isTrue();
           } else {
             assertThat(schemes).as(key).isEmpty();
           }

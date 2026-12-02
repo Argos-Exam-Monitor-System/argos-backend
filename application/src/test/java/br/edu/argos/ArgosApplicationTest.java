@@ -40,7 +40,8 @@ class ArgosApplicationTest {
     assertThat(context.isActive()).isTrue();
     assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("test");
     assertThat(context.getBean(ArgosApplication.class)).isNotNull();
-    assertThat(context.getBean(SecurityFilterChain.class)).isNotNull();
+    // Rotas fechadas, API e padrão; a da documentação só existe com o springdoc ligado.
+    assertThat(context.getBeansOfType(SecurityFilterChain.class)).hasSize(3);
     assertThat(context.getBean(Validator.class)).isNotNull();
     assertThat(context.getBeansOfType(UserDetailsService.class)).isEmpty();
   }
@@ -74,7 +75,6 @@ class ArgosApplicationTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "/api/sessions",
         "/unimplemented",
         "/actuator/env",
         "/actuator/beans",
@@ -85,13 +85,22 @@ class ArgosApplicationTest {
         "/v3/api-docs/swagger-config",
         "/swagger-ui.html",
         "/swagger-ui/index.html",
-        // Rotas de exemplo do contrato continuam negadas até a T07 (SPEC-006).
-        "/api/v1/sessions",
-        "/api/v1/catalog",
+        // Fechadas até a T51 e a T15, com ou sem token (SPEC-007, seção 7.4).
+        "/api/v1/internal/sessions/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/report-data",
         "/.well-known/jwks.json"
       })
   void deniesUnimplementedAndAdministrativeEndpoints(String path) throws Exception {
     assertThat(get(path).statusCode()).isEqualTo(403);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/api/sessions", "/api/v1/sessions", "/api/v1/catalog"})
+  void requiresABearerTokenOnTheApi(String path) throws Exception {
+    var response = get(path);
+
+    // A matriz por papel é verificada no ApiAuthorizationMatrixTest (SPEC-007).
+    assertThat(response.statusCode()).isEqualTo(401);
+    assertThat(response.headers().firstValue("WWW-Authenticate")).contains("Bearer");
   }
 
   private HttpResponse<String> get(String path) throws Exception {

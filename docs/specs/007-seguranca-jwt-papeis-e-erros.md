@@ -9,7 +9,7 @@
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/7 |
 | Tarefa | T07 |
 | Tipo | Feature (segurança HTTP, identidade e erros) |
-| Status | APROVADA |
+| Status | EM REVISÃO (implementação local concluída; faltam o rebase em `develop` depois do PR #31, o CI, o PR e a revisão) |
 | Versão da especificação | 1.0.0 |
 | Aprovação | Responsável pela issue, em 02/12/2026, com todas as propostas da seção 11 (Q-01 a Q-09) aceitas como estão. |
 | Responsável | @Nathan1227n |
@@ -442,18 +442,18 @@ esse emissor. Os tokens são assinados com Nimbus, com dados sintéticos.
 
 | ID | Classe (proposta) | Cenário | Estado |
 | --- | --- | --- | --- |
-| VT-001 | `ApiAuthorizationMatrixTest` | Lê `docs/openapi/openapi.json`, exige que o conjunto de operações seja igual ao da tabela do teste (cópia independente da seção 7.5) e aplica a tabela de resultado por regra a cada operação: sem token, os seis tokens inválidos, sem papel ARGOS, participante, professor A, professor B, coordenador e coordenador dono. Com a porta falsa da seção 7.6. | A EXECUTAR |
-| VT-002 | idem | Nas respostas negadas: ProblemDetail igual ao exemplo do `openapi.json` (`type`, `title`, `status`, `detail`), `WWW-Authenticate` só no `401` da cadeia 3, e nenhum id de exemplo no corpo. Nas permitidas: o status de sucesso documentado. | A EXECUTAR |
-| VT-003 | `SessionOwnershipFailClosedTest` | Sem `SessionOwnerLookup`: as 18 operações `SESSION_READ` e `SESSION_CONDUCT` dão `403` para professor A e coordenador. | A EXECUTAR |
-| VT-004 | `IdentityProviderUnavailableTest` | Emissor inacessível: o contexto sobe, o health responde `200`, um token recebe `503`. Emissor de volta: `2xx`. | A EXECUTAR |
-| VT-005 | `CurrentUserTest` | `sub`, `matricula`, papéis efetivos, papéis ignorados, claim ausente ou malformada. | A EXECUTAR |
-| VT-006 | `ApiErrorHandlingTest` | `400` por Bean Validation no corpo (caminhos `errors[].field` aninhados e em lista), JSON ilegível, UUID inválido na rota, enum inválido e `size=500` na query, regras novas da seção 7.8. `404`, `409`, `422` e `500` por um controller que existe só no teste. Todos comparados com os exemplos do `openapi.json`. | A EXECUTAR |
-| VT-007 | `ContractValidationTest` | Todo `@RequestBody` dos controllers tem `@Valid`. | A EXECUTAR |
-| VT-008 | `OpenApiDocumentTest` | Sem o teste de `403` em toda rota; o resto continua, inclusive a comparação com o JSON salvo. | A EXECUTAR |
-| VT-009 | `ArgosApplicationTest` | Ajustado à seção 7.10. | A EXECUTAR |
-| VT-010 | `ApplicationModulesTest`, `ContractNamingTest`, `PostgreSQLMigrationIntegrationTest` | Regressão. | A EXECUTAR |
-| VT-011 | Build | `./mvnw spotless:apply` e `./mvnw clean verify`. | A EXECUTAR |
-| VT-012 | Manual, opcional | Profile `local` com o Keycloak do `argos-infra`: token da dashboard em `GET /api/v1/catalog`. Sem registrar o token. | A EXECUTAR |
+| VT-001 | `ApiAuthorizationMatrixTest` | Lê `docs/openapi/openapi.json`, exige que o conjunto de operações seja igual ao da tabela do teste (cópia independente da seção 7.5) e aplica a tabela de resultado por regra a cada operação: sem token, os seis tokens inválidos, sem papel ARGOS, participante, professor A, professor B, coordenador e coordenador dono. Com a porta falsa da seção 7.6. | PASS |
+| VT-002 | idem | Nas respostas negadas: ProblemDetail igual ao exemplo do `openapi.json` (`type`, `title`, `status`, `detail`), `WWW-Authenticate` só no `401` da cadeia 3, e nenhum id de exemplo no corpo. Nas permitidas: o status de sucesso documentado. | PASS |
+| VT-003 | `SessionOwnershipFailClosedTest` | Sem `SessionOwnerLookup`: as 18 operações `SESSION_READ` e `SESSION_CONDUCT` dão `403` para professor A e coordenador. | PASS |
+| VT-004 | `IdentityProviderUnavailableTest` | Emissor inacessível: o contexto sobe, o health responde `200`, um token recebe `503`. Emissor de volta: `2xx`. | PASS |
+| VT-005 | `CurrentUserTest` | `sub`, `matricula`, papéis efetivos, papéis ignorados, claim ausente ou malformada. | PASS |
+| VT-006 | `ApiErrorHandlingTest` | `400` por Bean Validation no corpo (caminhos `errors[].field` aninhados e em lista), JSON ilegível, UUID inválido na rota, enum inválido e `size=500` na query, regras novas da seção 7.8. `404`, `409`, `422` e `500` por um controller que existe só no teste. Todos comparados com os exemplos do `openapi.json`. | PASS |
+| VT-007 | `ContractValidationTest` | Todo `@RequestBody` dos controllers tem `@Valid`. | PASS |
+| VT-008 | `OpenApiDocumentTest` | Sem o teste de `403` em toda rota; o resto continua, inclusive a comparação com o JSON salvo. | PASS |
+| VT-009 | `ArgosApplicationTest` | Ajustado à seção 7.10. | PASS |
+| VT-010 | `ApplicationModulesTest`, `ContractNamingTest`, `PostgreSQLMigrationIntegrationTest` | Regressão. | PASS |
+| VT-011 | Build | `./mvnw spotless:apply` e `./mvnw clean verify`. | PASS |
+| VT-012 | Manual, opcional | Profile `local` com o Keycloak do `argos-infra`: token da dashboard em `GET /api/v1/catalog`. Sem registrar o token. | PASS parcial: descoberta e JWKS do Keycloak real conferidos (seção 12). O login da dashboard não foi feito. |
 
 ### 9.2 Usuários dos testes
 
@@ -473,14 +473,14 @@ escritos no teste, com datas futuras (por exemplo `2099-12-03T15:00:00Z`) por ca
 
 | Caso | Verificação nesta tarefa | Estado previsto |
 | --- | --- | --- |
-| CT-002 | Sem token e token inválido nas rotas da dashboard: `401`. | A EXECUTAR |
-| CT-069 | Professor B em sessão, relatório e evidência de A: `403`. | A EXECUTAR — regra verificada com dono falso; completo na T13/T14/T21 |
-| CT-091 | Participante em todas as rotas da dashboard: `403`, sem dados. | A EXECUTAR |
-| CT-092 | Coordenador em aprovar, recusar, autorizar troca, trocar código, alterar horário-limite e encerrar sessão de A: `403`. | A EXECUTAR — regra verificada com dono falso; completo na T13/T14/T21 |
-| CT-093 | Coordenador marca alerta da sessão de A: `403`. “Alerta inalterado” depende da T21. | A EXECUTAR — regra verificada com dono falso; completo na T13/T14/T21 |
-| NFR-02 | Toda operação nega o papel errado. | A EXECUTAR |
-| TRN-11 | Professor B negado; coordenador lê a sessão de A. | A EXECUTAR |
-| TRN-12 | Coordenador negado em todas as operações de condução da sessão de A. | A EXECUTAR |
+| CT-002 | Sem token e token inválido nas rotas da dashboard: `401`. | PASS |
+| CT-069 | Professor B em sessão, relatório e evidência de A: `403`. | PASS — regra verificada com dono falso; completo na T13/T14/T21 |
+| CT-091 | Participante em todas as rotas da dashboard: `403`, sem dados. | PASS |
+| CT-092 | Coordenador em aprovar, recusar, autorizar troca, trocar código, alterar horário-limite e encerrar sessão de A: `403`. | PASS — regra verificada com dono falso; completo na T13/T14/T21 |
+| CT-093 | Coordenador marca alerta da sessão de A: `403`. “Alerta inalterado” depende da T21. | PASS — regra verificada com dono falso; completo na T13/T14/T21 |
+| NFR-02 | Toda operação nega o papel errado. | PASS |
+| TRN-11 | Professor B negado; coordenador lê a sessão de A. | PASS (com dono falso) |
+| TRN-12 | Coordenador negado em todas as operações de condução da sessão de A. | PASS (com dono falso; “registros inalterados” depende das tarefas donas) |
 
 ## 10. Plano de implementação
 
@@ -495,20 +495,20 @@ Etapa 1 — spec:
 
 Etapa 2 — depois da aprovação:
 
-- [ ] Dependências (seção 7.1) e `issuer-uri` no `application.yml`.
-- [ ] `auth :: api`: `Role`, `AuthenticatedUser`, `CurrentUser`, `SessionResource`,
+- [x] Dependências (seção 7.1) e `issuer-uri` no `application.yml`.
+- [x] `auth :: api`: `Role`, `AuthenticatedUser`, `CurrentUser`, `SessionResource`,
       `SessionOwnerLookup`.
-- [ ] `auth.security.oidc`: decoder, conversor, hierarquia e `CurrentUser`.
-- [ ] Tabela de problemas compartilhada, `AuthenticationEntryPoint`, `AccessDeniedHandler`,
+- [x] `auth.security.oidc`: decoder, conversor, hierarquia e `CurrentUser`.
+- [x] Tabela de problemas compartilhada, `AuthenticationEntryPoint`, `AccessDeniedHandler`,
       falha do emissor (`503`) e advice.
-- [ ] Cadeias 2 e 3, matriz e `AuthorizationManager` de propriedade.
-- [ ] Bean Validation da seção 7.8 e locale das mensagens.
-- [ ] Testes da seção 9; remover o teste de `403` em toda rota; ajustar o
+- [x] Cadeias 2 e 3, matriz e `AuthorizationManager` de propriedade.
+- [x] Bean Validation da seção 7.8 e locale das mensagens.
+- [x] Testes da seção 9; remover o teste de `403` em toda rota; ajustar o
       `ArgosApplicationTest`.
-- [ ] Textos do contrato (seção 7.9) e regeneração do `openapi.json`.
-- [ ] README, `dependencies.md`, `modules.md` e PD-03 em `pending-decisions.md`.
-- [ ] `./mvnw spotless:apply` e `./mvnw clean verify`.
-- [ ] Seção 12 com os resultados reais.
+- [x] Textos do contrato (seção 7.9) e regeneração do `openapi.json`.
+- [x] README, `dependencies.md`, `modules.md` e PD-03 em `pending-decisions.md`.
+- [x] `./mvnw spotless:apply` e `./mvnw clean verify`.
+- [x] Seção 12 com os resultados reais.
 
 Commits pequenos em Conventional Commits, terminando com `Refs #7`, por caminho explícito (há
 arquivos de `docs/reference/` preparados no índice que não pertencem a esta tarefa). Push só
@@ -547,26 +547,29 @@ Propostas decididas na aprovação de 02/12/2026 (todas aceitas como estão):
 
 ## 12. Registro de implementação e validação
 
-A preencher na Etapa 2.
+Execução em 02/12/2026, no branch `feat/seguranca-jwt` (base `dae3384`), com JDK 21.0.13.1,
+Maven 3.9.11 pelo wrapper e Docker 29.10.1 para o Testcontainers.
 
 | Campo | Registro |
 | --- | --- |
-| Arquivos modificados | — |
-| Comandos executados | — |
-| Testes executados | — |
-| Resultados observados | — |
-| Evidências disponíveis | — |
-| Defeitos encontrados | — |
-| Limitações | — |
+| Arquivos criados | `auth/.../auth/api/`: `Role`, `AuthenticatedUser`, `CurrentUser`, `SessionResource`, `SessionOwnerLookup`. `auth/.../auth/security/oidc/`: `KeycloakSecurityConfiguration`, `IssuerJwtDecoder`, `RealmRolesConverter`, `SecurityContextCurrentUser` (o `.gitkeep` saiu). `application/.../config/`: `ApiProblem`, `ApiExceptionHandler`, `ProblemResponses`, `ApiAccessRules`, `SessionAccess`. `application/.../contract/common/`: `CrossFieldRules`, `CrossFieldValid`. Testes: `security/ApiAuthorizationMatrixTest`, `SessionOwnershipFailClosedTest`, `IdentityProviderUnavailableTest`, `CurrentUserTest`; `config/ApiErrorHandlingTest`, `SessionAccessTest`; `contract/ContractValidationTest`; `support/FakeIssuer`, `ApiHttpTest`, `TestUsers`, `ExampleSessionOwners`, `ExampleRequests`. |
+| Arquivos modificados | `auth/pom.xml`, `application/pom.xml`, `application.yml`, `HttpSecurityConfiguration`, `OpenApiConfiguration`, `ReportDtos`, `PresetDtos`, `ConnectionDtos`, `CoordinationController`, `ArgosApplicationTest`, `OpenApiDocumentTest`, `docs/openapi/openapi.json`, `README.md`, `docs/architecture/dependencies.md`, `docs/architecture/modules.md`, `docs/reference/pending-decisions.md` (PD-03), `docs/specs/README.md` e esta spec. |
+| Comandos executados | `./mvnw -B spotless:apply`; `./mvnw -B -pl application -am test -Dtest=OpenApiDocumentTest -Dsurefire.failIfNoSpecifiedTests=false -Dargos.openapi.update=true` (regeneração); `./mvnw -B -pl application -am test`; `./mvnw -B clean verify`; teste de mutação descrito abaixo; `java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --server.port=8082` com o PostgreSQL e o Keycloak do `argos-infra`, seguido de `curl`. |
+| Testes executados | `./mvnw -B clean verify`: BUILD SUCCESS, 551 testes, 0 falhas, 0 erros, 0 ignorados; 0 violações de Checkstyle. `ApiAuthorizationMatrixTest` 461 (35 operações × 13 chamadores, mais 6), `SessionOwnershipFailClosedTest` 37, `ArgosApplicationTest` 17, `ApiErrorHandlingTest` 10, `OpenApiDocumentTest` 10, `CurrentUserTest` 6, `ApplicationModulesTest` 2, `ContractNamingTest` 2, `ContractValidationTest` 2, `PostgreSQLMigrationIntegrationTest` 2, `IdentityProviderUnavailableTest` 1 e `SessionAccessTest` 1. |
+| Resultados observados | VT-001 e VT-002: todas as 35 operações do `openapi.json` têm regra e cumprem a tabela da seção 7.5, com o ProblemDetail igual ao exemplo publicado e `WWW-Authenticate` só no `401`. VT-003: sem porta, as 18 rotas de sessão dão `403` ao professor A e ao coordenador. VT-004: com o emissor parado, health `200` e token `503`; com o emissor de volta, `200`. VT-005 a VT-007: verdes. VT-008 a VT-011: verdes. **Mutação**: com `POST /sessions/{id}/end` trocado de `SESSION_CONDUCT` para `SESSION_READ` em `ApiAccessRules`, o `ApiAuthorizationMatrixTest` falhou (1 falha: coordenador encerrando sessão de A); restaurado, passou. **VT-012 parcial**, com o JAR no profile `local` e o Keycloak real: health `200`; `GET /api/v1/catalog` sem token `401` com `WWW-Authenticate: Bearer` e o ProblemDetail publicado; token forjado com o emissor real `401` com `Bearer error="invalid_token"`, o que mostra que a descoberta e o JWKS do Keycloak funcionaram (a falha delas daria `503`); rotas internas e JWKS `403`; `/v3/api-docs` igual ao JSON salvo; nenhum token no log. |
+| Mudanças no `openapi.json` | Regenerado pelo comando do README. Mudaram só: `info.description` (comportamento da T07 no lugar de “todas as rotas respondem 403”); a descrição do esquema `bearer-jwt`; o header `WWW-Authenticate` nas 32 respostas `401` das operações com `bearer-jwt`; e `maxLength: 100` (com `minLength: 0`, gerado pelo `@Size`) no parâmetro `class_group` de `GET /coordination/sessions`, consequência da Q-09. Conferido com `jq` contra a versão anterior. |
+| Decisões de implementação | Os filtros do Spring Security entregam 401, 403 e 503 ao `ApiExceptionHandler` pelo `HandlerExceptionResolver`, então o corpo sai do mesmo lugar que os demais erros. A falha do filtro do Bearer passa por um `AuthenticationFailureHandler` próprio, porque o padrão relança a falha do Keycloak. A descoberta e o JWKS usam 5 s de timeout de conexão e de leitura, para um Keycloak travado não prender as threads. As regras entre campos usam `@CrossFieldValid` com `CrossFieldRules`, para que o erro aponte o campo a corrigir; a regra de `ReportRequest` saiu do `@AssertTrue`. O Spring Security 7 acrescenta a authority `FACTOR_BEARER` à autenticação; ela não é papel e não afeta as regras. No Spring 7, o `type` do ProblemDetail fica ausente quando ninguém o define, o que equivale a `about:blank` (RFC 9457); é o caso de 405, 406, 413 e 415. |
+| Defeitos encontrados | Durante o desenvolvimento, todos corrigidos antes do build final: (1) o advice dava `NullPointerException` ao ler o `type` nulo do ProblemDetail do Spring 7, e o 415 saía sem corpo pelo resolver padrão; (2) o erro de tipo no corpo (`"deadline":"amanha"`) não indicava o campo, porque a causa mais específica é a do parser de data e não a do Jackson; o advice passou a percorrer a cadeia de causas. |
+| Limitações | CI, PR e revisão pendentes; o PR espera a integração do PR #31 e o rebase em `develop`. CT-069, CT-092, CT-093, TRN-11 e TRN-12 usam a porta falsa (sessões de exemplo do professor A); a verificação com dados reais é da T13, T14 e T21. VT-012 não incluiu um login de usuário (o realm não tem Direct Access Grants) nem o aviso de `iss` com `127.0.0.1`, que só aparece com um token real. Audience, CORS, conexão do participante, PD-14 do Plano v5.6 e `events → auth :: api` seguem na seção 11. As fontes oficiais citadas ainda não estão transcritas em `docs/reference/`. Push e PR não foram autorizados. |
 
 ## 13. Definition of Done
 
-- [ ] Escopo implementado sem alterações fora da issue.
-- [ ] CA-01 a CA-15 atendidos e registrados com evidência.
-- [ ] Testes de 401 e 403 por papel passando (critério da issue).
-- [ ] Casos da issue marcados conforme a seção 9.4 (critério da issue).
+- [x] Escopo implementado sem alterações fora da issue.
+- [x] CA-01 a CA-15 atendidos e registrados com evidência.
+- [x] Testes de 401 e 403 por papel passando (critério da issue).
+- [x] Casos da issue marcados conforme a seção 9.4 (critério da issue). Na issue do GitHub, a marcação fica para o PR.
 - [ ] Testes e análise estática verdes no CI (critério da issue).
-- [ ] Rastreabilidade, documentação e decisões pendentes atualizadas.
-- [ ] Segurança revisada: nenhum token em log, teste ou documentação; rotas internas e JWKS
+- [x] Rastreabilidade, documentação e decisões pendentes atualizadas.
+- [x] Segurança revisada: nenhum token em log, teste ou documentação; rotas internas e JWKS
       fechadas.
 - [ ] PR revisado por outra pessoa e integrado ao `develop` (critério da issue).

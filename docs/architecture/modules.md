@@ -24,7 +24,7 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 
 | Módulo | Responsabilidades | Limites |
 | --- | --- | --- |
-| `auth` | Integração IAM/SUAP; usuários institucionais; identidade autenticada; perfis e permissões gerais; contratos de identidade. | Não implementa login próprio nem emissão manual de JWT. O fluxo institucional ainda será detalhado. |
+| `auth` | Integração IAM/SUAP; usuários institucionais; identidade autenticada; perfis e permissões gerais; contratos de identidade. Desde a T07: validação do access token do Keycloak e conversão dos papéis (`auth.security.oidc`), e o contrato `auth :: api` com `AuthenticatedUser`, `CurrentUser`, `Role` e a porta `SessionOwnerLookup`. | Não implementa login próprio nem emissão manual de JWT. A federação com o SUAP é da T33. |
 | `sessions` | Criar, configurar e consultar sessões; códigos temporários; início e fim; políticas de monitoramento; categorias e regras de bloqueio da sessão. | É a autoridade sobre o ciclo de vida e a autorização temporal do monitoramento. |
 | `participation` | Solicitações de ingresso; identificação de participantes/dispositivos; vínculo sessão–participante–dispositivo; aprovação/rejeição pelo aplicador; estado de participação e conexão. | Não assume a propriedade do ciclo de vida da sessão ou da identidade institucional. |
 | `events` | Recepção de eventos do cliente; validação do contexto autorizado; persistência; idempotência das retransmissões; histórico; regras e alertas. | Eventos e alertas são registros de apoio e não prova automática de fraude. |
@@ -37,14 +37,15 @@ O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os fut
 
 `br.edu.argos.ArgosApplication` inicializa o contexto e realiza o component scan de `br.edu.argos`. O projeto compõe os seis JARs funcionais, os starters MVC/Validation/Security/Actuator, profiles e configurações transversais em `br.edu.argos.config`. Não contém UseCases ou regras de negócio.
 
-O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais verificam arquitetura e política HTTP. O profile `local` permite iniciar o artefato empacotado em loopback. O health permanece anônimo; as demais URLs são negadas enquanto o IAM/SUAP não está definido.
+O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais verificam arquitetura e política HTTP. O profile `local` permite iniciar o artefato empacotado em loopback. O health permanece anônimo. As rotas `/api/**` exigem o token do Keycloak e seguem a matriz rota → regra da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md), aplicada em `br.edu.argos.config` junto com o tratamento de erros em ProblemDetail; as demais URLs continuam negadas.
 
 ## Exceção temporária: contrato da API (SPEC-006)
 
 Por decisão da T05 (Opção A), os controllers e DTOs de exemplo do contrato v1 ficam em
 `application`, no pacote `br.edu.argos.contract.<area>`, e não em um módulo funcional. Esse
-pacote não tem `@ApplicationModule`, não importa nada dos módulos e só devolve exemplos fixos;
-todas as rotas continuam negadas até a T07. A configuração OpenAPI fica em
+pacote não tem `@ApplicationModule`, não importa nada dos módulos e só devolve exemplos fixos.
+Desde a T07, as rotas seguem a matriz da SPEC-007; as de sessão continuam negadas até cada tarefa
+dona implementar a porta de propriedade, e as internas e o JWKS continuam fechados. A configuração OpenAPI fica em
 `br.edu.argos.config.OpenApiConfiguration` e o springdoc só é ligado no profile `local`.
 
 Cada tarefa dona (T12, T13, T14, T15, T20, T21, T23, T27, T28, T51, T52 e T54) move o

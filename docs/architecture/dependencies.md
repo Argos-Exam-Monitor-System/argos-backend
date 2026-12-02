@@ -45,8 +45,9 @@ O grafo é acíclico. Não há dependências bidirecionais, módulo `reports` ou
 ## Dependências Maven nesta entrega
 
 - O pai importa o BOM do Modulith e herda o gerenciamento do Boot. `dependencyManagement` fixa versões; não adiciona automaticamente dependências aos filhos.
-- Cada JAR funcional declara somente `spring-modulith-api` para suas anotações. Não há starters de banco, web ou segurança espalhados pelos módulos.
-- `application` declara os seis JARs funcionais, Web MVC (`spring-boot-starter-web` no Boot 3.5), Validation, Security e Actuator.
+- Cada JAR funcional declara `spring-modulith-api` para suas anotações. Não há starters de banco, web ou segurança espalhados pelos módulos.
+- Exceção da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md): `auth` declara também `spring-security-oauth2-resource-server` e `spring-security-oauth2-jose`, sem starter, para validar o token do Keycloak e converter os papéis em `auth.security.oidc`. O contrato `auth :: api` continua sem tipos do Spring.
+- `application` declara os seis JARs funcionais, Web MVC (`spring-boot-starter-web` no Boot 3.5), Validation, Security, OAuth2 Resource Server e Actuator.
 - Somente os testes de `application` recebem `spring-boot-starter-test` e `spring-modulith-core` (incluindo ArchUnit).
 - Somente `application` aplica `spring-boot-maven-plugin`. O pai não executa repackage nos filhos funcionais.
 
@@ -68,5 +69,7 @@ O package raiz de um módulo é público por convenção padrão do Modulith, ma
 Maven garante disponibilidade no classpath e detecta ciclos entre projetos. Modulith garante os limites lógicos entre packages. Ambos são necessários: a existência de uma dependência Maven não libera acesso aos detalhes internos do fornecedor.
 
 `application` é a composição, não um módulo de negócio verificado por `allowedDependencies`. Sua responsabilidade deve continuar limitada a bootstrap e configurações transversais. A verificação não implementa autorização de usuário, validação temporal de sessões nem regras de negócio: essas garantias precisarão ser construídas e testadas nos casos de uso.
+
+A porta `SessionOwnerLookup` de `auth :: api` (SPEC-007) é implementada pelo módulo dono de cada recurso. `sessions`, `participation` e `evidence` podem implementá-la pela matriz atual. `events` não pode, porque não depende de `auth`: a T21 decide entre um adaptador em `application`, que usa `events :: api`, e ampliar a matriz com uma ADR. O módulo de relatórios da T51 precisa declarar `auth :: api` para a porta do relatório.
 
 Use APIs públicas ou eventos internos conforme o fluxo; coloque eventos consumidos por outros módulos no contrato `api` do publicador. Não publique entidades de persistência ou DTOs HTTP como contratos intermodulares. Nenhum broker externo é necessário para a comunicação interna do monólito.

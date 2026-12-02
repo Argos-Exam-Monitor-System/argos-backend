@@ -101,7 +101,8 @@ fica em `http://127.0.0.1:8080/v3/api-docs`, e uma cópia versionada para o clie
 fica em [docs/openapi/openapi.json](docs/openapi/openapi.json). As mensagens das filas estão em
 [docs/contracts/messaging.md](docs/contracts/messaging.md).
 
-As rotas respondem exemplos fixos e continuam negadas (403) até a T07 liberar o acesso por papel.
+As rotas respondem exemplos fixos. O acesso por papel e por dono da sessão segue a
+[SPEC-007](docs/specs/007-seguranca-jwt-papeis-e-erros.md) (seção abaixo).
 Fora do profile `local`, o springdoc fica desligado e a documentação não é exposta. Depois de
 uma mudança aprovada no contrato, regenere o JSON versionado e revise o diff:
 
@@ -110,11 +111,37 @@ uma mudança aprovada no contrato, regenere o JSON versionado e revise o diff:
   -Dsurefire.failIfNoSpecifiedTests=false -Dargos.openapi.update=true
 ```
 
-## Segurança inicial
+## Segurança
 
-`/actuator/health` e seus subcaminhos permitem acesso anônimo, respeitando as demais proteções HTTP. Com o springdoc ligado (somente no profile `local`), `GET` em `/v3/api-docs/**` e `/swagger-ui/**` também é liberado. Todo o restante é negado por `denyAll`, com HTTP 403, até a definição do fluxo IAM/SUAP e das autorizações de cada operação. A regra também bloqueia futuros controllers que sejam adicionados sem revisão da política de acesso.
+A política está na [SPEC-007](docs/specs/007-seguranca-jwt-papeis-e-erros.md):
 
-Não há formulário de login, HTTP Basic configurado, JWT próprio nem usuário/senha gerados automaticamente. A autoconfiguração de `UserDetailsService` foi excluída para não criar uma identidade fictícia. CSRF e os headers de segurança do Spring permanecem ativos. A autenticação institucional obrigatória via SUAP será implementada em uma tarefa específica.
+- `/api/**` exige o access token do Keycloak no header `Authorization: Bearer`. A API confere o
+  emissor, a assinatura, a validade, a presença de `sub` e `typ = Bearer`. A audience ainda não é
+  verificada (pendência registrada na spec). Os papéis `professor`, `coordenador` e `participante`
+  vêm de `realm_access.roles`; o coordenador tem também as funções do professor.
+- Cada operação tem uma regra na matriz da seção 7.5 da spec. Nas rotas de uma sessão, o dono é
+  informado pela porta `SessionOwnerLookup` (`auth :: api`). Enquanto nenhum módulo a implementar,
+  essas rotas respondem 403 a todos.
+- `/api/v1/internal/**` e `/.well-known/jwks.json` continuam fechadas (403), com ou sem token, até
+  a T51 e a T15.
+- `/actuator/health` é anônimo. Com o springdoc ligado (somente no profile `local`), `GET` em
+  `/v3/api-docs/**` e `/swagger-ui/**` também. O restante fora de `/api/**` é negado com 403.
+- Os erros seguem o ProblemDetail publicado: 401 com `WWW-Authenticate`, 403, 400 e 422 com
+  `errors[]`, 404, 409, 500 sem detalhes internos e 503 quando o Keycloak não responde.
+
+O emissor vem de `KEYCLOAK_ISSUER_URI`, com o padrão `http://localhost:8081/realms/argos-dev`
+(Keycloak do `argos-infra`). A API sobe com o Keycloak fora do ar: a configuração e as chaves só são
+buscadas no primeiro token. O `iss` do token segue o endereço usado no login. Faça o login da
+dashboard por `localhost`, e não por `127.0.0.1`: um token emitido para
+`http://127.0.0.1:8081/realms/argos-dev` é recusado com 401 pela configuração padrão. Se precisar
+usar outro endereço, ajuste `KEYCLOAK_ISSUER_URI` para o mesmo valor do `iss`.
+
+O realm não permite login por senha direto na API (Direct Access Grants desligado): o token vem do
+login da dashboard ou do cliente. Não registre tokens em logs, issues ou documentação. CORS ainda
+não está configurado, então a dashboard no navegador ainda não consegue chamar a API diretamente.
+
+Não há formulário de login, HTTP Basic nem usuário gerado automaticamente. A federação com o SUAP é
+da T33.
 
 ## Build, testes e qualidade
 
@@ -131,10 +158,16 @@ O Spotless formata fontes Java de produção e testes com Google Java Format e r
 
 Testes em `application`:
 
-- `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos.
+- `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos; 401 sem token em `/api/**`.
 - `ApplicationModulesTest`: descoberta exata dos seis módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
-- `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case, e confirma que toda rota documentada continua 403.
+- `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case.
 - `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
+- `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak) e uma porta de propriedade falsa em que as sessões de exemplo são do professor A.
+- `SessionOwnershipFailClosedTest`: sem `SessionOwnerLookup`, as 18 rotas de sessão negam a todos.
+- `IdentityProviderUnavailableTest`: com o emissor fora do ar, a aplicação sobe, o health responde e o token recebe 503; quando o emissor volta, o token é aceito.
+- `CurrentUserTest`: usuário autenticado de `auth :: api` (sub, matrícula e papéis efetivos).
+- `ApiErrorHandlingTest`: 400 por validação (campos em snake_case e mensagens em português), corpo ilegível, parâmetros inválidos, e 404, 409, 422 e 500 de um controller de teste, comparados com os exemplos do `openapi.json`.
+- `ContractValidationTest`: todo `@RequestBody` tem `@Valid`, e os nomes publicados são os nomes dos componentes em snake_case.
 - `PostgreSQLMigrationIntegrationTest`: inicia PostgreSQL 16 isolado com Testcontainers, aplica a migration inicial, consulta o banco, confirma o histórico do Flyway e verifica que uma nova instância do Flyway não reaplica a migration.
 
 Execute o teste de integração (e todos os módulos necessários do reactor) com Docker disponível:
@@ -143,8 +176,8 @@ Execute o teste de integração (e todos os módulos necessários do reactor) co
 ./mvnw -pl application -am test
 ```
 
-Relatórios: `application/target/surefire-reports/`. O controller de prova da segurança só existe em
-`src/test` e não entra no JAR distribuído.
+Relatórios: `application/target/surefire-reports/`. Os controllers de prova da segurança e dos erros
+só existem em `src/test` e não entram no JAR distribuído.
 
 O workflow [CI](.github/workflows/ci.yml) executa `./mvnw -B clean verify` em push e pull request com Java 21 e cache Maven. Falhas de compilação, testes, arquitetura, formatação ou estilo reprovam o job.
 
@@ -197,12 +230,12 @@ Não crie `GenericService`, `BaseService`, `CommonService`, `Helper` nem módulo
 
 ## Escopo futuro
 
-Ainda não foram implementados: autenticação SUAP, operações de sessão/participação, recepção de eventos, avaliação de regras, persistência de domínio, evidências, SSE ou relatórios. Esta entrega fornece a infraestrutura JPA, conexão PostgreSQL, migration de bootstrap e sua validação isolada; não há entidades de domínio, RabbitMQ, Keycloak, MinIO, WebSocket, API Gateway ou microsserviços integrados ao backend.
+Ainda não foram implementados: federação com o SUAP, operações de sessão/participação, recepção de eventos, avaliação de regras, persistência de domínio, evidências, SSE ou relatórios. O backend valida o token do Keycloak e aplica papéis e propriedade da sessão (T07), além da infraestrutura JPA, conexão PostgreSQL, migration de bootstrap e sua validação isolada; não há entidades de domínio, RabbitMQ, MinIO, WebSocket, API Gateway ou microsserviços integrados ao backend.
 
 Próximas etapas:
 
 1. Revisar formalmente a [ADR proposta](docs/adr/0001-modular-monolith.md), mantendo os documentos oficiais de escopo sob seu processo de aprovação.
-2. Definir o fluxo IAM/SUAP, identidade autenticada e autorização HTTP.
+2. Federar o Keycloak com o SUAP (T33) e validar a audience do token (pendência da SPEC-007).
 3. Implementar sessões e políticas com comandos e contratos públicos mínimos.
 4. Implementar participação e dispositivos antes da validação de eventos e evidências.
 5. Evoluir a persistência, o armazenamento e as migrations junto de casos de uso concretos.

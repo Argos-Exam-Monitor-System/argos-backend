@@ -11,6 +11,7 @@ não uma inferência feita por quem gerou código.
 | #6 | T05 · Contrato da API no Swagger | [Issue #6](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/6) | [006](006-contrato-da-api-no-swagger.md) | CONCLUÍDA | Nenhuma; #12 (T16-backend) depende desta | PD-03, PD-05, PD-06, PD-07; PD-04, PD-06 e PD-14 do Plano de Testes v5.6; Q-04, Q-07 e Q-10 em aberto |
 | #7 | T07 · Segurança: JWT, papéis e tratamento de erros | [Issue #7](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/7) | [007](007-seguranca-jwt-papeis-e-erros.md) | CONCLUÍDA | #8 (T49); argos-infra#6 (T02); #6 (T05, PR #31 não integrado) | PD-03; PD-14 do Plano v5.6; audience; `events → auth :: api`; CORS da dashboard |
 | #8 | T49 — Migração para Spring Boot 4.x | [Issue #8](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/8) | [008](008-migracao-spring-boot-4.md) | APROVADA | #5 | Execução antecipada autorizada; CI, revisão e integração pendentes |
+| #9 | T06 — Migração V2 com o modelo relacional | [SPEC-009](009-migracao-v2-modelo-relacional.md) | APROVADA | #5, #8 |
 
 
 Não foi possível obter o backlog real nesta execução: a autenticação do GitHub CLI

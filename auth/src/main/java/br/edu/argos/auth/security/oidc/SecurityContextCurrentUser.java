@@ -15,6 +15,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 final class SecurityContextCurrentUser implements CurrentUser {
 
   static final String REGISTRATION_CLAIM = "matricula";
+  static final String NAME_CLAIM = "name";
 
   private final RoleHierarchy roleHierarchy;
 
@@ -37,6 +38,14 @@ final class SecurityContextCurrentUser implements CurrentUser {
             .collect(Collectors.toCollection(() -> EnumSet.noneOf(Role.class)));
     return Optional.of(
         new AuthenticatedUser(
-            token.getName(), token.getToken().getClaimAsString(REGISTRATION_CLAIM), roles));
+            token.getName(),
+            token.getToken().getClaimAsString(REGISTRATION_CLAIM),
+            roles,
+            textClaim(token, NAME_CLAIM)));
+  }
+
+  /** Claim textual; outro tipo de valor é tratado como ausente (SPEC-010). */
+  private static String textClaim(JwtAuthenticationToken token, String claim) {
+    return token.getToken().getClaims().get(claim) instanceof String value ? value : null;
   }
 }

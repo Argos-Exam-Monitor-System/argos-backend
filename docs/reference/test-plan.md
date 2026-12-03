@@ -14,7 +14,7 @@
 | MQ | Nenhum teste oficial de mensageria localizado. | BLOCKED por plano e contratos de fila ausentes. |
 | EVD | Nenhum teste oficial de evidências localizado. | BLOCKED por plano e contrato do serviço ausentes. |
 | RPT | Nenhum teste oficial de relatórios localizado. | BLOCKED por plano e contrato do serviço ausentes. |
-| DER | Nenhum teste oficial de integridade localizado. | A EXECUTAR após disponibilização do plano. |
+| DER | DER-001 a DER-012 listados na [issue #9](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/9). | [Registro individual para T42](../specs/009-migracao-v2-modelo-relacional.md#registro-para-t42), com o critério DER-008 atualizado pela PD-07. A edição integral v5.5 segue pendente. |
 | NFR | Nenhum teste oficial não funcional localizado. | A EXECUTAR após disponibilização do plano. |
 | TRN | Nenhum teste oficial de regra de negócio localizado. | A EXECUTAR após disponibilização do plano. |
 | LOAD | Nenhum teste oficial de carga localizado. | A EXECUTAR após disponibilização do plano. |

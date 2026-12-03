@@ -3,9 +3,11 @@ spring:
     name: argos-backend
   modulith:
     detection-strategy: explicitly-annotated
+    events:
+      completion-mode: update
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: validate
   jackson:
     # Campos ausentes são omitidos das respostas (SPEC-006, seção 7.3).
     default-property-inclusion: non_null

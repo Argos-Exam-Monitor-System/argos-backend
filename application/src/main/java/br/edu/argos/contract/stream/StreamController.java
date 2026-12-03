@@ -159,7 +159,11 @@ class StreamController {
               + " conectado, desconectado), `evento` (registro aceito), `alerta` (alerta criado"
               + " ou marcado como analisado), `sessao` (horário-limite, código, encerrada) e"
               + " `relatorio` (mudança de estado). A cada 15 segundos chega a linha de"
-              + " comentário `: keep-alive`. `evento` e `alerta` usam o schema `Event`.",
+              + " comentário `: keep-alive`. `evento` e `alerta` usam o schema `Event`."
+              + "\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na"
+              + " URL, onde acabaria em logs e no histórico. O `EventSource` nativo do navegador"
+              + " não envia esse header; a dashboard usa `fetch` com o header, por exemplo com"
+              + " a biblioteca `@microsoft/fetch-event-source` (revisão de 02/12).",
       extensions =
           @Extension(
               properties =

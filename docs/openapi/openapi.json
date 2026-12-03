@@ -6,8 +6,8 @@
     "version" : "1.0.0"
   },
   "servers" : [ {
-    "url" : "http://localhost:8080",
-    "description" : "Profile local"
+    "url" : "/",
+    "description" : "Mesma origem do Swagger"
   } ],
   "tags" : [ {
     "description" : "Ingresso do participante pelo cliente (T14).",
@@ -982,7 +982,7 @@
     },
     "/api/v1/evidence/{id}/content" : {
       "get" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nA API lê o JPEG no MinIO e devolve o arquivo; a dashboard não acessa o MinIO (T23). Só o professor dono da sessão e o coordenador (RF-43, RNF-13). A evidência é elemento para análise humana, não comprovação de fraude (RN-14).",
+        "description" : "**Papéis:** professor, coordenador.\n\nA API lê o JPEG no MinIO e devolve o arquivo; a dashboard não acessa o MinIO (T23). Só o professor dono da sessão e o coordenador (RF-43, RNF-13). A evidência é elemento para análise humana, não comprovação de fraude (RN-14).\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na URL, onde acabaria em logs e no histórico. Um `<img src>` não envia esse header; a dashboard busca o JPEG com `fetch` e mostra a imagem a partir de um blob (`URL.createObjectURL`) (revisão de 02/12).",
         "operationId" : "getEvidenceContent",
         "parameters" : [ {
           "description" : "Id da evidência.",
@@ -2228,7 +2228,7 @@
     },
     "/api/v1/reports/{id}/download" : {
       "get" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nA API lê o PDF no MinIO e devolve o arquivo; a dashboard não acessa o MinIO (T27).",
+        "description" : "**Papéis:** professor, coordenador.\n\nA API lê o PDF no MinIO e devolve o arquivo; a dashboard não acessa o MinIO (T27).\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na URL, onde acabaria em logs e no histórico. Um `<a href>` não envia esse header; a dashboard busca o PDF com `fetch` e oferece o download a partir de um blob (`URL.createObjectURL`) (revisão de 02/12).",
         "operationId" : "downloadReport",
         "parameters" : [ {
           "description" : "Id do relatório.",
@@ -3729,7 +3729,7 @@
     },
     "/api/v1/sessions/{id}/stream" : {
       "get" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nStream `text/event-stream` autenticado pelo Bearer; professor dono e coordenador em modo consulta (T21). Cada mensagem tem as linhas `event:`, `id:` (Proposta) e `data:` com JSON. Tipos (Issue #18): `participante` (pedido, aprovado, conectado, desconectado), `evento` (registro aceito), `alerta` (alerta criado ou marcado como analisado), `sessao` (horário-limite, código, encerrada) e `relatorio` (mudança de estado). A cada 15 segundos chega a linha de comentário `: keep-alive`. `evento` e `alerta` usam o schema `Event`.",
+        "description" : "**Papéis:** professor, coordenador.\n\nStream `text/event-stream` autenticado pelo Bearer; professor dono e coordenador em modo consulta (T21). Cada mensagem tem as linhas `event:`, `id:` (Proposta) e `data:` com JSON. Tipos (Issue #18): `participante` (pedido, aprovado, conectado, desconectado), `evento` (registro aceito), `alerta` (alerta criado ou marcado como analisado), `sessao` (horário-limite, código, encerrada) e `relatorio` (mudança de estado). A cada 15 segundos chega a linha de comentário `: keep-alive`. `evento` e `alerta` usam o schema `Event`.\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na URL, onde acabaria em logs e no histórico. O `EventSource` nativo do navegador não envia esse header; a dashboard usa `fetch` com o header, por exemplo com a biblioteca `@microsoft/fetch-event-source` (revisão de 02/12).",
         "operationId" : "streamSession",
         "parameters" : [ {
           "description" : "Id da sessão.",

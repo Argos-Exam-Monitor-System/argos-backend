@@ -35,7 +35,11 @@ class EvidenceController {
       description =
           "A API lê o JPEG no MinIO e devolve o arquivo; a dashboard não acessa o MinIO (T23)."
               + " Só o professor dono da sessão e o coordenador (RF-43, RNF-13). A evidência é"
-              + " elemento para análise humana, não comprovação de fraude (RN-14).",
+              + " elemento para análise humana, não comprovação de fraude (RN-14)."
+              + "\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na"
+              + " URL, onde acabaria em logs e no histórico. Um `<img src>` não envia esse"
+              + " header; a dashboard busca o JPEG com `fetch` e mostra a imagem a partir de um"
+              + " blob (`URL.createObjectURL`) (revisão de 02/12).",
       extensions =
           @Extension(
               properties =

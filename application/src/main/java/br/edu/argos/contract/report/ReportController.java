@@ -147,7 +147,11 @@ class ReportController {
   @Operation(
       summary = "Baixar o PDF do relatório",
       description =
-          "A API lê o PDF no MinIO e devolve o arquivo; a dashboard não acessa o MinIO (T27).",
+          "A API lê o PDF no MinIO e devolve o arquivo; a dashboard não acessa o MinIO (T27)."
+              + "\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na"
+              + " URL, onde acabaria em logs e no histórico. Um `<a href>` não envia esse"
+              + " header; a dashboard busca o PDF com `fetch` e oferece o download a partir de"
+              + " um blob (`URL.createObjectURL`) (revisão de 02/12).",
       extensions =
           @Extension(
               properties =

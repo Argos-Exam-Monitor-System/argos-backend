@@ -140,6 +140,13 @@ revisão de 01/12/2026 (Q-03), porque CT-065 e RPT-005 exigem esse estado.
 
 A API atualiza o relatório e avisa a dashboard pela mensagem SSE `relatorio` (MQ-012).
 
+**O status só anda para frente** (revisão de 02/12/2026): `pending` → `processing` →
+`ready` ou `failed`. Uma mensagem que levaria o relatório para trás é ignorada e confirmada
+(ack), sem erro. Exemplo: o `processing` falha no consumo e volta para a fila, o `ready` é
+processado e depois o `processing` é reentregue; sem a regra, a dashboard mostraria
+“gerando” para sempre. A chave de idempotência é `report_id` mais `status`: só com o
+`report_id`, o `ready` seria descartado como repetição do `processing`.
+
 ```json
 {
   "report_id": "4e3d2c1b-0a99-4887-b766-554433221100",

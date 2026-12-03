@@ -10,7 +10,7 @@
 | Tarefa | T05 |
 | Tipo | Feature (contrato HTTP e de mensageria, sem regra de negócio) |
 | Status | EM REVISÃO (implementação local concluída; faltam a revisão de Murilo e Ayrton, o CI e o PR) |
-| Versão da especificação | 1.1.0 (segunda revisão de 01/12/2026: participação na chave e na rota interna; claims do token da prova) |
+| Versão da especificação | 1.2.0 (revisão do Murilo em 02/12/2026: autenticação no header nas rotas de arquivo e de stream, status do relatório só para frente, servidor relativo no Swagger). Versão anterior: 1.1.0, segunda revisão de 01/12/2026. |
 | Aprovação | Responsável pela issue, em 01/12/2026, com as recomendações da seção 11. A revisão de Murilo e Ayrton continua pendente (critério da issue). |
 | Responsável | @Nathan1227n |
 | Revisores do contrato | Murilo (cliente Rust) e Ayrton (Serviço de Relatórios), conforme a issue |
@@ -42,6 +42,7 @@ Cada item de contrato traz a origem:
   Ayrton e a equipe saibam o que ainda podem contestar na revisão do Swagger.
 - **Revisão de 01/12**: decisão tomada na aprovação da spec ou na segunda revisão do
   mesmo dia (seção 11).
+- **Revisão de 02/12**: decisão da revisão do Murilo no PR #31, registrada na seção 11.
 
 Os itens PD aparecem em dois registros com a mesma numeração. Nesta spec,
 “PD-xx do repositório” é [pending-decisions.md](../reference/pending-decisions.md), e
@@ -264,6 +265,10 @@ Origem: **Decidido**, salvo indicação.
   as demais proteções permanecem iguais.
 - **Proposta:** `springdoc.writer-with-order-by-keys: true` e servidores declarados
   explicitamente. O JSON fica determinístico e não depende da porta do teste.
+- **Revisão de 02/12:** o servidor declarado é relativo (`/`). O profile local escuta em
+  `127.0.0.1:8080`, e um servidor fixo em `http://localhost:8080` é outra origem para o
+  navegador: o “Try it out” seria bloqueado por CORS (“Failed to fetch”) em vez de mostrar
+  a resposta da API.
 
 ### 7.6 Rotas
 
@@ -621,6 +626,11 @@ Rotas internas (T51; os dados exigidos estão na Issue #16, e a estrutura é
 
 - Tipo de mídia `text/event-stream`, autenticado pelo Bearer. Acessam o professor
   dono e o coordenador (Issue #18).
+- **Revisão de 02/12:** o token vai só no header `Authorization`, nunca na URL. Como o
+  `EventSource` nativo não envia esse header, a dashboard usa `fetch` (por exemplo,
+  `@microsoft/fetch-event-source`). A mesma regra vale para `GET /evidence/{id}/content` e
+  `GET /reports/{id}/download`: `<img src>` e `<a href>` não enviam o header, e a dashboard
+  mostra o print e o PDF a partir de um blob (`URL.createObjectURL`).
 - Cada mensagem tem as linhas `event: <tipo>`, `id: <uuid>` (**Proposta**) e
   `data: <json>`.
 - Keep-alive: a linha de comentário `: keep-alive` a cada 15 segundos (Issue #18).
@@ -667,7 +677,7 @@ de cada fila estão em [docs/contracts/messaging.md](../contracts/messaging.md).
 | `api.eventos.processar` | API, depois de aceitar o lote | API (T20) | `id` do evento e o par (`connection_id`, `sequence`) | Issue #17 |
 | `api.evidencias.recebidas` | Serviço de Evidências | API (T23) | `evidence_id` | Issue #15 |
 | `api.relatorios.gerar` | API (T27, externalização do Modulith) | Serviço de Relatórios (T48) | `report_id` | Issue #22 |
-| `api.relatorios.concluidos` | Serviço de Relatórios | API (T27) | `report_id` | Issue #22 |
+| `api.relatorios.concluidos` | Serviço de Relatórios | API (T27) | `report_id` e `status` (**Revisão de 02/12**: só com o `report_id`, o `ready` seria descartado como repetição do `processing`) | Issue #22 |
 
 Regras de operação:
 
@@ -692,6 +702,13 @@ Decisões da revisão de 01/12/2026 sobre as mensagens:
 - `api.relatorios.concluidos` também leva `processing` (Q-03), porque CT-065 e RPT-005
   exigem esse estado. O Serviço de Relatórios publica `failed`, com `error`, quando a
   última das três tentativas falha, antes de a mensagem ir para a DLQ.
+
+Decisão da revisão de 02/12/2026 (Murilo):
+
+- O status do relatório só anda para frente: `pending` → `processing` → `ready` ou
+  `failed`. Uma mensagem que o levaria para trás é ignorada. Sem isso, um `processing`
+  reentregue depois do `ready` deixaria a dashboard mostrando “gerando” para sempre. A
+  regra está em [messaging.md](../contracts/messaging.md) e é aplicada pela T27.
 
 ### 7.13 Documento salvo e teste de atualização
 
@@ -845,6 +862,8 @@ itens precisam ser comunicados no PR:
 | Estado `processing` em `api.relatorios.concluidos` | Ayrton (T48) e dashboard |
 | Rota interna `participations/{participationId}` no lugar de `participants/{participantId}` | Ayrton (T51 e T48) |
 | Chave do print com `participation_id` e claims do token da prova | Serviço de Evidências (T22) e cliente |
+| Token só no header em `/stream`, `/evidence/{id}/content` e `/reports/{id}/download`; `fetch` com header e blob (Revisão de 02/12) | Dashboard |
+| Status do relatório só anda para frente; chave `report_id` e `status` (Revisão de 02/12) | Ayrton (T48) e T27 |
 
 Questões para os revisores e o que a revisão de 01/12/2026 decidiu. Nas questões que
 ficaram em aberto, o contrato publica a Proposta como padrão.
@@ -864,6 +883,15 @@ ficaram em aberto, o contrato publica a Proposta como padrão.
 | Q-11 | Formato de `rules` no catálogo e na blacklist. | T12 e Murilo | Proposta publicada (seção 7.8). |
 | Q-12 | O código em texto só aparece em `POST /sessions` e `POST /sessions/{id}/code`, porque é guardado como hash. | Equipe da dashboard | Confirmado. Se o professor perder o código, gera um novo. |
 
+Decisões da revisão do Murilo no PR #31, em 02/12/2026 (registro pedido pelo `AGENTS.md`):
+
+| ID | Decisão | Motivo | Onde foi aplicada |
+| --- | --- | --- | --- |
+| R-01 | Nas rotas de stream, print e PDF, o token vai só no header `Authorization: Bearer`, nunca na URL. A dashboard usa `fetch` com o header (para o SSE, uma biblioteca como `@microsoft/fetch-event-source`) e mostra print e PDF a partir de um blob (`URL.createObjectURL`). | `EventSource`, `<img src>` e `<a href>` não enviam o header e receberiam 401. Token na URL acabaria em logs e no histórico. | Descrições das três rotas no Swagger; seção 7.10. |
+| R-02 | O status do relatório só anda para frente (`pending` → `processing` → `ready` ou `failed`); mensagem que mandaria para trás é ignorada. A chave de idempotência de `api.relatorios.concluidos` é `report_id` e `status`. | Uma reentrega fora de ordem de `processing` depois de `ready` deixaria a dashboard em “gerando” para sempre. Só com `report_id`, o `ready` seria descartado como repetição. | `docs/contracts/messaging.md`; seção 7.12. A T27 aplica no consumo. |
+| R-03 | O servidor do documento OpenAPI é relativo (`/`). | O profile local escuta em `127.0.0.1:8080`, e o servidor fixo `http://localhost:8080` é outra origem: o “Try it out” falharia por CORS. | `OpenApiConfiguration`; seção 7.5. |
+| R-04 | O PR #31 é integrado com merge commit, sem squash. | O PR #32 (T07) foi construído sobre este branch e passa a apontar para `develop` sem conflito. | Descrição do PR. |
+
 ## 12. Registro de implementação e validação
 
 Execução em 01/12/2026, no branch `feat/contrato-api-swagger`, com JDK 21.0.13.1
@@ -880,6 +908,7 @@ Execução em 01/12/2026, no branch `feat/contrato-api-swagger`, com JDK 21.0.13
 | Decisões de implementação | snake_case: `@JsonProperty` só nos componentes com mais de uma palavra, porque os demais já são snake_case. O `ContractNamingTest` cobre o Jackson 3, e o `OpenApiDocumentTest`, o documento. Os enums usam constantes em minúsculas, que são os próprios valores do JSON e dos filtros. Os campos ausentes são omitidos por `spring.jackson.default-property-inclusion: non_null` (seção 7.3). O `SseEmitter` é ignorado como tipo de resposta, e as mensagens do stream ficam em `oneOf` com exemplos. A extensão `x-argos-roles` gera a linha “Papéis” da descrição e as respostas 401 e 403. O conteúdo de ProblemDetail é aplicado por um `OpenApiCustomizer`, e os controllers usam só anotações padrão para poderem migrar. |
 | Defeitos encontrados | Durante o desenvolvimento: (1) a linha “Papéis” não entrava, porque o swagger-core entrega a extensão como array JSON e não como `List`; (2) o sucesso saía como `*/*`; (3) havia um schema `SseEmitter` órfão; (4) as listas de texto e os mapas livres herdavam exemplo e descrição nos itens; (5) o `ContractNamingTest` lia `@JsonProperty` no componente do record, mas a anotação só é propagada ao campo e ao acessor. Todos corrigidos antes da primeira execução completa. (6) Na conferência final contra a issue, os schemas `Problem`, `ValidationProblem` e `FieldError` não estavam no JSON, e 127 referências ficavam quebradas. O springdoc remove os schemas sem referência antes de rodar os customizers. A correção registra esses schemas no próprio customizer, e o teste `resolvesEveryInternalReference` passou a exigir que toda referência resolva: ele falha no código anterior e passa no corrigido. |
 | Segunda revisão (01/12/2026) | Pedida pela revisão do contrato. (a) A chave do print passa a `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`, e a rota interna individual passa a `participations/{participationId}`; `participant_id` saiu de `api.relatorios.gerar`. (b) As claims do token da prova não estavam definidas na versão 1.0.0. Agora estão na seção 7.8 e no schema `ProofTokenClaims`, publicado por `ProofTokenSchemaCustomizer` e verificado pelo teste `publishesTheProofTokenClaimsUsedByTheEvidenceService`; o token de exemplo carrega essas claims. (c) A seção 11 lista os itens fora do planejamento para a descrição do PR. |
+| Revisão do Murilo (02/12/2026) | Decisões R-01 a R-04 da seção 11. Arquivos: `StreamController`, `EvidenceController`, `ReportController` (autenticação no header na descrição), `OpenApiConfiguration` (servidor `/`), `docs/contracts/messaging.md` (status só para frente e chave `report_id` e `status`), `docs/openapi/openapi.json` e esta spec. O `openapi.json` foi regenerado pelo comando do README; conferido com `jq`, mudaram só `servers` e as descrições das três rotas. `./mvnw -B clean verify`: BUILD SUCCESS, 33 testes, 0 falhas. **“Try it out” no navegador**: JAR no profile `local` em `127.0.0.1:8080`, Chromium headless dirigido pelo protocolo de depuração; em `GET /api/v1/catalog`, o Swagger aberto por `http://127.0.0.1:8080` chamou `http://127.0.0.1:8080/api/v1/catalog` e mostrou `403`, e aberto por `http://localhost:8080` chamou `http://localhost:8080/api/v1/catalog` e mostrou `403`. Nenhum “Failed to fetch”. |
 | Limitações | CI, revisão de Murilo e Ayrton, revisão do PR e integração estão pendentes. Push e PR não foram autorizados nesta execução. As fontes oficiais citadas ainda não estão transcritas em `docs/reference/`. `docs/reference/architecture.md` ainda diz que não há contratos REST; ele será substituído na transcrição das fontes. Q-04, Q-07 e Q-10 continuam em aberto. |
 
 ## 13. Definition of Done

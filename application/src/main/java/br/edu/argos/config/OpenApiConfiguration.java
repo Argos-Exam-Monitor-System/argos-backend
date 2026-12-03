@@ -105,7 +105,9 @@ class OpenApiConfiguration {
                         + " todas as rotas respondem 403 até a T07 liberar o acesso por papel."
                         + " JSON em snake_case, ids UUID e datas ISO-8601 em UTC. Eventos e"
                         + " alertas são insumos para análise humana e não determinam fraude."))
-        .servers(List.of(new Server().url("http://localhost:8080").description("Profile local")))
+        // Relativo: o "Try it out" usa a mesma origem em que o Swagger foi aberto (revisão de
+        // 02/12). Um endereço fixo bloquearia por CORS quem abrisse por 127.0.0.1.
+        .servers(List.of(new Server().url("/").description("Mesma origem do Swagger")))
         .tags(
             List.of(
                 tag("Enrollments", "Ingresso do participante pelo cliente (T14)."),

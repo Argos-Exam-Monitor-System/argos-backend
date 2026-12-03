@@ -159,7 +159,7 @@ O Spotless formata fontes Java de produção e testes com Google Java Format e r
 Testes em `application`:
 
 - `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos; 401 sem token em `/api/**`.
-- `ApplicationModulesTest`: descoberta exata dos seis módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
+- `ApplicationModulesTest`: descoberta exata dos sete módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
 - `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case.
 - `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
 - `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak) e uma porta de propriedade falsa em que as sessões de exemplo são do professor A.
@@ -169,7 +169,9 @@ Testes em `application`:
 - `CurrentUserTest`: usuário autenticado de `auth :: api` (sub, matrícula e papéis efetivos).
 - `ApiErrorHandlingTest`: 400 por validação (campos em snake_case e mensagens em português), corpo ilegível, parâmetros inválidos, e 404, 409, 422 e 500 de um controller de teste, comparados com os exemplos do `openapi.json`.
 - `ContractValidationTest`: todo `@RequestBody` tem `@Valid`, e os nomes publicados são os nomes dos componentes em snake_case.
-- `PostgreSQLMigrationIntegrationTest`: inicia PostgreSQL 16 isolado com Testcontainers, aplica a migration inicial, consulta o banco, confirma o histórico do Flyway e verifica que uma nova instância do Flyway não reaplica a migration.
+- `PostgreSQLMigrationIntegrationTest`: inicia PostgreSQL 16 isolado com Testcontainers, aplica as migrations V1 a V3, consulta o banco, confirma o histórico do Flyway e verifica que uma nova instância do Flyway não reaplica as migrations.
+- `PresetsApiIntegrationTest`: casos da T12 (CT-008 a CT-011, CT-075, CT-076, CT-109, CT-110, DER-010 e TRN-20) com PostgreSQL via Testcontainers, servidor HTTP real e o emissor OIDC falso ([SPEC-010](docs/specs/010-catalogo-e-presets.md)). `PresetTest` e `FreeItemValueTest` cobrem o domínio e o formato dos itens livres.
+- `WithoutDatabase` (suporte): nos contextos do profile `test`, que sobem sem banco, troca as portas que dependem do banco por mocks.
 
 Execute o teste de integração (e todos os módulos necessários do reactor) com Docker disponível:
 
@@ -184,19 +186,20 @@ O workflow [CI](.github/workflows/ci.yml) executa `./mvnw -B clean verify` em pu
 
 ## Organização do projeto
 
-O POM raiz é pai/agregador (`packaging=pom`) e **não é um oitavo submódulo**. Há exatamente sete projetos filhos:
+O POM raiz é pai/agregador (`packaging=pom`) e **não é um nono submódulo**. Há exatamente oito projetos filhos:
 
 | Projeto | Responsabilidade |
 | --- | --- |
 | `application` | Bootstrap `br.edu.argos.ArgosApplication`, composição, segurança HTTP, profiles, Actuator e testes globais. Único JAR executável. |
 | `auth` | Identidade institucional, usuário autenticado, perfis, permissões e contratos de identidade. |
 | `sessions` | Ciclo de vida das sessões, códigos temporários e políticas de monitoramento/bloqueio. |
+| `presets` | Catálogo de itens de blacklist (carregado pela migração V3) e presets compartilhados, com cópia ao editar o preset de outro autor e exclusão lógica (T12, [SPEC-010](docs/specs/010-catalogo-e-presets.md)). |
 | `participation` | Ingresso, participantes, dispositivos, aprovação e estado de participação/conexão. |
 | `events` | Recepção/validação de eventos autorizados, idempotência, histórico, regras e alertas. |
 | `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
 | `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
 
-Os seis módulos funcionais são JARs comuns e contêm somente os packages anotados necessários à fundação. Não possuem dependências entre si neste momento: cada um depende apenas de `spring-modulith-api`. `application` depende dos seis e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
+Os sete módulos funcionais são JARs comuns. A única dependência Maven entre eles é `presets → auth`, para usar `auth :: api` (SPEC-010). `application` depende dos sete e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
 
 O package base é `br.edu.argos`. Cada módulo expõe exclusivamente `<modulo>.api`, marcado com `@NamedInterface("api")`. Os packages raiz possuem `@ApplicationModule` fechado e `allowedDependencies` limitado a `outroModulo :: api`. A descoberta `explicitly-annotated`, configurada no YAML, evita que `br.edu.argos.config` seja considerado um sétimo módulo funcional.
 

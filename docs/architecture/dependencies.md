@@ -6,27 +6,30 @@
 | --- | --- | --- |
 | `auth` | Nenhuma | `{}` explícito |
 | `sessions` | `auth` | `auth :: api` |
+| `presets` | `auth` | `auth :: api` |
 | `participation` | `auth`, `sessions` | `auth :: api`, `sessions :: api` |
 | `events` | `sessions`, `participation` | `sessions :: api`, `participation :: api` |
 | `evidence` | `events`, `auth` | `events :: api`, `auth :: api` |
 | `realtime` | APIs dos módulos necessários | `auth :: api`, `sessions :: api`, `participation :: api`, `events :: api`, `evidence :: api` |
-| `application` | Todos os seis módulos funcionais | Composição/boot, fora dos módulos funcionais |
+| `application` | Todos os sete módulos funcionais | Composição/boot, fora dos módulos funcionais |
 
 A lista de `realtime` é um teto; não autoriza dependências reversas dos módulos de negócio para ele. Em `auth`, a lista vazia é intencional: omitir `allowedDependencies` usaria o padrão permissivo do Modulith.
 
 ## Grafo permitido
 
-Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas de `application` correspondem às dependências efetivamente implementadas.
+Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas correspondem às dependências Maven efetivamente implementadas: as de `application` e, desde a T12, `presets → auth`.
 
 ```mermaid
 flowchart TD
     application --> auth
     application --> sessions
+    application --> presets
     application --> participation
     application --> events
     application --> evidence
     application --> realtime
     sessions -. "api permitida" .-> auth
+    presets -- "api usada (T12)" --> auth
     participation -. "api permitida" .-> auth
     participation -. "api permitida" .-> sessions
     events -. "api permitida" .-> sessions
@@ -46,8 +49,9 @@ O grafo é acíclico. Não há dependências bidirecionais, módulo `reports` ou
 
 - O pai importa o BOM do Modulith e herda o gerenciamento do Boot. `dependencyManagement` fixa versões; não adiciona automaticamente dependências aos filhos.
 - Cada JAR funcional declara `spring-modulith-api` para suas anotações. Não há starters de banco, web ou segurança espalhados pelos módulos.
+- Exceção da [SPEC-010](../specs/010-catalogo-e-presets.md): `presets` declara `auth` (para `auth :: api`: `UserDirectory`), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations` e `swagger-annotations-jakarta`, sem starters, porque é o primeiro módulo com rotas e repositórios reais. `auth` declara `spring-data-jpa` para registrar o usuário em `Usuarios`.
 - Exceção da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md): `auth` declara também `spring-security-oauth2-resource-server` e `spring-security-oauth2-jose`, sem starter, para validar o token do Keycloak e converter os papéis em `auth.security.oidc`. O contrato `auth :: api` continua sem tipos do Spring.
-- `application` declara os seis JARs funcionais, Web MVC (`spring-boot-starter-web` no Boot 3.5), Validation, Security, OAuth2 Resource Server e Actuator.
+- `application` declara os sete JARs funcionais, Web MVC (`spring-boot-starter-web` no Boot 3.5), Validation, Security, OAuth2 Resource Server e Actuator.
 - Somente os testes de `application` recebem `spring-boot-starter-test` e `spring-modulith-core` (incluindo ArchUnit).
 - Somente `application` aplica `spring-boot-maven-plugin`. O pai não executa repackage nos filhos funcionais.
 
@@ -55,11 +59,11 @@ Adicione uma aresta Maven apenas quando um contrato real for utilizado. Não int
 
 ## Como o Spring Modulith verifica
 
-1. `ArgosApplication` fornece o package base `br.edu.argos`. Os seis JARs funcionais estão no classpath de testes de `application`.
+1. `ArgosApplication` fornece o package base `br.edu.argos`. Os sete JARs funcionais estão no classpath de testes de `application`.
 2. `spring.modulith.detection-strategy: explicitly-annotated`, no `application.yml`, seleciona os packages com `@ApplicationModule`; a versão escolhida também carrega esse arquivo na análise estática sem iniciar um contexto. `br.edu.argos.config` não é um módulo funcional.
 3. Cada módulo é fechado. `@NamedInterface("api")` torna o subpackage `api` um contrato reconhecido.
 4. As declarações `allowedDependencies = "<modulo> :: api"` restringem o fornecedor e a interface acessível. Acesso ao package raiz do fornecedor também não é liberado por essa declaração.
-5. `ApplicationModulesTest` exige exatamente os seis nomes esperados e as seis interfaces `api`, preserva a matriz nas anotações e executa `ApplicationModules.of(ArgosApplication.class).verify()`.
+5. `ApplicationModulesTest` exige exatamente os sete nomes esperados e as sete interfaces `api`, preserva a matriz nas anotações e executa `ApplicationModules.of(ArgosApplication.class).verify()`.
 6. A API oficial analisa dependências no bytecode, rejeita ciclos, acesso a internos e relações fora de `allowedDependencies`. Exceções da verificação falham o teste e o CI; nenhuma violação é filtrada ou ignorada.
 
 O package raiz de um módulo é público por convenção padrão do Modulith, mas os consumidores nesta arquitetura ficam limitados a `:: api`. Novos contratos devem ser criados dentro de `api`; não se deve usar a raiz como alternativa para expor implementação.

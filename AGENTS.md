@@ -54,7 +54,7 @@ credenciais nem use valores reais em documentação ou testes.
 
 ## Organização e responsabilidades
 
-O agregador Maven possui os módulos `application`, `auth`, `sessions`,
+O agregador Maven possui os módulos `application`, `auth`, `sessions`, `presets`,
 `participation`, `events`, `evidence` e `realtime`.
 
 | Local | Responsabilidade atual |
@@ -62,6 +62,7 @@ O agregador Maven possui os módulos `application`, `auth`, `sessions`,
 | `application/` | Bootstrap Spring Boot, composição dos módulos, profiles, segurança HTTP e migration. |
 | `auth/` | Limite de identidade e autorização; ainda sem fluxo institucional implementado. |
 | `sessions/` | Limite para sessões e políticas de monitoramento. |
+| `presets/` | Catálogo de itens de blacklist e presets compartilhados (T12). |
 | `participation/` | Limite para participações, participantes e dispositivos. |
 | `events/` | Limite para eventos e alertas. |
 | `evidence/` | Limite para metadados e acesso autorizado a evidências. |

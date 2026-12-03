@@ -27,8 +27,10 @@ observabilidade não foram disponibilizados. Eles continuam pendentes.
 ## Estado efetivamente implementado neste repositório
 
 O backend é um monólito modular Maven em Java 21 e Spring Boot 4.1.2. `application`
-compõe seis módulos funcionais (`auth`, `sessions`, `participation`, `events`,
-`evidence` e `realtime`) no mesmo processo. Spring Modulith verifica os limites de
+compõe sete módulos funcionais (`auth`, `sessions`, `presets`, `participation`,
+`events`, `evidence` e `realtime`) no mesmo processo. Desde a T12
+([SPEC-010](../specs/010-catalogo-e-presets.md)), o catálogo e os presets têm regra de
+negócio real em `presets`. Spring Modulith verifica os limites de
 pacotes e o CI executa `./mvnw -B clean verify`.
 
 Há PostgreSQL, Flyway, JDBC, uma migration `V1__initial_migration.sql` de tabela

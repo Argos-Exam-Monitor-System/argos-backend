@@ -12,6 +12,7 @@ não uma inferência feita por quem gerou código.
 | #7 | T07 · Segurança: JWT, papéis e tratamento de erros | [Issue #7](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/7) | [007](007-seguranca-jwt-papeis-e-erros.md) | CONCLUÍDA | #8 (T49); argos-infra#6 (T02); #6 (T05, PR #31 não integrado) | PD-03; PD-14 do Plano v5.6; audience; `events → auth :: api`; CORS da dashboard |
 | #8 | T49 — Migração para Spring Boot 4.x | [Issue #8](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/8) | [008](008-migracao-spring-boot-4.md) | APROVADA | #5 | Execução antecipada autorizada; CI, revisão e integração pendentes |
 | #9 | T06 — Migração V2 com o modelo relacional | [Issue #9](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/9) | [009](009-migracao-v2-modelo-relacional.md) | EM REVISÃO | #5 e #8 verificadas | `clean verify` local aprovado. Unicidade do código original (PD-18), correção do DER-008 no Plano de Testes, dbdiagram, Drive, CI e revisão pendentes. |
+| #10 | T12 · Catálogo e presets | [Issue #10](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/10) | [010](010-catalogo-e-presets.md) | EM REVISÃO | #9 (T06), #7 (T07), #6 (T05) | Implementada antes da spec, a pedido do responsável. `clean verify` local aprovado. Propostas Q-01 a Q-07 (composição do catálogo, formato do item livre, registro do usuário), ids das extensões de navegador, teste manual, CI e revisão pendentes. Sessão de CT-075/CT-076 na T13. |
 
 
 Não foi possível obter o backlog real nesta execução: a autenticação do GitHub CLI

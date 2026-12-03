@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 import br.edu.argos.contract.enrollment.EnrollmentDtos.ProxyInfo;
+import br.edu.argos.support.WithoutDatabase;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -39,6 +40,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles({"local", "test"})
+@WithoutDatabase
 class OpenApiDocumentTest {
 
   static final String UPDATE_PROPERTY = "argos.openapi.update";

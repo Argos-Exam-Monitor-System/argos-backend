@@ -15,8 +15,15 @@ import org.springframework.core.type.filter.TypeFilter;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Bean Validation dos controllers e DTOs de contrato (SPEC-007, seção 7.8). */
+/**
+ * Bean Validation dos controllers e DTOs de contrato (SPEC-007, seção 7.8): os de exemplo da T05 e
+ * os que as tarefas donas já moveram para os módulos (SPEC-006, seção 7.2).
+ */
 class ContractValidationTest {
+
+  /** Pacotes com controllers e DTOs da API. A T12 moveu catálogo e presets para {@code presets}. */
+  static final List<String> API_PACKAGES =
+      List.of("br.edu.argos.contract", "br.edu.argos.presets.http");
 
   @Test
   void everyRequestBodyIsValidated() throws Exception {
@@ -73,8 +80,10 @@ class ContractValidationTest {
         };
     scanner.addIncludeFilter(filter);
     var types = new ArrayList<Class<?>>();
-    for (var definition : scanner.findCandidateComponents("br.edu.argos.contract")) {
-      types.add(Class.forName(definition.getBeanClassName()));
+    for (var basePackage : API_PACKAGES) {
+      for (var definition : scanner.findCandidateComponents(basePackage)) {
+        types.add(Class.forName(definition.getBeanClassName()));
+      }
     }
     return types;
   }

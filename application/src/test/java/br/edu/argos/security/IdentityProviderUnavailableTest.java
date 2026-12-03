@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
 import br.edu.argos.support.TestUsers;
+import br.edu.argos.support.WithoutDatabase;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -24,6 +25,7 @@ import org.springframework.test.context.DynamicPropertySource;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@WithoutDatabase
 class IdentityProviderUnavailableTest {
 
   private static final FakeIssuer ISSUER = FakeIssuer.stopped();

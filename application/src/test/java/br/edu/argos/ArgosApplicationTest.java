@@ -2,6 +2,7 @@ package br.edu.argos;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.edu.argos.support.WithoutDatabase;
 import jakarta.validation.Validator;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,6 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@WithoutDatabase
 @Import(ArgosApplicationTest.ProtectedProbe.class)
 class ArgosApplicationTest {
 

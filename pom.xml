@@ -21,6 +21,7 @@
   <modules>
     <module>auth</module>
     <module>sessions</module>
+    <module>presets</module>
     <module>participation</module>
     <module>events</module>
     <module>evidence</module>
@@ -66,6 +67,11 @@
       <dependency>
         <groupId>br.edu.argos</groupId>
         <artifactId>sessions</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>presets</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

@@ -23,6 +23,10 @@
     </dependency>
     <dependency>
       <groupId>br.edu.argos</groupId>
+      <artifactId>presets</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
       <artifactId>participation</artifactId>
     </dependency>
     <dependency>

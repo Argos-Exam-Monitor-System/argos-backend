@@ -62,19 +62,19 @@ class PostgreSQLMigrationIntegrationTest {
   @Autowired private PlatformTransactionManager transactionManager;
 
   @Test
-  void appliesV1AndV2ToAnEmptyDatabaseAndValidatesTheHistory() {
+  void appliesAllMigrationsToAnEmptyDatabaseAndValidatesTheHistory() {
     assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
     assertThat(
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2");
+        .containsExactly("1", "2", "3");
     assertThat(
             jdbcTemplate.queryForObject(
                 "SELECT metadata_value FROM application_metadata WHERE metadata_key = 'schema_version'",
                 String.class))
         .isEqualTo("1");
-    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
+    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
     flyway.validate();
   }
 
@@ -95,8 +95,8 @@ class PostgreSQLMigrationIntegrationTest {
     upgradeJdbc.update("INSERT INTO application_metadata VALUES ('v1_fixture', 'preservado')");
 
     Flyway upgraded = Flyway.configure().dataSource(upgradeDataSource).load();
-    assertThat(upgraded.migrate().migrationsExecuted).isOne();
-    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("2");
+    assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(2);
+    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("3");
     upgraded.validate();
 
     assertThat(upgradeJdbc.queryForMap("SELECT * FROM flyway_schema_history WHERE version = '1'"))
@@ -118,7 +118,7 @@ class PostgreSQLMigrationIntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2");
+        .containsExactly("1", "2", "3");
   }
 
   @Test

@@ -39,6 +39,20 @@ O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os fut
 
 O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais verificam arquitetura e política HTTP. O profile `local` permite iniciar o artefato empacotado em loopback. O health permanece anônimo; as demais URLs são negadas enquanto o IAM/SUAP não está definido.
 
+## Exceção temporária: contrato da API (SPEC-006)
+
+Por decisão da T05 (Opção A), os controllers e DTOs de exemplo do contrato v1 ficam em
+`application`, no pacote `br.edu.argos.contract.<area>`, e não em um módulo funcional. Esse
+pacote não tem `@ApplicationModule`, não importa nada dos módulos e só devolve exemplos fixos;
+todas as rotas continuam negadas até a T07. A configuração OpenAPI fica em
+`br.edu.argos.config.OpenApiConfiguration` e o springdoc só é ligado no profile `local`.
+
+Cada tarefa dona (T12, T13, T14, T15, T20, T21, T23, T27, T28, T51, T52 e T54) move o
+controller e os DTOs da sua área para o módulo dono ao implementar a regra, mantendo o
+contrato publicado ou regenerando `docs/openapi/openapi.json` com revisão. Quando a última
+área sair, o pacote `br.edu.argos.contract` é removido. A tabela de destino está na seção 7.2
+da [SPEC-006](../specs/006-contrato-da-api-no-swagger.md).
+
 ## Convenção para futuras funcionalidades
 
 ```text

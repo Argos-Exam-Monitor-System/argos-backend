@@ -79,7 +79,16 @@ class ArgosApplicationTest {
         "/actuator/env",
         "/actuator/beans",
         "/actuator/configprops",
-        "/login"
+        "/login",
+        // Fora do profile local o springdoc fica desligado e a documentação não é exposta.
+        "/v3/api-docs",
+        "/v3/api-docs/swagger-config",
+        "/swagger-ui.html",
+        "/swagger-ui/index.html",
+        // Rotas de exemplo do contrato continuam negadas até a T07 (SPEC-006).
+        "/api/v1/sessions",
+        "/api/v1/catalog",
+        "/.well-known/jwks.json"
       })
   void deniesUnimplementedAndAdministrativeEndpoints(String path) throws Exception {
     assertThat(get(path).statusCode()).isEqualTo(403);

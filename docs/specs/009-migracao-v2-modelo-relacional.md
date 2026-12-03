@@ -8,7 +8,7 @@
 | Issue | #9 |
 | Tarefa | T06 |
 | Tipo | Feature |
-| Status | APROVADA |
+| Status | EM REVISÃO |
 | Versão | 1.0 |
 | Responsável | @vix-git |
 | Sprint | Sprint 5 |
@@ -892,101 +892,105 @@ Utilizar exclusivamente dados fictícios.
 
 ### Registro para T42
 
-| Caso oficial | Status inicial | Evidência |
-|---|---|---|
-| DER-001 | A EXECUTAR | Pendente |
-| DER-002 | A EXECUTAR | Pendente |
-| DER-003 | A EXECUTAR | Pendente |
-| DER-004 | A EXECUTAR | Pendente |
-| DER-005 | A EXECUTAR | Pendente |
-| DER-006 | A EXECUTAR | Pendente |
-| DER-007 | A EXECUTAR | Pendente |
-| DER-008 | A EXECUTAR | Critério atualizado pela PD-07 |
-| DER-009 | A EXECUTAR | Pendente |
-| DER-010 | A EXECUTAR | Pendente |
-| DER-011 | A EXECUTAR | Pendente |
-| DER-012 | A EXECUTAR | Pendente |
+Os casos DER usam PostgreSQL 16.6-alpine via Testcontainers 2.0.5,
+JUnit 6 e V1 + V2 aplicadas pelo Flyway. O Surefire registra os casos em
+`application/target/surefire-reports/TEST-br.edu.argos.persistence.PostgreSQLDerConstraintsTest.xml`.
+Cada rejeição verifica o SQLSTATE e a constraint ou, para `23502`, a tabela e
+a coluna. Cada chamada JDBC usa autocommit.
 
-Não marcar testes como PASS sem execução comprovada.
+| Caso | Cenário positivo esperado e observado | Rejeição esperada e observada | Resultado para T42 |
+| --- | --- | --- | --- |
+| DER-001 | Usuários distintos e múltiplos emails nulos aceitos | `23505` em `uq_usuarios_identity_subject`, `uq_usuarios_matricula` e `uq_usuarios_email` | PASS |
+| DER-002 | Identificadores de computadores distintos aceitos | `23505` em `uq_computadores_identificador_hash` | PASS |
+| DER-003 | Sessão com horário-limite aceita. Hash repetido permitido em sessão finalizada e reutilizável após finalizar a sessão ativa | `23502` em `sessoes_avaliacao.horario_limite`. `23505` em `uq_sessoes_avaliacao_codigo_nao_finalizada` ao inserir hash ativo duplicado, mudar código ou reabrir estado conflitante | PASS para horário-limite e hash armazenado. BLOCKED para unicidade do código original, à espera do contrato da T13 |
+| DER-004 | Mesmo participante em sessões distintas e participantes distintos na mesma sessão aceitos | `23505` em `uq_participacoes_sessao_participante` | PASS |
+| DER-005 | Conexões de computadores distintos na mesma participação aceitas | `23502` em `conexoes.participacao_id` e `conexoes.computador_id`. `23503` em `fk_conexoes_participacao_id` e `fk_conexoes_computador_id` | PASS |
+| DER-006 | Mesma sequência em conexões distintas e múltiplos eventos de servidor com sequência e assinatura nulas aceitos | `23505` em `uq_eventos_conexao_sequencia`. `23514` em `ck_eventos_campos_por_origem` para sequência ou assinatura ausente no cliente ou preenchida no servidor | PASS |
+| DER-007 | UUID do cliente gravado uma única vez, com a sequência original | `23505` em `pk_eventos` com sequência distinta na segunda inserção. `23502` em `eventos.id` para UUID ausente | PASS |
+| DER-008 | Evidências de eventos distintos com SHA-256 idêntico aceitas | `23502` em `evidencias.evento_id`. `23503` em `fk_evidencias_evento_id`. `23505` em `uq_evidencias_evento_id` mesmo com SHA-256 diferente | PASS com o critério atualizado pela PD-07 |
+| DER-009 | Versões diferentes na mesma sessão e mesma versão em sessões distintas aceitas | `23505` em `uq_versoes_blacklist_sessao_versao` | PASS |
+| DER-010 | Item de catálogo e item livre completo aceitos | `23514` em `ck_itens_preset_origem` para item vazio, mistura das alternativas ou item livre incompleto | PASS |
+| DER-011 | Relatório geral sem participação e individual com participação válida aceitos | `23514` em `ck_relatorios_individual_participacao` para individual sem participação. `23503` em `fk_relatorios_participacao_id` para participação inexistente | PASS |
+| DER-012 | Exclusão de preset sem vínculos aceita. Histórico preservado e 21 FKs com ação restritiva | `23503` em `fk_sessoes_avaliacao_professor_id`, `fk_sessoes_avaliacao_preset_id`, `fk_participacoes_sessao_id`, `fk_conexoes_participacao_id`, `fk_conexoes_computador_id`, `fk_eventos_conexao_id` e `fk_evidencias_evento_id` | PASS |
 
 ## 10. Plano de implementação
 
 ### Etapa 1 — Diagnóstico
 
-- [ ] Ler AGENTS.md.
-- [ ] Conferir issue #9.
-- [ ] Verificar dependências #5 e #8.
-- [ ] Inspecionar migração V1.
-- [ ] Inspecionar stack tecnológica.
-- [ ] Ler DER rev. 3.
-- [ ] Localizar DBML oficial.
-- [ ] Conferir valores dos enums.
-- [ ] Identificar módulos existentes.
-- [ ] Registrar divergências documentais.
-- [ ] Elaborar matriz de propriedade das tabelas.
+- [x] Ler AGENTS.md.
+- [x] Conferir issue #9.
+- [x] Verificar dependências #5 e #8.
+- [x] Inspecionar migração V1.
+- [x] Inspecionar stack tecnológica.
+- [x] Ler DER rev. 3.
+- [x] Localizar DBML oficial.
+- [x] Conferir valores dos enums.
+- [x] Identificar módulos existentes.
+- [x] Registrar divergências documentais.
+- [x] Elaborar matriz de propriedade das tabelas.
 
 ### Etapa 2 — Migração
 
-- [ ] Criar V2.
-- [ ] Criar tipos enumerados.
-- [ ] Criar 12 tabelas originais.
-- [ ] Criar Auditoria.
-- [ ] Criar estrutura de publicação de eventos Modulith.
-- [ ] Criar chaves primárias.
-- [ ] Criar chaves estrangeiras.
-- [ ] Criar restrições NOT NULL.
-- [ ] Criar constraints UNIQUE.
-- [ ] Criar constraints CHECK.
-- [ ] Criar índice único parcial.
-- [ ] Garantir ausência de exclusão em cascata.
-- [ ] Validar PD-01.
-- [ ] Validar PD-07.
-- [ ] Validar PD-08.
-- [ ] Validar PD-09.
-- [ ] Validar PD-18.
+- [x] Criar V2.
+- [x] Criar tipos enumerados.
+- [x] Criar 12 tabelas originais.
+- [x] Criar Auditoria.
+- [x] Criar estrutura de publicação de eventos Modulith.
+- [x] Criar chaves primárias.
+- [x] Criar chaves estrangeiras.
+- [x] Criar restrições NOT NULL.
+- [x] Criar constraints UNIQUE.
+- [x] Criar constraints CHECK.
+- [x] Criar índice único parcial.
+- [x] Garantir ausência de exclusão em cascata.
+- [x] Validar PD-01.
+- [x] Validar PD-07.
+- [x] Validar PD-08.
+- [x] Validar PD-09.
+- [ ] Validar PD-18 integralmente. O índice foi verificado e o contrato do código original segue pendente.
 
 ### Etapa 3 — JPA
 
-- [ ] Criar enums Java.
-- [ ] Criar entidades nos módulos proprietários.
-- [ ] Mapear referências entre módulos por UUID.
-- [ ] Mapear tipos PostgreSQL.
-- [ ] Mapear campos JSON.
-- [ ] Mapear campos temporais.
-- [ ] Configurar Hibernate para validação.
-- [ ] Preservar integridade arquitetural.
+- [x] Criar enums Java.
+- [x] Criar entidades nos módulos proprietários.
+- [x] Mapear referências entre módulos por UUID.
+- [x] Mapear tipos PostgreSQL.
+- [x] Mapear campos JSON.
+- [x] Mapear campos temporais.
+- [x] Configurar Hibernate para validação.
+- [x] Preservar integridade arquitetural.
 
 ### Etapa 4 — Testes
 
-- [ ] Configurar Testcontainers compatível.
-- [ ] Validar instalação limpa.
-- [ ] Validar atualização a partir da V1.
-- [ ] Executar DER-001.
-- [ ] Executar DER-002.
-- [ ] Executar DER-003.
-- [ ] Executar DER-004.
-- [ ] Executar DER-005.
-- [ ] Executar DER-006.
-- [ ] Executar DER-007.
-- [ ] Executar DER-008 atualizado.
-- [ ] Executar DER-009.
-- [ ] Executar DER-010.
-- [ ] Executar DER-011.
-- [ ] Executar DER-012.
-- [ ] Validar mapeamentos JPA.
-- [ ] Validar estrutura Modulith.
-- [ ] Executar regressão.
-- [ ] Executar clean verify.
+- [x] Configurar Testcontainers compatível.
+- [x] Validar instalação limpa.
+- [x] Validar atualização a partir da V1.
+- [x] Executar DER-001.
+- [x] Executar DER-002.
+- [x] Executar DER-003.
+- [x] Executar DER-004.
+- [x] Executar DER-005.
+- [x] Executar DER-006.
+- [x] Executar DER-007.
+- [x] Executar DER-008 atualizado.
+- [x] Executar DER-009.
+- [x] Executar DER-010.
+- [x] Executar DER-011.
+- [x] Executar DER-012.
+- [x] Validar mapeamentos JPA.
+- [x] Validar estrutura Modulith.
+- [x] Executar regressão.
+- [x] Executar clean verify.
 
 ### Etapa 5 — Documentação
 
-- [ ] Atualizar referências do repositório.
+- [x] Atualizar referências do repositório.
 - [ ] Atualizar DBML no dbdiagram.
 - [ ] Atualizar PDF no Drive.
-- [ ] Registrar resultados para T42.
-- [ ] Registrar decisões técnicas.
-- [ ] Atualizar SPEC-009.
-- [ ] Atualizar índice das specs.
+- [x] Registrar resultados para T42.
+- [x] Registrar decisões técnicas.
+- [x] Atualizar SPEC-009.
+- [x] Atualizar índice das specs.
 
 ### Etapa 6 — Revisão
 
@@ -998,105 +1002,168 @@ Não marcar testes como PASS sem execução comprovada.
 
 ## 11. Dependências e decisões pendentes
 
-### Dependências formais
-
-- Issue #5 — T03-backend.
-- Issue #8 — T49.
-
-Confirmar a presença das respectivas entregas na branch develop.
-
-### Informações necessárias
-
-- DBML oficial do DER rev. 3.
-- Valores oficiais de todos os enums.
-- Nulabilidade e defaults não detalhados no PDF.
-- Plano de Testes v5.5 atualizado.
-- Módulos proprietários das tabelas.
-- Contrato de representação e unicidade do código de ingresso.
-- Versão efetiva do Spring Modulith.
-- Implementação do Event Publication Registry.
-- Semântica temporal dos campos datetime.
-
-Não inventar definições oficiais ausentes.
-
-Se determinada informação impedir uma implementação correta, bloquear somente a parte afetada e prosseguir com as partes independentes.
+- Issue #5 (T03-backend) fechada. A issue registra a proteção de `main` e `develop` e a verificação de rejeição de push direto. O merge de `develop` em `main` está no PR #30. A proteção foi conferida pelo registro da issue.
+- Issue #8 (T49) fechada. A migração para Boot 4, JPA e JUnit 6 entrou em `develop` pelo PR #29 (`f5fad07`, implementação `09b016b`) e está na branch da T06.
+- A [T13](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/11) especifica o armazenamento como hash e a unicidade parcial. A representação estável do mesmo código original ainda precisa de definição.
+- O Plano de Testes v5.5 integral não estava disponível. Os casos oficiais foram recuperados da issue #9. O enunciado do DER-008 da issue e a expectativa antiga do Plano de Testes precisam refletir a PD-07.
+- A equipe deve confirmar as atualizações do dbdiagram.io e do PDF no Drive e realizar o fluxo de CI, revisão e integração ao `develop`.
 
 ## 12. Registro de implementação e validação
+
+A implementação partiu da SPEC-009 v1.0 com status `APROVADA`. O PDF do DER
+rev. 3 (01/12/2026) e o [DBML oficial versionado](../reference/der-rev3-2026-12-01.dbml)
+coincidem na lista de 13 tabelas e de 117 colunas, nos tipos e tamanhos exibidos.
+O DBML detalha as 21 FKs, a nulabilidade, as unicidades e os valores dos 12 enums.
+O modelo não declara defaults de coluna. `usuarios.email` é opcional e único
+quando informado. Os UUIDs são atribuídos pelo chamador, inclusive o UUID do
+evento de cliente.
 
 ### Tecnologias
 
 | Tecnologia | Versão |
 |---|---|
-| Java | A verificar |
-| Spring Boot | 4.x — verificar versão efetiva |
-| Spring Data JPA | A verificar |
-| Hibernate | A verificar |
-| Spring Modulith | A verificar |
-| PostgreSQL | A verificar |
-| Flyway | A verificar |
-| Testcontainers | A verificar |
-| JUnit | 6.x — verificar versão efetiva |
+| Java | 21.0.13.1 |
+| Maven Wrapper | 3.9.11 |
+| Spring Boot | 4.1.2 |
+| Spring Data JPA | 4.1.2 |
+| Hibernate ORM | 7.4.13.Final |
+| Spring Modulith | 2.1.2 |
+| PostgreSQL | 16.6-alpine |
+| Flyway | 12.4.0 |
+| Testcontainers | 2.0.5 |
+| JUnit Jupiter | 6.0.3 |
 
 ### Propriedade das tabelas
 
-Preencher tabela relacionando entidade, tabela física, módulo proprietário e pacote Java antes da implementação.
+| Tabela física | Entidade | Módulo atual | Pacote | Referências SQL |
+| --- | --- | --- | --- | --- |
+| `usuarios` | `Usuario` | `auth` | `br.edu.argos.auth.persistence.entities` | — |
+| `computadores` | `Computador` | `participation` | `br.edu.argos.participation.persistence.entities` | — |
+| `catalogo_itens_blacklist` | `CatalogoItemBlacklist` | `sessions` | `br.edu.argos.sessions.persistence.entities` | — |
+| `presets_blacklist` | `PresetBlacklist` | `sessions` | `br.edu.argos.sessions.persistence.entities` | Usuário, preset de origem |
+| `itens_preset` | `ItemPreset` | `sessions` | `br.edu.argos.sessions.persistence.entities` | Preset, item de catálogo |
+| `sessoes_avaliacao` | `SessaoAvaliacao` | `sessions` | `br.edu.argos.sessions.persistence.entities` | Usuário, preset |
+| `versoes_blacklist_sessao` | `VersaoBlacklistSessao` | `sessions` | `br.edu.argos.sessions.persistence.entities` | Sessão |
+| `participacoes` | `Participacao` | `participation` | `br.edu.argos.participation.persistence.entities` | Sessão, participante, verificador |
+| `conexoes` | `Conexao` | `participation` | `br.edu.argos.participation.persistence.entities` | Participação, computador, autorizador |
+| `eventos` | `Evento` | `events` | `br.edu.argos.events.persistence.entities` | Conexão, analista |
+| `evidencias` | `Evidencia` | `evidence` | `br.edu.argos.evidence.persistence.entities` | Evento |
+| `relatorios` | `Relatorio` | `application` (provisório) | `br.edu.argos.persistence.report` | Sessão, participação, solicitante |
+| `auditoria` | `Auditoria` | `application` (provisório) | `br.edu.argos.persistence.audit` | Usuário, sessão |
+| `event_publication` | `DefaultJpaEventPublication` (biblioteca) | `application` | `org.springframework.modulith.events.jpa.updating` | — |
 
-### Arquivos modificados
+O catálogo e os presets ficam em `sessions`, que já responde pelas políticas de
+monitoramento. O módulo `presets` está previsto pela T12. Os módulos definitivos
+`reports` e `audit` estão previstos pelas issues #16 (T51) e #27 (T52), por isso
+`application` abriga provisoriamente apenas seus mapeamentos. As referências são
+UUIDs em Java, inclusive no mesmo módulo, e FKs no banco. As entidades não
+adicionam dependências Java entre módulos de negócio.
 
-A preencher durante a implementação.
+### Migração e decisões técnicas
 
-### Resultados
+- `V2__create_relational_model.sql` cria os 12 tipos enumerados, as 12 tabelas do
+  domínio, `auditoria` e `event_publication`. A V1 continua com a estrutura e o
+  marcador `application_metadata` originais. O histórico do Flyway passa a V2.
+- Os nomes físicos usam `snake_case`. Os campos `datetime` são `TIMESTAMPTZ`,
+  mapeados com `Instant`, coerentes com o contrato de instantes UTC da SPEC-006.
+  Campos estruturados permanecem em `JSON`, com binding PostgreSQL explícito
+  para preservar a representação textual do DBML, inclusive em conteúdo assinado.
+- Os valores Java dos enums preservam os rótulos do DBML, inclusive a caixa.
+  O Hibernate mapeia os enums nativos por nome. Strings de assinatura e SHA-256
+  mantêm `CHAR(64)` onde previsto.
+- Todas as FKs usam a ação padrão `NO ACTION`. O índice parcial do código usa o
+  estado `finalizada` do DBML. A PK de eventos exige o UUID informado, e o
+  `CHECK` de origem torna sequência e assinatura obrigatórias no cliente e nulas
+  no servidor. A análise e a classificação ficam em `eventos`.
+- O `CHECK` de item de preset diferencia as duas alternativas e o de relatório
+  exige participação para o tipo `individual`, validada pela FK. A V2 mantém as
+  demais decisões de negócio para as tarefas que as implementam.
+- O starter JPA do Spring Modulith usa o modo `UPDATE`. A tabela foi derivada do
+  [mapeamento JPA 2.1.2](https://github.com/spring-projects/spring-modulith/blob/2.1.2/spring-modulith-events/spring-modulith-events-jpa/src/main/java/org/springframework/modulith/events/jpa/JpaEventPublication.java).
+  A coluna `serialized_event` é `TEXT` para guardar o payload completo.
+  Flyway cria a estrutura e Hibernate roda com `ddl-auto: validate`. O profile
+  `test`, dedicado aos testes HTTP sem datasource, exclui as duas
+  autoconfigurações do registro. Os testes de persistência sobem a configuração
+  normal com PostgreSQL e exercitam o registro JPA real.
 
-Registrar para cada teste:
+### Arquivos
 
-- identificador;
-- cenário;
-- ambiente;
-- resultado esperado;
-- resultado observado;
-- SQLSTATE e constraint, quando aplicável;
-- status;
-- evidência;
-- limitações.
+- Migração em `application/src/main/resources/db/migration/V2__create_relational_model.sql`
+  e configuração em `application.yml` e `application-test.yml`.
+- Entidades e enums nos pacotes da matriz. Dependências em `application/pom.xml`,
+  `auth/pom.xml`, `sessions/pom.xml`, `participation/pom.xml`, `events/pom.xml`
+  e `evidence/pom.xml`.
+- `PostgreSQLDerConstraintsTest`, `RelationalFixtures` e atualização de
+  `PostgreSQLMigrationIntegrationTest` em `application/src/test/java/br/edu/argos/persistence/`.
+  O teste arquitetural existente está em `ApplicationModulesTest`.
+- SPEC-009, índice de specs, referências técnicas e DBML oficial versionado.
 
-Status permitidos: PASS, FAIL, BLOCKED e A EXECUTAR.
+### Resultados e evidências
 
-### Defeitos encontrados
+Em 03/12/2026, `./mvnw clean verify` terminou com `BUILD SUCCESS`.
+O Surefire executou 586 testes, com 0 falhas, 0 erros e 0 ignorados. Spotless
+e Checkstyle passaram nos oito projetos do reactor, incluindo o agregador.
 
-A preencher durante a implementação.
+| Verificação | Resultado observado | Evidência |
+| --- | --- | --- |
+| VT-001 a VT-003 | PASS. V1 e V2 aplicadas em banco vazio. Em outro banco com V1, apenas V2 executada. Linha de histórico, checksum e dados gravados na V1 preservados. `Flyway.validate()` aprovado e nova execução sem migrações pendentes | `PostgreSQLMigrationIntegrationTest` |
+| VT-004 e VT-005 | PASS. Tabelas esperadas e valores dos 12 tipos nativos conferidos no catálogo do PostgreSQL. Os 117 campos de domínio e auditoria foram comparados com o PDF e o DBML | `PostgreSQLMigrationIntegrationTest`, V2 e DBML versionado |
+| VT-006 a VT-011 | PASS. Hibernate em `validate` reconheceu as 13 entidades e a entidade do Modulith. Round-trip JPA preservou UUID recebido, enums, JSON, instantes, assinatura e vínculos de Auditoria | `PostgreSQLMigrationIntegrationTest` |
+| VT-012 | PASS. Event Publication Registry JPA persistiu, recuperou e completou uma publicação com payload superior a 255 caracteres | `PostgreSQLMigrationIntegrationTest` |
+| VT-013 | PASS. Os 2 testes de arquitetura verificaram os seis módulos e a matriz de dependências | `ApplicationModulesTest` |
+| VT-014 a VT-016 | PASS. Preset ocultado sem romper o vínculo da sessão, conteúdo histórico preservado após edição do preset e eventos do servidor com campos condicionais nulos | `PostgreSQLDerConstraintsTest` |
+| VT-017 | PASS. `./mvnw clean verify`, incluindo regressão, Spotless e Checkstyle | `application/target/surefire-reports/` e saída Maven |
+| VT-018 | A EXECUTAR. O workflow publica o mesmo comando em push e em PR | `.github/workflows/ci.yml` |
 
-### Limitações
+A primeira regressão identificou que o registro JPA tentava iniciar no profile
+HTTP que já excluía o datasource. A configuração do profile foi ajustada e a
+regressão passou. O contexto do teste JPA encerra antes do contêiner PostgreSQL.
 
-A preencher durante a implementação.
+### Limitações e divergências
+
+- O DER-008 segue a PD-07. A unicidade é de `evento_id`, e o mesmo SHA-256 pode
+  aparecer em evidências de eventos distintos.
+- O índice da PD-18 garante unicidade da representação persistida. A equivalência
+  entre código original e hash depende do contrato da T13 e segue bloqueada.
+- Atualizações do dbdiagram.io e do PDF no Drive aguardam confirmação humana. O
+  CI remoto e a revisão do PR ainda precisam de execução.
+
+### Validação manual
+
+Na raiz de `argos-backend`, com JDK 21 e Docker disponível, execute
+`./mvnw clean verify`. O Testcontainers cria um banco descartável para a
+instalação limpa e outro para o upgrade de V1. Consulte
+`application/target/surefire-reports/` para os resultados individuais dos
+testes DER, JPA e de arquitetura.
 
 ## 13. Definition of Done
 
 - [ ] DER atualizado no dbdiagram.
 - [ ] PDF atualizado no Drive.
-- [ ] V1 preservada.
-- [ ] V2 criada e validada.
-- [ ] 12 tabelas originais do DER criadas.
-- [ ] Auditoria criada.
-- [ ] Estrutura de publicação de eventos Modulith criada.
-- [ ] Enums oficiais implementados.
-- [ ] Chaves estrangeiras sem exclusão em cascata.
-- [ ] Restrições DER-001 a DER-012 garantidas pelo banco.
-- [ ] PD-01 implementada.
-- [ ] PD-07 implementada.
-- [ ] PD-08 implementada.
-- [ ] PD-09 implementada.
-- [ ] PD-18 implementada.
-- [ ] Entidades JPA nos módulos proprietários.
-- [ ] Referências entre módulos realizadas por identificador.
-- [ ] Hibernate validate aprovado.
-- [ ] Testes Testcontainers efetivamente executados.
-- [ ] Teste de arquitetura aprovado.
-- [ ] Casos DER registrados para T42.
-- [ ] Spotless aprovado.
-- [ ] Checkstyle aprovado.
-- [ ] clean verify aprovado.
+- [x] V1 preservada.
+- [x] V2 criada e validada.
+- [x] 12 tabelas originais do DER criadas.
+- [x] Auditoria criada.
+- [x] Estrutura de publicação de eventos Modulith criada.
+- [x] Enums oficiais implementados.
+- [x] Chaves estrangeiras sem exclusão em cascata.
+- [ ] Casos DER-001 a DER-012 integralmente atendidos. As restrições SQL passaram e a cobertura do código original no DER-003 segue pendente.
+- [x] PD-01 implementada.
+- [x] PD-07 implementada.
+- [x] PD-08 implementada.
+- [x] PD-09 implementada.
+- [ ] PD-18 integralmente atendida. A V2 garante a unicidade do hash entre sessões não finalizadas.
+- [x] Entidades JPA nos módulos proprietários.
+- [x] Referências entre módulos realizadas por identificador.
+- [x] Hibernate validate aprovado.
+- [x] Testes Testcontainers efetivamente executados.
+- [x] Teste de arquitetura aprovado.
+- [x] Casos DER registrados para T42.
+- [x] Spotless aprovado.
+- [x] Checkstyle aprovado.
+- [x] clean verify aprovado.
 - [ ] CI aprovado.
-- [ ] Nenhuma regra de negócio futura antecipada.
+- [x] Nenhuma regra de negócio futura antecipada.
 - [ ] PR revisado por outro integrante.
 - [ ] Alterações integradas ao develop.
 
@@ -1104,7 +1171,7 @@ A preencher durante a implementação.
 
 - Issue #9 — T06.
 - ARGOS — DER rev. 3, de 01/12/2026.
-- DBML oficial da revisão 3.
+- [DBML oficial da revisão 3](../reference/der-rev3-2026-12-01.dbml).
 - Declaração de Escopo.
 - Documento de Requisitos.
 - Arquitetura C4.

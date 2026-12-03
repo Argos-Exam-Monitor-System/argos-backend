@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -48,6 +49,7 @@ class CoordinationController {
           UUID teacherId,
       @Parameter(description = "Filtra pela turma.")
           @RequestParam(name = "class_group", required = false)
+          @Size(max = 100)
           String classGroup,
       @Parameter(description = "Início do período (data de criação da sessão, Proposta).")
           @RequestParam(required = false)

@@ -28,6 +28,7 @@ import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
@@ -45,51 +46,6 @@ class OpenApiConfiguration {
   private static final String FIELD_ERROR_SCHEMA = "FieldError";
   private static final String SCHEMA_REF_PREFIX = "#/components/schemas/";
 
-  private static final Map<String, String[]> PROBLEMS =
-      Map.of(
-          "400",
-          new String[] {
-            "validation-error", "Requisição inválida", "Um ou mais campos são inválidos."
-          },
-          "401",
-          new String[] {
-            "unauthorized", "Não autenticado", "Credencial ausente, inválida ou expirada."
-          },
-          "403",
-          new String[] {
-            "forbidden",
-            "Acesso negado",
-            "O papel ou a propriedade do recurso não permite esta operação."
-          },
-          "404",
-          new String[] {
-            "not-found",
-            "Recurso não encontrado",
-            "O recurso não existe ou não está visível para o usuário."
-          },
-          "409",
-          new String[] {
-            "conflict", "Conflito de estado", "A operação conflita com o estado atual do recurso."
-          },
-          "422",
-          new String[] {
-            "unprocessable",
-            "Requisição não processável",
-            "Os dados são válidos, mas não podem ser aplicados."
-          },
-          "429",
-          new String[] {
-            "rate-limited",
-            "Muitas requisições",
-            "Limite temporário atingido. Aguarde o tempo indicado em Retry-After."
-          },
-          "503",
-          new String[] {
-            "service-unavailable",
-            "Serviço indisponível",
-            "Tente novamente depois do tempo indicado em Retry-After."
-          });
-
   @Bean
   OpenAPI argosOpenApi() {
     // O stream documenta as mensagens no 200; o tipo de retorno não vira schema.
@@ -101,8 +57,10 @@ class OpenApiConfiguration {
                 .version("1.0.0")
                 .description(
                     "Contrato v1 da API central do ARGOS (SPEC-006, issue #6). As respostas são"
-                        + " exemplos fixos: cada rota ganha a regra na sua tarefa. Nesta versão"
-                        + " todas as rotas respondem 403 até a T07 liberar o acesso por papel."
+                        + " exemplos fixos: cada rota ganha a regra na sua tarefa. As rotas"
+                        + " /api/v1 exigem o access token do Keycloak; o papel e, nas rotas de"
+                        + " sessão, o dono da sessão decidem o acesso (SPEC-007, issue #7). As"
+                        + " rotas internas e o JWKS continuam fechadas (403) até a T51 e a T15."
                         + " JSON em snake_case, ids UUID e datas ISO-8601 em UTC. Eventos e"
                         + " alertas são insumos para análise humana e não determinam fraude."))
         // Relativo: o "Try it out" usa a mesma origem em que o Swagger foi aberto (revisão de
@@ -132,9 +90,13 @@ class OpenApiConfiguration {
                         .scheme("bearer")
                         .bearerFormat("JWT")
                         .description(
-                            "Token emitido pelo Keycloak (realm argos-dev no ambiente local)."
-                                + " Papéis: professor, coordenador e participante. Cada"
-                                + " operação lista os papéis em x-argos-roles. Validação: T07."))
+                            "Access token do Keycloak (realm argos-dev no ambiente local),"
+                                + " validado pelo emissor, pela assinatura e pela validade"
+                                + " (SPEC-007). Papéis de realm_access.roles: professor,"
+                                + " coordenador e participante; o coordenador também tem as"
+                                + " funções do professor. Cada operação lista os papéis em"
+                                + " x-argos-roles. Sem token ou com token inválido: 401 com"
+                                + " WWW-Authenticate. Com o Keycloak indisponível: 503."))
                 .addSecuritySchemes(
                     ContractRoles.API_KEY_SCHEME,
                     new SecurityScheme()
@@ -171,14 +133,24 @@ class OpenApiConfiguration {
     if (usesScheme(operation, ContractRoles.BEARER_SCHEME)) {
       addIfMissing(responses, "401", "Token ausente, inválido ou expirado.");
       addIfMissing(responses, "403", "Papel ou propriedade do recurso não permite a operação.");
+      responses
+          .get("401")
+          .addHeaderObject(
+              HttpHeaders.WWW_AUTHENTICATE,
+              new Header()
+                  .description(
+                      "Bearer, ou Bearer error=\"invalid_token\" quando o token é inválido ou"
+                          + " expirado (RFC 6750).")
+                  .schema(new StringSchema().example("Bearer")));
     }
     if (usesScheme(operation, ContractRoles.API_KEY_SCHEME)) {
       addIfMissing(responses, "401", "API key ausente ou inválida.");
     }
     responses.forEach(
         (status, response) -> {
-          if (PROBLEMS.containsKey(status)) {
-            describeProblem(path, status, response);
+          if (status.chars().allMatch(Character::isDigit)) {
+            ApiProblem.forStatus(Integer.parseInt(status))
+                .ifPresent(problem -> describeProblem(path, problem, response));
           }
         });
   }
@@ -210,14 +182,13 @@ class OpenApiConfiguration {
     }
   }
 
-  private static void describeProblem(String path, String status, ApiResponse response) {
-    var validation = "400".equals(status) || "422".equals(status);
-    var problem = PROBLEMS.get(status);
+  private static void describeProblem(String path, ApiProblem problem, ApiResponse response) {
+    var validation = problem.carriesErrors();
     Map<String, Object> example = new LinkedHashMap<>();
-    example.put("type", "urn:argos:problem:" + problem[0]);
-    example.put("title", problem[1]);
-    example.put("status", Integer.valueOf(status));
-    example.put("detail", problem[2]);
+    example.put("type", problem.type().toString());
+    example.put("title", problem.title());
+    example.put("status", problem.status().value());
+    example.put("detail", problem.detail());
     example.put("instance", path);
     if (validation) {
       example.put(
@@ -229,7 +200,7 @@ class OpenApiConfiguration {
     response.setContent(
         new Content()
             .addMediaType(PROBLEM_MEDIA_TYPE, new MediaType().schema(schema).example(example)));
-    if ("429".equals(status) || "503".equals(status)) {
+    if (problem == ApiProblem.RATE_LIMITED || problem == ApiProblem.SERVICE_UNAVAILABLE) {
       response.addHeaderObject(
           "Retry-After",
           new Header()

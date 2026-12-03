@@ -7,6 +7,8 @@ import br.edu.argos.contract.common.ContractEnums.BlacklistCategory;
 import br.edu.argos.contract.common.ContractEnums.EventClassification;
 import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
 import br.edu.argos.contract.common.ContractEnums.SessionStatus;
+import br.edu.argos.contract.common.CrossFieldRules;
+import br.edu.argos.contract.common.CrossFieldValid;
 import br.edu.argos.contract.common.ExampleValues;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -170,6 +172,7 @@ public final class ConnectionDtos {
   @Schema(
       description =
           "Evento observado pelo cliente. É um fato observado, não conclusão de fraude (RN-08).")
+  @CrossFieldValid
   public record ClientEvent(
       @Schema(
               description = "Id gerado pelo cliente; torna a retransmissão idempotente (RNF-07).",
@@ -242,7 +245,21 @@ public final class ConnectionDtos {
               description = "Só no evento de print: SHA-256 do JPEG em hex (RNF-22).",
               example = ExampleValues.EVIDENCE_SHA256)
           @Pattern(regexp = SHA256_HEX)
-          String evidenceSha256) {}
+          String evidenceSha256)
+      implements CrossFieldRules {
+
+    /** {@code evidence_id} e {@code evidence_sha256} só existem juntos, no evento de print. */
+    @Override
+    public Map<String, String> crossFieldViolations() {
+      if (evidenceId != null && evidenceSha256 == null) {
+        return Map.of("evidenceSha256", "é obrigatório quando evidence_id é informado");
+      }
+      if (evidenceId == null && evidenceSha256 != null) {
+        return Map.of("evidenceId", "é obrigatório quando evidence_sha256 é informado");
+      }
+      return Map.of();
+    }
+  }
 
   @Schema(description = "Lote aceito e publicado com confirmação do broker (Proposta).")
   public record EventBatchAccepted(

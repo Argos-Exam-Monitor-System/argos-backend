@@ -4,12 +4,14 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import br.edu.argos.contract.common.ContractEnums.ReportStatus;
 import br.edu.argos.contract.common.ContractEnums.ReportType;
+import br.edu.argos.contract.common.CrossFieldRules;
+import br.edu.argos.contract.common.CrossFieldValid;
 import br.edu.argos.contract.common.ExampleValues;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 /** DTOs de relatórios (T27). */
@@ -18,18 +20,21 @@ public final class ReportDtos {
   private ReportDtos() {}
 
   @Schema(description = "Pedido de relatório geral ou individual (RF-45, RF-46).")
+  @CrossFieldValid
   public record ReportRequest(
       @Schema(description = "Tipo do relatório.", example = "individual") @NotNull ReportType type,
       @JsonProperty("participation_id")
           @Schema(
               description = "Obrigatório no relatório individual (DER-011).",
               example = ExampleValues.PARTICIPATION_ID)
-          UUID participationId) {
+          UUID participationId)
+      implements CrossFieldRules {
 
-    @AssertTrue(message = "participation_id é obrigatório no relatório individual")
-    @Schema(hidden = true)
-    boolean isParticipationInformedWhenIndividual() {
-      return type != ReportType.individual || participationId != null;
+    @Override
+    public Map<String, String> crossFieldViolations() {
+      return type == ReportType.individual && participationId == null
+          ? Map.of("participationId", "é obrigatório no relatório individual")
+          : Map.of();
     }
   }
 

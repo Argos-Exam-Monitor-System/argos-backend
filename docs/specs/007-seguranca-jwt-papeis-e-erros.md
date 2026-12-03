@@ -9,7 +9,7 @@
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/7 |
 | Tarefa | T07 |
 | Tipo | Feature (segurança HTTP, identidade e erros) |
-| Status | EM REVISÃO (implementação local concluída; faltam o rebase em `develop` depois do PR #31, o CI, o PR e a revisão) |
+| Status | CONCLUÍDA (PR #32 integrado ao `develop` em 03/12/2026, merge commit `9e54471`; issue #7 fechada) |
 | Versão da especificação | 1.0.0 |
 | Aprovação | Responsável pela issue, em 02/12/2026, com todas as propostas da seção 11 (Q-01 a Q-09) aceitas como estão. |
 | Responsável | @Nathan1227n |
@@ -569,8 +569,8 @@ Maven 3.9.11 pelo wrapper e Docker 29.10.1 para o Testcontainers.
 - [x] CA-01 a CA-15 atendidos e registrados com evidência.
 - [x] Testes de 401 e 403 por papel passando (critério da issue).
 - [x] Casos da issue marcados conforme a seção 9.4 (critério da issue). Na issue do GitHub, a marcação fica para o PR.
-- [ ] Testes e análise estática verdes no CI (critério da issue).
+- [x] Testes e análise estática verdes no CI (critério da issue; `verify` do PR #32).
 - [x] Rastreabilidade, documentação e decisões pendentes atualizadas.
 - [x] Segurança revisada: nenhum token em log, teste ou documentação; rotas internas e JWKS
       fechadas.
-- [ ] PR revisado por outra pessoa e integrado ao `develop` (critério da issue).
+- [x] PR revisado por outra pessoa e integrado ao `develop` (critério da issue; PR #32, aprovado por @AyrtonCav).

@@ -9,7 +9,7 @@
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/6 |
 | Tarefa | T05 |
 | Tipo | Feature (contrato HTTP e de mensageria, sem regra de negócio) |
-| Status | EM REVISÃO (implementação local concluída; faltam a revisão de Murilo e Ayrton, o CI e o PR) |
+| Status | CONCLUÍDA (PR #31 integrado ao `develop` em 03/12/2026, merge commit `5e52f22`) |
 | Versão da especificação | 1.2.0 (revisão do Murilo em 02/12/2026: autenticação no header nas rotas de arquivo e de stream, status do relatório só para frente, servidor relativo no Swagger). Versão anterior: 1.1.0, segunda revisão de 01/12/2026. |
 | Aprovação | Responsável pela issue, em 01/12/2026, com as recomendações da seção 11. A revisão de Murilo e Ayrton continua pendente (critério da issue). |
 | Responsável | @Nathan1227n |
@@ -810,7 +810,7 @@ Etapa 1 — spec:
 - [x] Confirmar a versão do springdoc no Maven Central e com `./mvnw`.
 - [x] Escrever esta spec em `RASCUNHO` e atualizar o índice.
 - [x] Revisão e aprovação do responsável (01/12/2026).
-- [ ] Revisão de Murilo e Ayrton (pode acontecer pelo Swagger depois da Etapa 2).
+- [x] Revisão de Murilo e Ayrton (Murilo por comentário no PR #31, com as decisões R-01 a R-04; Ayrton aprovou o PR).
 
 Etapa 2 — depois da aprovação:
 
@@ -917,8 +917,8 @@ Execução em 01/12/2026, no branch `feat/contrato-api-swagger`, com JDK 21.0.13
 - [x] CA-01 a CA-13 atendidos e registrados com evidência.
 - [x] Swagger acessível no profile local (critério da issue).
 - [x] JSON do OpenAPI salvo em `docs/` (critério da issue).
-- [ ] Contrato revisado por Murilo e Ayrton (critério da issue).
-- [ ] Testes e análise estática verdes no CI.
+- [x] Contrato revisado por Murilo e Ayrton (critério da issue).
+- [x] Testes e análise estática verdes no CI (`verify` do PR #31).
 - [x] Rastreabilidade, documentação e decisões pendentes atualizadas.
 - [x] Segurança revisada: nenhuma rota liberada além da documentação no profile local.
-- [ ] PR revisado por outra pessoa e integrado ao `develop`.
+- [x] PR revisado por outra pessoa e integrado ao `develop` (PR #31, aprovado por @AyrtonCav).

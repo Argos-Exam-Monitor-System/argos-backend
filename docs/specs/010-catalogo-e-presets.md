@@ -42,7 +42,8 @@ de outro autor, e edição e exclusão que não alteram as sessões já criadas.
 - Módulo Maven e Modulith `presets` (B3), com as entidades das três tabelas movidas de
   `sessions`.
 - Migração `V3__load_blacklist_catalog.sql` com programas, sites, extensões e os sinais
-  gerais do RN-19, com as características de reconhecimento.
+  gerais do RN-19, com as características de reconhecimento, e os dois presets do sistema
+  (`0312-C8`).
 - `GET /api/v1/catalog`; `GET` e `POST /api/v1/presets`; `GET`, `PUT` e `DELETE
   /api/v1/presets/{id}`; `POST /api/v1/presets/{id}/copy`. `GET /{id}` e `DELETE` são rotas
   do contrato da T05 (SPEC-006, seção 7.6) e o `DELETE` atende o CT-110.
@@ -59,7 +60,6 @@ de outro autor, e edição e exclusão que não alteram as sessões já criadas.
 - Tela de presets (T17).
 - Sincronização do nome e dos dados do usuário com o SUAP (T33).
 - Auditoria das operações de preset (T52).
-- Navegadores não suportados no catálogo (PD-12 do Plano v5.6).
 
 ## 5. Rastreabilidade
 
@@ -76,7 +76,9 @@ de outro autor, e edição e exclusão que não alteram as sessões já criadas.
 | Regra | Origem |
 | --- | --- |
 | O catálogo expõe só itens ativos, cada um com nome, categoria e características de reconhecimento. | RF-07; contrato da T05 ("Itens ativos do catálogo") |
-| O catálogo tem programas, sites, extensões e os 13 sinais gerais do RN-19. | Issue #10; RN-19 |
+| O catálogo tem programas, sites, extensões, os 13 sinais gerais do RN-19 e o navegador não suportado. | Issue #10; RN-19; `PT-PD-12` |
+| O catálogo tem exatamente os itens de `0312-C1` a `0312-C7`, com os cortes de `0412-catalogo`. | `argos-infra/docs/project/contratos/blacklist.md` |
+| A V3 carrega os dois presets do sistema, sem autor: "Prova sem IA" (C1, C2 e C3) e "Prova sem IA e sem comunicação" (também C4). | `0312-C8`; RN-20 |
 | Um item de preset é um item do catálogo ou um item livre, exatamente um dos dois. | RF-08; DER-010 |
 | O autor de um preset é registrado: `sistema` ou `professor`. O coordenador cria presets como autor `professor`, porque o DER só tem esses dois tipos. | RF-09; DER rev. 3 |
 | Qualquer professor ou coordenador lista, consulta e usa qualquer preset não excluído. | RF-09; RN-20 |
@@ -166,23 +168,37 @@ de outro autor, e edição e exclusão que não alteram as sessões já criadas.
 
 ### 7.5 Catálogo carregado pela V3
 
-**Proposta** de composição inicial: a Declaração de Requisitos (seção 9) mantém a composição
-do catálogo como questão em aberto. Os ids são fixos (`ca7a1060-0000-4000-8000-000000000NNN`:
-1xx programas, 2xx sites, 3xx extensões, 4xx sinais gerais). Itens novos entram por nova
-migração; um item retirado fica com `ativo = false`, porque presets antigos podem apontar
+Composição decidida em `0312-C1` a `0312-C8` e `0412-catalogo`, no
+[contrato de blacklist](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/contratos/blacklist.md)
+da fonte de verdade. Os ids são fixos (`ca7a1060-0000-4000-8000-000000000NNN`: 1xx programas,
+2xx sites, 3xx extensões, 4xx sinais gerais e 9xx presets do sistema). Itens novos entram por
+nova migração; um item retirado fica com `ativo = false`, porque presets antigos podem apontar
 para ele.
+
+Ficaram fora por `0412-catalogo`: GitHub Copilot CLI, Mistral Le Chat, GitHub Copilot (web) e
+as extensões Claude Code, Codex e Gemini Code Assist do VS Code.
 
 | Categoria | Itens | Características usadas |
 | --- | --- | --- |
-| Programa (9) | ChatGPT (aplicativo); Claude (aplicativo e Claude Code); Gemini CLI; Codex CLI; GitHub Copilot CLI; Ollama; WhatsApp Desktop; Discord; Telegram Desktop | `process_names`, `signers` (só quando confirmados), `command_line_contains` (pacotes npm das CLIs de IA), `window_titles` |
-| Site (13) | ChatGPT; Gemini; Claude; Microsoft Copilot; GitHub Copilot (web); Perplexity; DeepSeek; Grok; Mistral Le Chat; Poe; WhatsApp Web; Telegram Web; Discord (web) | `domains`, `urls` |
-| Extensão (9) | GitHub Copilot; Claude Code; Codex; Gemini Code Assist; Amazon Q; Cline; Continue; Windsurf/Codeium; Tabnine — todas do VS Code | `extension_ids` |
-| Sinal geral (13) | Os 13 sinais do RN-19, na ordem da regra | `{}`, salvo "Acesso remoto" (AnyDesk, TeamViewer, RustDesk e Chrome Remote Desktop) e "Máquina virtual" (VirtualBox e VMware), como pede o CT-039 |
+| Programa (17) | C1: ChatGPT (aplicativo); Claude (aplicativo e Claude Code); Gemini CLI; Codex CLI; Ollama; Copilot (aplicativo do Windows); LM Studio; GPT4All; Cursor; Windsurf; Aider. C4: WhatsApp Desktop; Discord; Telegram Desktop; Slack; Messenger; Microsoft Teams | `process_names`, `signers` (só quando confirmados), `command_line_contains` (pacote das ferramentas de terminal), `window_titles` |
+| Site (16) | C2: ChatGPT; Gemini; Claude; Microsoft Copilot; Perplexity; DeepSeek; Grok; Poe; Meta AI; Hugging Face Chat. C4: WhatsApp Web; Telegram Web; Discord (web); Slack (web); Messenger (web); Microsoft Teams (web) | `domains`, `urls` |
+| Extensão (10) | VS Code: GitHub Copilot (e Copilot Chat); Amazon Q; Cline; Continue; Windsurf/Codeium; Tabnine. Navegador: Sider; Monica; Merlin; MaxAI | `extension_ids` |
+| Sinal geral (14) | Os 13 sinais do RN-19, na ordem da regra, e o navegador não suportado (`PT-PD-12`) | `{}`, salvo "Acesso remoto" (AnyDesk, TeamViewer, RustDesk, Chrome Remote Desktop, Parsec e clientes VNC), "Máquina virtual" (VirtualBox, VMware, Hyper-V, QEMU e Windows Sandbox; o WSL fica de fora) e "Navegador não suportado" (Firefox e Opera, com `original_names` para as versões portáteis), como pede o CT-039 |
+
+| Preset do sistema | Grupos | Itens |
+| --- | --- | --- |
+| Prova sem IA | C1, C2 e C3 | 31 |
+| Prova sem IA e sem comunicação | C1, C2, C3 e C4 | 43 |
+
+Os presets do sistema têm `autor_tipo = sistema` e `autor_id` nulo. C5 (acesso remoto) e C6
+(máquina virtual) não entram, porque já são sinais gerais e valem em toda sessão.
 
 Os exemplos citados no Plano v5.6 estão no catálogo: chatgpt.com (CT-040), WhatsApp Desktop,
 Discord e Telegram (CT-081), GitHub Copilot no VS Code (CT-083), AnyDesk e VirtualBox
-(CT-039). As extensões de navegador ficaram de fora até a equipe confirmar os ids. As
-assinaturas digitais e os nomes de processo precisam ser conferidos com o cliente real (T24).
+(CT-039). As extensões de navegador entram pelo nome, com `extension_ids` vazio, até a equipe
+confirmar os ids na loja; até lá a T24 não as reconhece, embora elas já apareçam no catálogo e
+nos presets do sistema. As assinaturas digitais e os nomes de processo dos programas
+acrescentados em 04/12 precisam ser conferidos com o cliente real (T24).
 
 ### 7.6 Contrato OpenAPI
 
@@ -205,7 +221,7 @@ com banco real. Cada tarefa que criar uma porta com banco a acrescenta à anota�
 
 - **CA-01 — Catálogo:** dado o banco migrado, quando um professor ou coordenador chama
   `GET /catalog`, então recebe os itens ativos das quatro categorias, com as características
-  de reconhecimento, e os 13 sinais gerais.
+  de reconhecimento, os 13 sinais gerais e o navegador não suportado.
 - **CA-02 — Criação:** dado um corpo com itens do catálogo e itens livres válidos, quando o
   professor chama `POST /presets`, então recebe 201 com o preset, o autor e os itens gravados.
 - **CA-03 — Itens inválidos:** item de catálogo inexistente ou inativo resulta em 422, e item
@@ -254,7 +270,7 @@ em porta aleatória e tokens RS256 do emissor OIDC falso, no formato do Keycloak
 
 | Caso | Verificação | Resultado |
 | --- | --- | --- |
-| CT-008 | 200 para professor e coordenador; as quatro categorias na ordem do enum; 13 sinais gerais; item com `ativo = false` fora da lista; `domains` do ChatGPT, `process_names`/`signers`/`command_line_contains` do Claude, `extension_ids` do Copilot e `process_names` do sinal "Acesso remoto" | PASS |
+| CT-008 | 200 para professor e coordenador; as quatro categorias na ordem do enum; 14 sinais gerais; item com `ativo = false` fora da lista; `domains` do ChatGPT, `process_names`/`signers`/`command_line_contains` do Claude, `extension_ids` do Copilot e `process_names` do sinal "Acesso remoto" | PASS |
 | CT-009 | 201 com `Location`, autor A, `author_type` `teacher` e 5 itens; `GET` igual à resposta; 5 linhas em `itens_preset` com tipo e valor livres corretos. 422 com `items[1]` e `items[2]` (inexistente e inativo); 400 para `C:\Temp\ia.exe` e `ftp://…`; nenhum preset gravado | PASS |
 | CT-010 | Professor B e coordenador veem o preset de A na lista e no `GET /{id}`, com o nome de A | PASS |
 | CT-011 | `PUT` de B: 201, id novo, `origin_preset_id` = A, autor B, itens editados; corpo e linha de A iguais aos anteriores. `PUT` de B na própria cópia: 200, mesmo id. `PUT` do coordenador: 201 com cópia dele | PASS |

@@ -2,6 +2,8 @@
 
 Fundação do backend central do ARGOS, sistema de apoio ao monitoramento de sessões de avaliação presenciais em computadores. O backend será responsável por identidade institucional, sessões, participações, eventos, evidências e atualizações da dashboard.
 
+A fonte de verdade do projeto (escopo, requisitos, registro de decisões, contratos comuns, arquitetura, modelo de dados e testes) está em [argos-infra/docs/project](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project) e vale sobre qualquer documento deste repositório, issue ou cópia no Drive (`0312-Q15`, `0312-Q17`). Os documentos daqui descrevem o estado do código; em conflito, vale o `docs/project`.
+
 Esta entrega contém infraestrutura de aplicação e limites arquiteturais verificáveis. Os módulos de negócio ainda não implementam funcionalidades. A coleta de eventos e a captura de tela pertencem ao cliente nativo. O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada; eventos e evidências não constituem, automaticamente, comprovação de fraude.
 
 ## Stack e escolha de versões

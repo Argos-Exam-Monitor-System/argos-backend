@@ -22,9 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
  */
 class ContractValidationTest {
 
-  /** Pacotes com controllers e DTOs da API. A T12 moveu catálogo e presets para {@code presets}. */
+  /**
+   * Pacotes com controllers e DTOs da API. A T12 moveu catálogo e presets para {@code presets}, e a
+   * T13 moveu a sessão para {@code sessions}.
+   */
   static final List<String> API_PACKAGES =
-      List.of("br.edu.argos.contract", "br.edu.argos.presets.http");
+      List.of("br.edu.argos.contract", "br.edu.argos.presets.http", "br.edu.argos.sessions.http");
 
   @Test
   void everyRequestBodyIsValidated() throws Exception {

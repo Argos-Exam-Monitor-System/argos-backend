@@ -47,8 +47,18 @@ import org.springframework.web.bind.annotation.RestController;
     properties = {
       "server.address=127.0.0.1",
       "spring.flyway.enabled=false",
+      // Banco declarado, nunca alcançado: o contexto sobe com os repositórios JPA de qualquer
+      // módulo, sem depender de quais tarefas já criaram portas com banco, e nenhum caso
+      // deste teste chega ao banco.
+      "spring.datasource.url=jdbc:postgresql://127.0.0.1:1/argos-sem-banco",
+      "spring.datasource.username=argos",
+      "spring.datasource.password=argos",
+      "spring.datasource.hikari.minimum-idle=0",
+      "spring.datasource.hikari.initialization-fail-timeout=-1",
+      "spring.jpa.hibernate.ddl-auto=none",
+      "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect",
+      "spring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false",
       "spring.autoconfigure.exclude="
-          + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
           + "org.springframework.modulith.events.jpa.JpaEventPublicationAutoConfiguration,"
           + "org.springframework.modulith.events.config.EventPublicationAutoConfiguration"
     })

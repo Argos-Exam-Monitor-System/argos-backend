@@ -1,0 +1,38 @@
+package br.edu.argos.sessions.ports;
+
+import br.edu.argos.sessions.domain.BlacklistVersion;
+import br.edu.argos.sessions.domain.Session;
+import br.edu.argos.sessions.domain.SessionStatus;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Armazenamento das sessões e das versões da blacklist. */
+public interface SessionStore {
+
+  Optional<Session> find(UUID id);
+
+  /**
+   * Sessão com bloqueio de escrita até o fim da transação, para que duas transições simultâneas
+   * (por exemplo, o encerramento pelo professor e o automático) não se sobreponham.
+   */
+  Optional<Session> findForUpdate(UUID id);
+
+  /** Grava a sessão nova ou o novo estado da existente. */
+  void save(Session session);
+
+  void saveBlacklistVersion(BlacklistVersion version);
+
+  /** Sessões do professor, das mais recentes para as mais antigas. */
+  SessionPage findByTeacher(UUID teacherId, SessionStatus status, int page, int size);
+
+  /** Ids das sessões não finalizadas com o horário-limite atingido. */
+  List<UUID> findExpired(Instant now);
+
+  /** Uma sessão não finalizada já usa o código (PT-PD-18). */
+  boolean isCodeInUse(String codeHash);
+
+  /** Id da sessão não finalizada com o código. */
+  Optional<UUID> findOpenByCodeHash(String codeHash);
+}

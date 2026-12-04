@@ -56,6 +56,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     MALFORMED(false),
     NO_SUBJECT(false),
     ID_TOKEN(false),
+    OTHER_CLIENT(false),
     NO_ARGOS_ROLE(true),
     PARTICIPANT(true),
     PROFESSOR_A(true),
@@ -295,6 +296,8 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
       case MALFORMED -> "nao-e-um-jwt";
       case NO_SUBJECT -> issuer.accessToken(claims -> claims.subject(null));
       case ID_TOKEN -> issuer.accessToken(claims -> claims.claim("typ", "ID"));
+      // Token de outro client do realm, por exemplo o console "account" (revisão 1.1.0).
+      case OTHER_CLIENT -> issuer.accessToken(claims -> claims.claim("azp", "account"));
       case NO_ARGOS_ROLE -> issuer.accessToken(TestUsers.NO_ROLE, null);
       case PARTICIPANT ->
           issuer.accessToken(

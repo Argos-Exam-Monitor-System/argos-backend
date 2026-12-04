@@ -91,7 +91,8 @@ class OpenApiConfiguration {
                         .bearerFormat("JWT")
                         .description(
                             "Access token do Keycloak (realm argos-dev no ambiente local),"
-                                + " validado pelo emissor, pela assinatura e pela validade"
+                                + " validado pelo emissor, pela assinatura, pela validade e pelo"
+                                + " client (azp: argos-dashboard ou argos-client)"
                                 + " (SPEC-007). Papéis de realm_access.roles: professor,"
                                 + " coordenador e participante; o coordenador também tem as"
                                 + " funções do professor. Cada operação lista os papéis em"

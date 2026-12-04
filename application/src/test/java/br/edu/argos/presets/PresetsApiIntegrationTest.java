@@ -46,6 +46,12 @@ class PresetsApiIntegrationTest {
   static final String CLAUDE_PROGRAM = "ca7a1060-0000-4000-8000-000000000102";
   static final String COPILOT_EXTENSION = "ca7a1060-0000-4000-8000-000000000301";
   static final String REMOTE_ACCESS_SIGNAL = "ca7a1060-0000-4000-8000-000000000402";
+  static final String UNSUPPORTED_BROWSER_SIGNAL = "ca7a1060-0000-4000-8000-000000000414";
+  static final String SYSTEM_PRESET_NO_AI = "ca7a1060-0000-4000-8000-000000000901";
+  static final String SYSTEM_PRESET_NO_AI_NO_CHAT = "ca7a1060-0000-4000-8000-000000000902";
+
+  /** Prefixo dos ids carregados pela V3; outros testes inserem itens com id aleatório. */
+  static final String V3_ID_PREFIX = "ca7a1060-0000-4000-8000-%";
 
   static final String PROFESSOR_A_NAME = "Professor A";
   static final String PROFESSOR_B_NAME = "Professor B";
@@ -54,6 +60,33 @@ class PresetsApiIntegrationTest {
   private static final HttpClient CLIENT =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
   private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-03T13:00:00Z");
+
+  private static final String QUERY_CATEGORIES =
+      """
+      SELECT categoria::text AS categoria, count(*) AS total
+      FROM catalogo_itens_blacklist WHERE id::text LIKE ? AND ativo
+      GROUP BY categoria ORDER BY categoria::text
+      """;
+
+  private static final String QUERY_REMOVED =
+      """
+      SELECT count(*) FROM catalogo_itens_blacklist WHERE id::text IN (?, ?, ?, ?, ?, ?)
+      """;
+
+  private static final String QUERY_SYSTEM_PRESETS =
+      """
+      SELECT p.id::text AS id, p.nome AS nome, p.autor_tipo::text AS autor,
+          p.autor_id AS autor_id, count(i.id) AS itens
+      FROM presets_blacklist p LEFT JOIN itens_preset i ON i.preset_id = p.id
+      WHERE p.id::text LIKE ?
+      GROUP BY p.id, p.nome, p.autor_tipo, p.autor_id ORDER BY p.id::text
+      """;
+
+  private static final String QUERY_FREE_ITEMS =
+      """
+      SELECT count(*) FROM itens_preset
+      WHERE preset_id::text LIKE ? AND catalogo_item_id IS NULL
+      """;
 
   @LocalServerPort private int port;
 
@@ -91,7 +124,8 @@ class PresetsApiIntegrationTest {
             (left, right) ->
                 List.of("program", "site", "extension", "general_signal").indexOf(left)
                     - List.of("program", "site", "extension", "general_signal").indexOf(right));
-    assertThat(categories.stream().filter("general_signal"::equals)).hasSize(13);
+    // Os 13 sinais do RN-19 e o navegador não suportado (PT-PD-12, 0412-catalogo).
+    assertThat(categories.stream().filter("general_signal"::equals)).hasSize(14);
     assertThat(ids).doesNotContain(inactive.toString());
 
     var site = byId(items, CHATGPT_SITE);
@@ -104,9 +138,58 @@ class PresetsApiIntegrationTest {
     assertThat(texts(extension.path("rules").path("extension_ids"))).contains("GitHub.copilot");
     var signal = byId(items, REMOTE_ACCESS_SIGNAL);
     assertThat(signal.path("name").asString()).isEqualTo("Acesso remoto");
-    assertThat(texts(signal.path("rules").path("process_names"))).contains("AnyDesk.exe");
+    assertThat(texts(signal.path("rules").path("process_names")))
+        .contains("AnyDesk.exe", "parsecd.exe", "vncviewer.exe");
+    var browser = byId(items, UNSUPPORTED_BROWSER_SIGNAL);
+    assertThat(browser.path("name").asString()).isEqualTo("Navegador não suportado");
+    assertThat(texts(browser.path("rules").path("process_names")))
+        .containsExactlyInAnyOrder("firefox.exe", "opera.exe");
+    assertThat(texts(browser.path("rules").path("original_names"))).isNotEmpty();
 
     assertThat(send("GET", "/api/v1/catalog", coordinator(), null).statusCode()).isEqualTo(200);
+  }
+
+  @Test
+  @DisplayName("A V3 carrega o catálogo e os presets do sistema decididos (0412-catalogo)")
+  void v3CarregaOCatalogoEOsPresetsDoSistema() {
+    var byCategory = jdbc.queryForList(QUERY_CATEGORIES, V3_ID_PREFIX);
+
+    assertThat(byCategory)
+        .extracting(row -> row.get("categoria") + "=" + row.get("total"))
+        .containsExactlyInAnyOrder("programa=17", "site=16", "extensao=10", "sinal_geral=14");
+
+    // Itens retirados por 0412-catalogo: Copilot CLI, Copilot web, Mistral e três do VS Code.
+    assertThat(
+            jdbc.queryForObject(
+                QUERY_REMOVED,
+                Integer.class,
+                "ca7a1060-0000-4000-8000-000000000105",
+                "ca7a1060-0000-4000-8000-000000000205",
+                "ca7a1060-0000-4000-8000-000000000209",
+                "ca7a1060-0000-4000-8000-000000000302",
+                "ca7a1060-0000-4000-8000-000000000303",
+                "ca7a1060-0000-4000-8000-000000000304"))
+        .isZero();
+
+    // Os dois presets do sistema, sem autor, com os itens de C1, C2 e C3 e também o C4.
+    assertThat(jdbc.queryForList(QUERY_SYSTEM_PRESETS, V3_ID_PREFIX))
+        .extracting(
+            row ->
+                row.get("id")
+                    + "|"
+                    + row.get("nome")
+                    + "|"
+                    + row.get("autor")
+                    + "|"
+                    + row.get("autor_id")
+                    + "|"
+                    + row.get("itens"))
+        .containsExactly(
+            SYSTEM_PRESET_NO_AI + "|Prova sem IA|sistema|null|31",
+            SYSTEM_PRESET_NO_AI_NO_CHAT + "|Prova sem IA e sem comunicação|sistema|null|43");
+
+    // Todo item dos presets do sistema é item de catálogo, nunca item livre.
+    assertThat(jdbc.queryForObject(QUERY_FREE_ITEMS, Integer.class, V3_ID_PREFIX)).isZero();
   }
 
   @Test

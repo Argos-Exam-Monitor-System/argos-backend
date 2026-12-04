@@ -28,15 +28,25 @@ usam JSON em snake_case, ids UUID e datas ISO-8601 em UTC, como a API HTTP.
   na fila local (MQ-001, MQ-007, MQ-010).
 - O consumidor faz ack manual, só depois de persistir o resultado.
 - Cada mensagem tem até três tentativas. Na terceira falha, vai para a DLQ sem bloquear a
-  fila principal (MQ-009, RPT-008).
+  fila principal (MQ-009, RPT-008). As quatro filas principais são quorum, com
+  `x-delivery-limit: 2`; as DLQs são classic (`MQ-RT-17`).
 - O consumo é idempotente pela chave da tabela acima. Uma reentrega não gera registro
   duplicado (MQ-004, MQ-013).
 - **Proposta:** a DLQ de cada fila se chama `<fila>.dlq`. As propriedades AMQP são
   `content_type = application/json`, `delivery_mode = 2` (persistente) e
   `message_id` igual à chave natural: `evidence_id`, `report_id` ou, no lote de eventos,
   o `id` do primeiro evento.
-- A topologia (exchanges e bindings), a forma de contar as tentativas e o tempo entre
-  elas ficam para a T20 e para a infraestrutura (T08).
+- A topologia (exchanges, filas e bindings) é carregada pelo `rabbitmq/definitions.json` do
+  argos-infra (T08, `INF-I5`); os serviços não declaram filas, só conferem que existem.
+- A contagem das tentativas é do broker: o consumidor lê o header `x-delivery-count` da
+  mensagem (ausente vale 0) e sabe que está na última tentativa quando o valor é 2
+  (`MQ-RT-18`).
+- Antes do `nack`, o consumidor espera 5 s na primeira falha e 15 s na segunda
+  (`0412-espera`). Na terceira falha o broker manda a mensagem para `<fila>.dlq`. A mensagem
+  nunca é republicada na fila de origem para atrasar a tentativa: quem espera é o consumidor,
+  antes de devolver a mensagem.
+- Na última tentativa, o Serviço de Relatórios publica `failed` em
+  `api.relatorios.concluidos` antes de a mensagem ir para a DLQ (`MQ-RT-18`).
 
 ## `api.eventos.processar`
 

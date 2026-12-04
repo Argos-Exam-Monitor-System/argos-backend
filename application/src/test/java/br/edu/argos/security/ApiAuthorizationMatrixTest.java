@@ -83,6 +83,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
           entry("POST /api/v1/enrollments", Rule.PARTICIPANT),
           entry("POST /api/v1/connections/{id}/heartbeat", Rule.PARTICIPANT),
           entry("POST /api/v1/connections/{id}/events", Rule.PARTICIPANT),
+          entry("POST /api/v1/participations/{id}/leave", Rule.PARTICIPANT),
           entry("GET /api/v1/catalog", Rule.DASHBOARD),
           entry("GET /api/v1/presets", Rule.DASHBOARD),
           entry("POST /api/v1/presets", Rule.DASHBOARD),

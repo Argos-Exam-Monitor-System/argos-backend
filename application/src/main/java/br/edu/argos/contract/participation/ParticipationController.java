@@ -68,6 +68,23 @@ class ParticipationController {
           null,
           INITIAL_STATE);
 
+  /** Participação encerrada pela saída voluntária (PD-05 do Plano v5.6). */
+  static final Participation LEFT_PARTICIPATION =
+      new Participation(
+          ExampleValues.PARTICIPATION,
+          ExampleValues.SESSION,
+          new ParticipantRef(
+              ExampleValues.PARTICIPANT,
+              ExampleValues.REGISTRATION,
+              ExampleValues.PARTICIPANT_NAME),
+          ParticipationStatus.ended,
+          false,
+          ExampleValues.at(ExampleValues.NOTICE_ACCEPTED_AT),
+          ExampleValues.at(ExampleValues.REQUESTED_AT),
+          ExampleValues.TEACHER,
+          ExampleValues.at(ExampleValues.APPROVED_AT),
+          List.of());
+
   static final Participation PARTICIPATION =
       new Participation(
           ExampleValues.PARTICIPATION,
@@ -149,6 +166,36 @@ class ParticipationController {
           @PathVariable
           UUID id) {
     return PARTICIPATION;
+  }
+
+  @PostMapping("/api/v1/participations/{id}/leave")
+  @Operation(
+      summary = "Sair da sessão antes do fim",
+      description =
+          "Chamada pelo cliente do próprio participante, com token de participante (PD-05 do"
+              + " Plano v5.6). A API encerra a participação e a conexão sem alerta de"
+              + " desconexão, registra o evento do servidor `participant_left` e avisa a"
+              + " dashboard pelo SSE `participante`, com `kind: left`. Para voltar, o aluno"
+              + " pede ingresso de novo. Encerrar a participação é da T14, e o aviso pelo SSE,"
+              + " da T21.",
+      extensions =
+          @Extension(
+              properties =
+                  @ExtensionProperty(
+                      name = ContractRoles.EXTENSION,
+                      value = ContractRoles.PARTICIPANT,
+                      parseValue = true)))
+  @ApiResponse(responseCode = "200", description = "Participação encerrada, no estado `ended`.")
+  @ApiResponse(responseCode = "403", description = "A participação é de outro participante.")
+  @ApiResponse(responseCode = "404", description = "Participação inexistente.")
+  @ApiResponse(
+      responseCode = "409",
+      description = "A participação não está aprovada ou já está encerrada.")
+  Participation leaveSession(
+      @Parameter(description = "Id da participação.", example = ExampleValues.PARTICIPATION_ID)
+          @PathVariable
+          UUID id) {
+    return LEFT_PARTICIPATION;
   }
 
   @PostMapping("/api/v1/participations/{id}/connections/{connectionId}/authorize")

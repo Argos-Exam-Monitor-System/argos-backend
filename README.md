@@ -2,6 +2,8 @@
 
 Fundação do backend central do ARGOS, sistema de apoio ao monitoramento de sessões de avaliação presenciais em computadores. O backend será responsável por identidade institucional, sessões, participações, eventos, evidências e atualizações da dashboard.
 
+A fonte de verdade do projeto (escopo, requisitos, registro de decisões, contratos comuns, arquitetura, modelo de dados e testes) está em [argos-infra/docs/project](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project) e vale sobre qualquer documento deste repositório, issue ou cópia no Drive (`0312-Q15`, `0312-Q17`). Os documentos daqui descrevem o estado do código; em conflito, vale o `docs/project`.
+
 Esta entrega contém infraestrutura de aplicação e limites arquiteturais verificáveis. Os módulos de negócio ainda não implementam funcionalidades. A coleta de eventos e a captura de tela pertencem ao cliente nativo. O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada; eventos e evidências não constituem, automaticamente, comprovação de fraude.
 
 ## Stack e escolha de versões
@@ -194,7 +196,7 @@ O POM raiz é pai/agregador (`packaging=pom`) e **não é um oitavo submódulo**
 | `application` | Bootstrap `br.edu.argos.ArgosApplication`, composição, segurança HTTP, profiles, Actuator e testes globais. Único JAR executável. |
 | `auth` | Identidade institucional, usuário autenticado, perfis, permissões e contratos de identidade. |
 | `sessions` | Ciclo de vida das sessões, códigos temporários e políticas de monitoramento/bloqueio. |
-| `participation` | Ingresso, participantes, dispositivos, aprovação e estado de participação/conexão. |
+| `participation` | Ingresso, participantes, computadores, aprovação e estado de participação/conexão. |
 | `events` | Recepção/validação de eventos autorizados, idempotência, histórico, regras e alertas. |
 | `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
 | `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
@@ -241,7 +243,7 @@ Próximas etapas:
 1. Revisar formalmente a [ADR proposta](docs/adr/0001-modular-monolith.md), mantendo os documentos oficiais de escopo sob seu processo de aprovação.
 2. Federar o Keycloak com o SUAP (T33) e validar a audience do token (pendência da SPEC-007).
 3. Implementar sessões e políticas com comandos e contratos públicos mínimos.
-4. Implementar participação e dispositivos antes da validação de eventos e evidências.
+4. Implementar participação e computadores antes da validação de eventos e evidências.
 5. Evoluir a persistência, o armazenamento e as migrations junto de casos de uso concretos.
 6. Adicionar SSE com eventos internos. Avaliar relatórios e eventual extração apenas com requisitos e limites comprovados.
 

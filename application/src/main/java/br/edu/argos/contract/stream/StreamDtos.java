@@ -33,12 +33,17 @@ public final class StreamDtos {
           Instant occurredAt) {}
 
   /** Mudança anunciada na mensagem de participante (Issue #18). */
-  @Schema(enumAsRef = true, description = "Pedido, aprovado, conectado ou desconectado.")
+  @Schema(
+      enumAsRef = true,
+      description =
+          "Pedido, aprovado, conectado, desconectado ou saída voluntária confirmada"
+              + " (PD-05 do Plano v5.6).")
   public enum ParticipantChange {
     requested,
     approved,
     connected,
-    disconnected
+    disconnected,
+    left
   }
 
   @Schema(

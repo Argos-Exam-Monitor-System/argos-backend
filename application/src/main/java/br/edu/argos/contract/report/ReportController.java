@@ -3,6 +3,7 @@ package br.edu.argos.contract.report;
 import br.edu.argos.contract.common.ContractEnums.ReportStatus;
 import br.edu.argos.contract.common.ContractEnums.ReportType;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.report.ReportDtos.Report;
 import br.edu.argos.contract.report.ReportDtos.ReportRequest;
@@ -34,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo dos relatórios (T27) (SPEC-006). */
 @RestController
+@ExampleContract
 @Tag(name = "Reports")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class ReportController {

@@ -5,6 +5,7 @@ import br.edu.argos.contract.common.ContractEnums.EventClassification;
 import br.edu.argos.contract.common.ContractEnums.EventOrigin;
 import br.edu.argos.contract.common.ContractEnums.EvidenceStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.event.EventDtos.EventView;
 import br.edu.argos.contract.event.EventDtos.EvidenceRef;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo de eventos e alertas da sessão (T21) (SPEC-006). */
 @RestController
+@ExampleContract
 @Tag(name = "Events")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 public class EventController {

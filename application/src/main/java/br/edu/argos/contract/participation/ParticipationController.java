@@ -4,6 +4,7 @@ import br.edu.argos.contract.common.CommonDtos.ParticipantRef;
 import br.edu.argos.contract.common.ContractEnums.ConnectionStatus;
 import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.enrollment.EnrollmentDtos.BrowserExtensionInfo;
 import br.edu.argos.contract.enrollment.EnrollmentDtos.InitialState;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo da conferência de participantes (T14 e T54) (SPEC-006). */
 @RestController
+@ExampleContract
 @Tag(name = "Participations")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class ParticipationController {

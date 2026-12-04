@@ -1,5 +1,6 @@
 package br.edu.argos.contract.connection;
 
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.connection.ConnectionDtos.Jwk;
 import br.edu.argos.contract.connection.ConnectionDtos.JwkSet;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo da chave pública (T15) (SPEC-006). Rota fora de /api/v1. */
 @RestController
+@ExampleContract
 @Tag(name = "Connections")
 class JwksController {
 

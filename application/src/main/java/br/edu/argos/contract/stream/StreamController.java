@@ -6,6 +6,7 @@ import br.edu.argos.contract.common.ContractEnums.ReportStatus;
 import br.edu.argos.contract.common.ContractEnums.ReportType;
 import br.edu.argos.contract.common.ContractEnums.SessionStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.event.EventController;
 import br.edu.argos.contract.event.EventDtos.EventView;
@@ -38,6 +39,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * encerra; o stream real, com keep-alive, é da T21.
  */
 @RestController
+@ExampleContract
 @Tag(name = "Stream")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class StreamController {

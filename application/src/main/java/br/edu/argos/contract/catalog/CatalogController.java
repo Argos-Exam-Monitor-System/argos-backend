@@ -4,6 +4,7 @@ import br.edu.argos.contract.catalog.CatalogDtos.CatalogItem;
 import br.edu.argos.contract.common.CommonDtos.RecognitionRules;
 import br.edu.argos.contract.common.ContractEnums.BlacklistCategory;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.extensions.Extension;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo do catálogo (T12) (SPEC-006). */
 @RestController
+@ExampleContract
 @Tag(name = "Catalog")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class CatalogController {

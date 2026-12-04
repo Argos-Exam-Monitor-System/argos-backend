@@ -101,7 +101,8 @@ fica em `http://127.0.0.1:8080/v3/api-docs`, e uma cópia versionada para o clie
 fica em [docs/openapi/openapi.json](docs/openapi/openapi.json). As mensagens das filas estão em
 [docs/contracts/messaging.md](docs/contracts/messaging.md).
 
-As rotas respondem exemplos fixos. O acesso por papel e por dono da sessão segue a
+As rotas respondem exemplos fixos, e os controllers de exemplo só existem nos profiles `local` e
+`test`. Fora deles, uma rota ainda não implementada responde 404. O acesso por papel e por dono da sessão segue a
 [SPEC-007](docs/specs/007-seguranca-jwt-papeis-e-erros.md) (seção abaixo).
 Fora do profile `local`, o springdoc fica desligado e a documentação não é exposta. Depois de
 uma mudança aprovada no contrato, regenere o JSON versionado e revise o diff:
@@ -116,7 +117,8 @@ uma mudança aprovada no contrato, regenere o JSON versionado e revise o diff:
 A política está na [SPEC-007](docs/specs/007-seguranca-jwt-papeis-e-erros.md):
 
 - `/api/**` exige o access token do Keycloak no header `Authorization: Bearer`. A API confere o
-  emissor, a assinatura, a validade, a presença de `sub` e `typ = Bearer`. A audience ainda não é
+  emissor, a assinatura, a validade, a presença de `sub`, `typ = Bearer` e o client que pediu o
+  token (`azp` igual a `argos-dashboard` ou `argos-client`). A audience ainda não é
   verificada (pendência registrada na spec). Os papéis `professor`, `coordenador` e `participante`
   vêm de `realm_access.roles`; o coordenador tem também as funções do professor.
 - Cada operação tem uma regra na matriz da seção 7.5 da spec. Nas rotas de uma sessão, o dono é
@@ -129,8 +131,9 @@ A política está na [SPEC-007](docs/specs/007-seguranca-jwt-papeis-e-erros.md):
 - Os erros seguem o ProblemDetail publicado: 401 com `WWW-Authenticate`, 403, 400 e 422 com
   `errors[]`, 404, 409, 500 sem detalhes internos e 503 quando o Keycloak não responde.
 
-O emissor vem de `KEYCLOAK_ISSUER_URI`, com o padrão `http://localhost:8081/realms/argos-dev`
-(Keycloak do `argos-infra`). A API sobe com o Keycloak fora do ar: a configuração e as chaves só são
+O emissor vem de `KEYCLOAK_ISSUER_URI`. No profile `local`, o padrão é
+`http://localhost:8081/realms/argos-dev` (Keycloak do `argos-infra`). Fora dele a variável é
+obrigatória, e a aplicação não sobe sem ela. A API sobe com o Keycloak fora do ar: a configuração e as chaves só são
 buscadas no primeiro token. O `iss` do token segue o endereço usado no login. Faça o login da
 dashboard por `localhost`, e não por `127.0.0.1`: um token emitido para
 `http://127.0.0.1:8081/realms/argos-dev` é recusado com 401 pela configuração padrão. Se precisar

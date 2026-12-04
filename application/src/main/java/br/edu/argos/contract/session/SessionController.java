@@ -4,6 +4,7 @@ import br.edu.argos.contract.common.CommonDtos.Page;
 import br.edu.argos.contract.common.CommonDtos.UserRef;
 import br.edu.argos.contract.common.ContractEnums.SessionStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.session.SessionDtos.AccessCode;
 import br.edu.argos.contract.session.SessionDtos.DeadlineUpdateRequest;
@@ -37,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo do ciclo de vida da sessão (T13) (SPEC-006). */
 @RestController
+@ExampleContract
 @RequestMapping("/api/v1/sessions")
 @Tag(name = "Sessions")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)

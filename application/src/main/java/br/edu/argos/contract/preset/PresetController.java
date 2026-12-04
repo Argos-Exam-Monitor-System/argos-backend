@@ -5,6 +5,7 @@ import br.edu.argos.contract.common.ContractEnums.BlacklistCategory;
 import br.edu.argos.contract.common.ContractEnums.FreeItemType;
 import br.edu.argos.contract.common.ContractEnums.PresetAuthorType;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.preset.PresetDtos.CatalogItemRef;
 import br.edu.argos.contract.preset.PresetDtos.FreeItem;
@@ -36,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo dos presets (T12) (SPEC-006). */
 @RestController
+@ExampleContract
 @RequestMapping("/api/v1/presets")
 @Tag(name = "Presets")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)

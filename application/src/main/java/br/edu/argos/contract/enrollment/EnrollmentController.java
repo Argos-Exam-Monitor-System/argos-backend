@@ -2,6 +2,7 @@ package br.edu.argos.contract.enrollment;
 
 import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.enrollment.EnrollmentDtos.EnrollmentRequest;
 import br.edu.argos.contract.enrollment.EnrollmentDtos.EnrollmentResponse;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo do ingresso (SPEC-006). A regra é da T14. */
 @RestController
+@ExampleContract
 @RequestMapping("/api/v1/enrollments")
 @Tag(name = "Enrollments")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)

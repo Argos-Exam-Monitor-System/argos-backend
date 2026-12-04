@@ -7,6 +7,7 @@ import br.edu.argos.contract.common.ContractEnums.EventOrigin;
 import br.edu.argos.contract.common.ContractEnums.EvidenceStatus;
 import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.internal.InternalDtos.ParticipantReportData;
 import br.edu.argos.contract.internal.InternalDtos.ReportAlert;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo das rotas internas do Serviço de Relatórios (T51) (SPEC-006). */
 @RestController
+@ExampleContract
 @RequestMapping("/api/v1/internal/sessions/{id}")
 @Tag(name = "Internal")
 @SecurityRequirement(name = ContractRoles.API_KEY_SCHEME)

@@ -284,6 +284,7 @@ repetem na tabela.
 | 1 | `POST /api/v1/enrollments` | `201` | `400`; `409` (**Proposta:** participação já aprovada nesta sessão); `422` (**Proposta:** código inexistente ou de sessão finalizada) | T14 | Issue #13 |
 | 2 | `POST /api/v1/connections/{id}/heartbeat` | `200` | `400`; `404`; `409` (**Proposta:** conexão encerrada ou substituída) | T15 | Issue #14 |
 | 3 | `POST /api/v1/connections/{id}/events` | `202` | `400`; `404`; `409` (**Proposta:** conexão encerrada ou substituída); `429` e `503` com `Retry-After` | T20 | Issue #17 |
+| 36 | `POST /api/v1/participations/{id}/leave` | `200`, com a participação em `ended` | `403` (a participação é de outro participante); `404`; `409` (participação não aprovada ou já encerrada) | T14 | `PT-PD-05` e `0312-Q9`, de 03/12. O número segue o fim da tabela para não renumerar as rotas publicadas na versão 1.0.0 |
 
 #### Dashboard — papéis `professor` e `coordenador`
 
@@ -638,7 +639,7 @@ Rotas internas (T51; os dados exigidos estão na Issue #16, e a estrutura é
 
 | `event:` | Quando (Issue #18) | `data` (**Proposta**) |
 | --- | --- | --- |
-| `participante` | pedido, aprovado, conectado, desconectado | `{ kind: requested \| approved \| connected \| disconnected, participation_id, connection_id, participant { id, registration, name }, status, occurred_at }` |
+| `participante` | pedido, aprovado, conectado, desconectado, saída voluntária | `{ kind: requested \| approved \| connected \| disconnected \| left, participation_id, connection_id, participant { id, registration, name }, status, occurred_at }` |
 | `evento` | evento `record` aceito | `Event` |
 | `alerta` | alerta criado ou marcado como analisado | `Event` |
 | `sessao` | horário-limite, código, encerrada | `{ kind: deadline_changed \| code_changed \| ended, session_id, status, deadline, occurred_at }`. **Proposta:** a mensagem não leva o código em texto. |
@@ -844,8 +845,8 @@ Push e PR só com autorização.
 | PD-06 do Plano v5.6 (entrega e guarda da chave HMAC) | Decisão | O contrato adota uma chave nova a cada entrega (seção 7.8). Ainda falta definir a assinatura depois de um reinício sem rede. | PENDENTE (parcial) |
 | Numeração PD duplicada | Documentação | O Plano v5.6 e o `pending-decisions.md` usam os mesmos números (PD-01 em diante). Esta spec sempre qualifica a origem. Unificar quando as fontes forem transcritas. | PENDENTE |
 | PD-14 do Plano v5.6 (SUAP/Keycloak indisponível, expiração do token) | Decisão | Semântica de `401` durante a sessão. | PENDENTE |
-| PD-05 do Plano v5.6 (sair da sessão) | Decisão | Nenhuma rota documentada; se aprovado, entra uma rota nova. | PENDENTE |
-| Risco da Opção A | Risco | Depois da T07, uma rota liberada cujo controller ainda seja exemplo devolve dados fictícios. A tarefa dona precisa trocar o exemplo antes de liberar a rota fora do ambiente local. | ABERTO |
+| PD-05 do Plano v5.6 (sair da sessão) | Decisão | **Decidido em 03/12** (`PT-PD-05`, `0312-Q9`): o participante sai pela rota `POST /participations/{id}/leave`, e a dashboard é avisada pelo evento SSE `participante` com `kind: left`. Os dois entram no contrato por este PR; encerrar a participação e registrar `participant_left` é da T14 e da T21. | DECIDIDO |
+| Risco da Opção A | Risco | Depois da T07, uma rota liberada cujo controller ainda seja exemplo devolve dados fictícios. A tarefa dona precisa trocar o exemplo antes de liberar a rota fora do ambiente local. | MITIGADO pela revisão 1.1.0 da SPEC-007: os controllers de exemplo só existem nos profiles `local` e `test`. |
 | Fontes oficiais fora de `docs/reference/` | Limitação | A rastreabilidade cita documentos ainda não versionados no repositório. | PENDENTE (conversão adiada) |
 
 Itens do contrato que não estão no planejamento. O planejamento trata os nomes como
@@ -865,21 +866,22 @@ itens precisam ser comunicados no PR:
 | Token só no header em `/stream`, `/evidence/{id}/content` e `/reports/{id}/download`; `fetch` com header e blob (Revisão de 02/12) | Dashboard |
 | Status do relatório só anda para frente; chave `report_id` e `status` (Revisão de 02/12) | Ayrton (T48) e T27 |
 
-Questões para os revisores e o que a revisão de 01/12/2026 decidiu. Nas questões que
-ficaram em aberto, o contrato publica a Proposta como padrão.
+Questões para os revisores, o que a revisão de 01/12/2026 decidiu e o que a rodada de
+03/12 com o Murilo fechou. Nas questões que seguem em aberto (Q-06, Q-08 e Q-11), o
+contrato publica a Proposta como padrão, à espera de confirmação formal.
 
-| ID | Pergunta | Quem responde | Situação em 01/12/2026 |
+| ID | Pergunta | Quem responde | Situação |
 | --- | --- | --- | --- |
 | Q-01 | Documento em OpenAPI 3.0.1 (compatível com geradores Rust) ou 3.1? | Murilo | Adotada a 3.0.1; o Murilo confirma. |
 | Q-02 | Qual id identifica o participante na rota interna e na mensagem `api.relatorios.gerar`? | Ayrton | Decidido na segunda revisão: o id da participação. A rota passa a `participations/{participationId}` e a mensagem usa `participation_id`; `participant_id` saiu da mensagem. |
 | Q-03 | Como o estado `processing` chega à API, se a conclusão só tem `ready` e `failed`? | Ayrton | Decidido: `api.relatorios.concluidos` também leva `processing`. |
-| Q-04 | Na troca de computador (T54), o cliente novo chama `POST /enrollments` com o código e recebe uma conexão aguardando a autorização? | Murilo e T54 | Em aberto. |
-| Q-05 | Código inexistente ou de sessão finalizada: `422` (proposto) ou `404`? | Murilo | Proposta `422` publicada. |
+| Q-04 | Na troca de computador (T54), o cliente novo chama `POST /enrollments` com o código e recebe uma conexão aguardando a autorização? | Murilo e T54 | **Decidido em 03/12** (`API-Q-04`): sim. Na máquina nova o aluno chama `POST /enrollments` com o código; a API encontra a participação existente e cria uma conexão nova aguardando autorização. O professor autoriza em `POST /participations/{id}/connections/{connectionId}/authorize`, a conexão antiga é encerrada e fica o evento do servidor `computer_switch_authorized`. |
+| Q-05 | Código inexistente ou de sessão finalizada: `422` (proposto) ou `404`? | Murilo | **Decidido em 03/12** (`API-Q-05`): `422`, com a mesma mensagem para código inexistente e para sessão finalizada, para não revelar quais códigos existem. |
 | Q-06 | Nomes dos eventos SSE em português (Issue #18) ou em inglês (B2)? | Equipe da dashboard | Proposta publicada: português, como na Issue #18. |
-| Q-07 | Algoritmo e conteúdo assinado da blacklist; algoritmo do token da prova (`kid` no JWKS). | T15 | Em aberto. As claims do token foram definidas na segunda revisão (seção 7.8). |
+| Q-07 | Algoritmo e conteúdo assinado da blacklist; algoritmo do token da prova (`kid` no JWKS). | T15 | **Decidido em 03/12** (`API-Q-07`): ES256 na blacklist e no token da prova, com o `kid` publicado no JWKS; a blacklist é assinada sobre o JSON canônico (RFC 8785) de `{version, items}`. As claims do token estão na seção 7.8. |
 | Q-08 | Limite de eventos por lote (proposto: 100). | Murilo | Proposta publicada: 100. |
 | Q-09 | `{participante}` na chave do MinIO é o id do usuário ou o `participation_id`? | Murilo, T22 e T23 | Decidido na segunda revisão: `participation_id`, lido das claims do token da prova. |
-| Q-10 | Catálogo de valores de `type` dos eventos: quem define e onde fica? | Murilo e T20 | Em aberto. |
+| Q-10 | Catálogo de valores de `type` dos eventos: quem define e onde fica? | Murilo e T20 | **Decidido em 03/12** (`API-Q-10`): o catálogo fica em `argos-infra/docs/project/contratos/eventos-e-integridade.md`, e `type` novo entra por PR naquele arquivo. A classificação não depende do `type`. |
 | Q-11 | Formato de `rules` no catálogo e na blacklist. | T12 e Murilo | Proposta publicada (seção 7.8). |
 | Q-12 | O código em texto só aparece em `POST /sessions` e `POST /sessions/{id}/code`, porque é guardado como hash. | Equipe da dashboard | Confirmado. Se o professor perder o código, gera um novo. |
 

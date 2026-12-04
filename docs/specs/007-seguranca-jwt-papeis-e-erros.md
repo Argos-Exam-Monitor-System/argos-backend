@@ -9,8 +9,8 @@
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/7 |
 | Tarefa | T07 |
 | Tipo | Feature (segurança HTTP, identidade e erros) |
-| Status | CONCLUÍDA (PR #32 integrado ao `develop` em 03/12/2026, merge commit `9e54471`; issue #7 fechada) |
-| Versão da especificação | 1.0.0 |
+| Status | EM REVISÃO (revisão 1.1.0 de 03/12/2026, em PR próprio; a versão 1.0.0 foi concluída no PR #32, merge commit `9e54471`, e a issue #7 foi fechada) |
+| Versão da especificação | 1.1.0 (revisão de 03/12/2026: exemplos só em `local` e `test`, `azp` obrigatório e emissor obrigatório fora do `local`). Versão anterior: 1.0.0. |
 | Aprovação | Responsável pela issue, em 02/12/2026, com todas as propostas da seção 11 (Q-01 a Q-09) aceitas como estão. |
 | Responsável | @Nathan1227n |
 | Sprint | Sprint 4 · 01/12 |
@@ -41,6 +41,8 @@
 - **Proposta (orientação)**: pedido pelo responsável ao abrir a T07, mas não está na issue
   nem nos requisitos.
 - **Proposta**: proposta desta spec, sem orientação prévia.
+
+- **Revisão de 03/12**: ajuste pedido na revisão da T07 depois da integração do PR #32 (seção 11).
 
 Em 02/12/2026 o responsável aprovou as duas categorias como padrão da T07. A marcação
 continua para que a revisão do PR saiba o que não vem da issue nem dos requisitos.
@@ -155,12 +157,13 @@ muda.
 
 | Item | Regra | Origem |
 | --- | --- | --- |
-| Emissor | `spring.security.oauth2.resourceserver.jwt.issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/argos-dev}`, no `application.yml` base. | Proposta (orientação); Realm |
+| Emissor | `spring.security.oauth2.resourceserver.jwt.issuer-uri`. **Revisão de 03/12:** no `application.yml` base é `${KEYCLOAK_ISSUER_URI}`, sem padrão, e a aplicação não sobe sem a variável. O padrão `http://localhost:8081/realms/argos-dev` fica só no `application-local.yml`; o `application-test.yml` usa um endereço inalcançável, porque os testes informam o emissor falso. | Proposta (orientação); Realm; Revisão de 03/12 |
 | Descoberta | Preguiçosa: a configuração OIDC e o JWKS só são buscados no primeiro token. A API sobe com o Keycloak fora do ar. Uma falha não fica guardada, e a requisição seguinte tenta de novo. | Proposta (orientação). Conferido no Boot 4.1.2: `issuer-uri` sozinho gera um `SupplierJwtDecoder`. |
 | Verificações | Assinatura pelo JWKS do emissor; `iss` igual ao emissor configurado; `exp` e `nbf` com a tolerância padrão de 60 segundos. | Proposta (orientação) |
 | `sub` obrigatório | Token sem `sub` é inválido (`401`). O `sub` identifica o usuário e o dono da sessão (`Usuarios.identity_subject`). | **Proposta** |
 | `typ` igual a `Bearer` | Recusa o ID token e outros tokens do mesmo realm usados como access token (`401`). Mitiga a falta de audience. | **Proposta** |
-| Audience | Não é verificada: o realm não tem client nem mapper de audience para a API (seção 11). | Realm; Proposta (orientação) |
+| `azp` de um client do ARGOS | **Revisão de 03/12:** só tokens com `azp` igual a `argos-dashboard` ou `argos-client` são aceitos; os demais, inclusive os de outros clients do realm (como `account`), recebem `401`. | Revisão de 03/12 |
+| Audience | Não é verificada: o realm não tem client nem mapper de audience para a API (seção 11). O `azp` reduz o risco enquanto isso. | Realm; Proposta (orientação) |
 | Emissor e host | O `iss` do Keycloak segue o host usado no login. Um login por `http://127.0.0.1:8081` gera um `iss` diferente de `http://localhost:8081/realms/argos-dev`, e a API responde `401`. O README documenta isso. | Proposta (orientação) |
 | Implementação | Um `JwtDecoder` próprio no `auth`: descoberta preguiçosa pelo `issuer-uri`, os validadores acima e a falha de descoberta convertida em erro de autenticação. Sem isso, a falha escapa da cadeia de filtros e vira um `403` enganoso no `/error`. | **Proposta** |
 
@@ -521,15 +524,15 @@ com autorização.
 | --- | --- | --- | --- |
 | PR #31 (T05) | Dependência | Base deste branch. Depois da integração, rebase em `develop`. | PENDENTE |
 | PD-03 do repositório (contrato de IAM) | Decisão | Esta spec propõe emissor, claims, papéis e respostas. A federação SUAP continua na T33. | PENDENTE (parcial) |
-| Audience | Decisão | O realm não tem client nem mapper de audience para a API. Proposta para o `argos-infra`: um mapper de audience `argos-api` nos clients `argos-dashboard` e `argos-client`; a API passa a exigir esse valor em `spring.security.oauth2.resourceserver.jwt.audiences`. Até lá, `typ` e emissor mitigam. | PENDENTE |
+| Audience | Decisão | O realm não tem client nem mapper de audience para a API. Proposta para o `argos-infra`: um mapper de audience `argos-api` nos clients `argos-dashboard` e `argos-client`; a API passa a exigir esse valor em `spring.security.oauth2.resourceserver.jwt.audiences`. Até lá, `typ`, `azp` (revisão de 03/12) e emissor mitigam. | PENDENTE |
 | PD-14 do Plano v5.6 (Keycloak/SUAP indisponível, expiração) | Decisão | A T07 responde `503` quando não consegue as chaves. As chaves ficam em cache; o comportamento durante a prova (CT-098, CT-099) é da decisão. | PENDENTE |
 | `events → auth :: api` | Arquitetura | A matriz não permite que o `events` implemente a porta. A T21 escolhe entre um adaptador no `application`, que usa `events :: api`, e ampliar a matriz com ADR. | PENDENTE |
 | Módulo `reports` | Arquitetura | Criado pela T51, com dependências ainda não definidas; precisa de `auth :: api` para a porta do relatório (T27). | PENDENTE |
 | Conexão do participante | Dependência | Heartbeat e lote de eventos aceitam qualquer participante até a T14/T15 verificarem a conexão. | PENDENTE (T14, T15) |
-| Risco da Opção A | Risco | Depois da T07, as rotas `PARTICIPANT`, `DASHBOARD` e `COORDINATION` devolvem os exemplos a usuários autenticados. As rotas de sessão continuam em `403` até a porta existir. A tarefa dona troca o exemplo. | ABERTO |
+| Risco da Opção A | Risco | Na versão 1.0.0, as rotas `PARTICIPANT`, `DASHBOARD` e `COORDINATION` devolviam os exemplos a usuários autenticados em qualquer profile. **Revisão de 03/12:** os controllers de exemplo têm `@ExampleContract` (`@Profile({"local", "test"})`); fora desses profiles não existem, e a rota não implementada responde `404`. As rotas de sessão continuam em `403` até a porta existir. A tarefa dona remove a anotação ao trocar o exemplo pela regra real. | MITIGADO |
 | CORS da dashboard | Dependência | Sem CORS, o navegador da dashboard em `localhost:5173` não chama a API (o preflight `OPTIONS` recebe `401`). Fora do escopo da issue. | PENDENTE (tarefa a definir) |
 | Claim `matricula` | Dependência | Provisória no realm; `AuthenticatedUser` aceita a ausência. | PENDENTE (argos-infra) |
-| Emissor fora do ambiente local | Dependência | O `iss` depende do hostname do Keycloak; produção define `KEYCLOAK_ISSUER_URI` e o hostname (T50). | PENDENTE |
+| Emissor fora do ambiente local | Dependência | O `iss` depende do hostname do Keycloak; produção define `KEYCLOAK_ISSUER_URI` e o hostname (T50). Desde a revisão de 03/12, a variável é obrigatória fora do `local`. | PENDENTE |
 | Fontes oficiais não transcritas | Limitação | A rastreabilidade cita `.docx` que ainda não estão em Markdown. | PENDENTE (conversão adiada) |
 
 Propostas decididas na aprovação de 02/12/2026 (todas aceitas como estão):
@@ -562,6 +565,24 @@ Maven 3.9.11 pelo wrapper e Docker 29.10.1 para o Testcontainers.
 | Decisões de implementação | Os filtros do Spring Security entregam 401, 403 e 503 ao `ApiExceptionHandler` pelo `HandlerExceptionResolver`, então o corpo sai do mesmo lugar que os demais erros. A falha do filtro do Bearer passa por um `AuthenticationFailureHandler` próprio, porque o padrão relança a falha do Keycloak. A descoberta e o JWKS usam 5 s de timeout de conexão e de leitura, para um Keycloak travado não prender as threads. As regras entre campos usam `@CrossFieldValid` com `CrossFieldRules`, para que o erro aponte o campo a corrigir; a regra de `ReportRequest` saiu do `@AssertTrue`. O Spring Security 7 acrescenta a authority `FACTOR_BEARER` à autenticação; ela não é papel e não afeta as regras. No Spring 7, o `type` do ProblemDetail fica ausente quando ninguém o define, o que equivale a `about:blank` (RFC 9457); é o caso de 405, 406, 413 e 415. |
 | Defeitos encontrados | Durante o desenvolvimento, todos corrigidos antes do build final: (1) o advice dava `NullPointerException` ao ler o `type` nulo do ProblemDetail do Spring 7, e o 415 saía sem corpo pelo resolver padrão; (2) o erro de tipo no corpo (`"deadline":"amanha"`) não indicava o campo, porque a causa mais específica é a do parser de data e não a do Jackson; o advice passou a percorrer a cadeia de causas. |
 | Limitações | CI, PR e revisão pendentes; o PR espera a integração do PR #31 e o rebase em `develop`. CT-069, CT-092, CT-093, TRN-11 e TRN-12 usam a porta falsa (sessões de exemplo do professor A); a verificação com dados reais é da T13, T14 e T21. VT-012 não incluiu um login de usuário (o realm não tem Direct Access Grants) nem o aviso de `iss` com `127.0.0.1`, que só aparece com um token real. Audience, CORS, conexão do participante, PD-14 do Plano v5.6 e `events → auth :: api` seguem na seção 11. As fontes oficiais citadas ainda não estão transcritas em `docs/reference/`. Push e PR não foram autorizados. |
+
+### Revisão 1.1.0 (03/12/2026)
+
+Pedida na revisão da T07 depois da integração do PR #32. Decisões, todas aplicadas:
+
+| ID | Decisão | Onde |
+| --- | --- | --- |
+| R-01 | Os controllers de exemplo só existem nos profiles `local` e `test`. Fora deles, a rota não implementada responde `404` (ProblemDetail `not-found`) para quem tem o papel; sem token continua `401`, e as rotas de sessão continuam `403` até a porta existir. | `br.edu.argos.contract.common.ExampleContract` (`@Profile({"local", "test"})`) nos 14 controllers. |
+| R-02 | Só tokens com `azp` igual a `argos-dashboard` ou `argos-client` são aceitos. | `IssuerJwtDecoder.validator`; descrição do `bearer-jwt` no `openapi.json`. |
+| R-03 | `KEYCLOAK_ISSUER_URI` é obrigatória fora do `local`; o padrão vai para o `application-local.yml`. | `application.yml`, `application-local.yml` e `application-test.yml`. |
+
+| Campo | Registro |
+| --- | --- |
+| Arquivos | Novos: `contract/common/ExampleContract.java`, `security/OutsideLocalProfileTest.java`, `security/IssuerRequiredTest.java`. Alterados: os 14 controllers de exemplo, `IssuerJwtDecoder`, `OpenApiConfiguration`, os três `application*.yml`, `ApiAuthorizationMatrixTest` (chamador `OTHER_CLIENT`), `ContractValidationTest` (o scanner passa a usar o profile `test`), `PostgreSQLMigrationIntegrationTest` (informa o emissor, porque sobe sem profile), `docs/openapi/openapi.json`, `README.md`, `docs/architecture/modules.md`, `docs/specs/README.md`, esta spec e o risco da Opção A na SPEC-006. |
+| Comandos | `./mvnw -B spotless:apply`; regeneração do `openapi.json` pelo comando do README; `./mvnw -B clean verify`. |
+| Resultados | BUILD SUCCESS, 625 testes, 0 falhas, 0 violações de Checkstyle (o total inclui os testes do PR #34, integrado antes). `ApiAuthorizationMatrixTest`: 496 (35 operações × 14 chamadores, mais 6); o `OTHER_CLIENT` (`azp` igual a `account`) recebe `401` em todas as rotas. `OutsideLocalProfileTest`: sem profile, nenhum controller de exemplo existe, `GET /api/v1/catalog` com token de professor responde `404` em ProblemDetail e sem token responde `401`. `IssuerRequiredTest`: sem `KEYCLOAK_ISSUER_URI` e sem profile, a aplicação não sobe e o erro cita a variável. No `openapi.json` só mudou a descrição do `bearer-jwt`, conferido com `jq`. |
+| Defeito encontrado | O `ContractValidationTest` passou a não encontrar nenhum controller, porque o scanner do Spring respeita o `@Profile`. Corrigido com um ambiente de teste no scanner. |
+| Limitações | O `404` fora do `local` só vale para quem passa pela matriz: as rotas de sessão respondem `403` antes, enquanto nenhuma tarefa implementar a porta de propriedade. |
 
 ## 13. Definition of Done
 

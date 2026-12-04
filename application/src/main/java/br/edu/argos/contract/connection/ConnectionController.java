@@ -5,6 +5,7 @@ import br.edu.argos.contract.common.ContractEnums.BlacklistCategory;
 import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
 import br.edu.argos.contract.common.ContractEnums.SessionStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.connection.ConnectionDtos.BlacklistItem;
 import br.edu.argos.contract.connection.ConnectionDtos.BlacklistItemSource;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo do heartbeat (T15) e do lote de eventos (T20) (SPEC-006). */
 @RestController
+@ExampleContract
 @RequestMapping("/api/v1/connections")
 @Tag(name = "Connections")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)

@@ -1,6 +1,7 @@
 package br.edu.argos.contract.evidence;
 
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo do conteúdo da evidência (T23) (SPEC-006). */
 @RestController
+@ExampleContract
 @Tag(name = "Evidence")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class EvidenceController {

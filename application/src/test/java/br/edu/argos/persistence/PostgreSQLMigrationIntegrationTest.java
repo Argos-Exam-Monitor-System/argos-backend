@@ -47,6 +47,11 @@ class PostgreSQLMigrationIntegrationTest {
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
     registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+    // Sem profile, KEYCLOAK_ISSUER_URI é obrigatória (SPEC-007, revisão 1.1.0). O emissor nunca é
+    // consultado aqui: a descoberta só acontece quando chega um token.
+    registry.add(
+        "spring.security.oauth2.resourceserver.jwt.issuer-uri",
+        () -> "http://127.0.0.1:9/realms/argos-test");
   }
 
   @Autowired private JdbcTemplate jdbcTemplate;

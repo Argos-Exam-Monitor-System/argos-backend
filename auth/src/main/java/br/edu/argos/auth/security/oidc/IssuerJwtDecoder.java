@@ -2,6 +2,7 @@ package br.edu.argos.auth.security.oidc;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -28,6 +29,11 @@ final class IssuerJwtDecoder implements JwtDecoder {
 
   static final String TOKEN_TYPE_CLAIM = "typ";
   static final String ACCESS_TOKEN_TYPE = "Bearer";
+  static final String AUTHORIZED_PARTY_CLAIM = "azp";
+
+  /** Clients do realm que podem chamar a API (SPEC-007, revisão 1.1.0). */
+  static final Set<String> ALLOWED_CLIENTS = Set.of("argos-dashboard", "argos-client");
+
   private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
   private final JwtDecoder delegate;
@@ -51,14 +57,18 @@ final class IssuerJwtDecoder implements JwtDecoder {
     return decoder;
   }
 
-  /** Emissor, validade, {@code sub} presente e {@code typ} igual a {@code Bearer}. */
+  /**
+   * Emissor, validade, {@code sub} presente, {@code typ} igual a {@code Bearer} e {@code azp} igual
+   * a um dos clients do ARGOS.
+   */
   static OAuth2TokenValidator<Jwt> validator(String issuerUri) {
     return JwtValidators.createDefaultWithValidators(
         List.of(
             new JwtIssuerValidator(issuerUri),
             new JwtClaimValidator<Object>(
                 JwtClaimNames.SUB, subject -> subject instanceof String text && !text.isBlank()),
-            new JwtClaimValidator<Object>(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE::equals)));
+            new JwtClaimValidator<Object>(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE::equals),
+            new JwtClaimValidator<Object>(AUTHORIZED_PARTY_CLAIM, ALLOWED_CLIENTS::contains)));
   }
 
   private static RestTemplate rest() {

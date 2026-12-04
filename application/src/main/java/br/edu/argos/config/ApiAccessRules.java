@@ -39,6 +39,7 @@ final class ApiAccessRules {
           rule(POST, "/api/v1/enrollments", Access.PARTICIPANT),
           rule(POST, "/api/v1/connections/{id}/heartbeat", Access.PARTICIPANT),
           rule(POST, "/api/v1/connections/{id}/events", Access.PARTICIPANT),
+          rule(POST, "/api/v1/participations/{id}/leave", Access.PARTICIPANT),
           // Dashboard sem dono.
           rule(GET, "/api/v1/catalog", Access.DASHBOARD),
           rule(GET, "/api/v1/presets", Access.DASHBOARD),

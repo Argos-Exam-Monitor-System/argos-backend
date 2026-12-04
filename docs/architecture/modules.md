@@ -25,9 +25,9 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 | Módulo | Responsabilidades | Limites |
 | --- | --- | --- |
 | `auth` | Integração IAM/SUAP; usuários institucionais; identidade autenticada; perfis e permissões gerais; contratos de identidade. Desde a T07: validação do access token do Keycloak e conversão dos papéis (`auth.security.oidc`), e o contrato `auth :: api` com `AuthenticatedUser`, `CurrentUser`, `Role` e a porta `SessionOwnerLookup`. | Não implementa login próprio nem emissão manual de JWT. A federação com o SUAP é da T33. |
-| `sessions` | Criar, configurar e consultar sessões; códigos temporários; início e fim; políticas de monitoramento; categorias e regras de bloqueio da sessão. | É a autoridade sobre o ciclo de vida e a autorização temporal do monitoramento. |
+| `sessions` | Criar, configurar e consultar sessões; códigos temporários; início e fim; políticas de monitoramento; categorias e blacklist da sessão. | É a autoridade sobre o ciclo de vida e a autorização temporal do monitoramento. |
 | `presets` | Catálogo de itens de blacklist e presets compartilhados (T12, B3): `GET /catalog` e as rotas `/presets`; autor registrado; cópia com origem ao editar o preset de outro autor (RN-20); exclusão lógica (PD-08 do Plano v5.6). Dono das tabelas `catalogo_itens_blacklist`, `presets_blacklist` e `itens_preset`. | Não monta a blacklist da sessão nem a versão assinada: isso é da T13 e da T15, que leem o preset pelo `presets :: api` quando precisarem. |
-| `participation` | Solicitações de ingresso; identificação de participantes/dispositivos; vínculo sessão–participante–dispositivo; aprovação/rejeição pelo aplicador; estado de participação e conexão. | Não assume a propriedade do ciclo de vida da sessão ou da identidade institucional. |
+| `participation` | Solicitações de ingresso; identificação de participantes/computadores; vínculo sessão–participante–computador; aprovação/rejeição pelo professor; estado de participação e conexão. | Não assume a propriedade do ciclo de vida da sessão ou da identidade institucional. |
 | `events` | Recepção de eventos do cliente; validação do contexto autorizado; persistência; idempotência das retransmissões; histórico; regras e alertas. | Eventos e alertas são registros de apoio e não prova automática de fraude. |
 | `evidence` | Solicitar upload; autorizar temporariamente o armazenamento; metadados e referências; associação ao evento; consulta e acesso autorizado; futura integração MinIO/S3. | A captura da tela pertence ao cliente nativo. O backend recebe e controla acesso às referências/evidências. |
 | `realtime` | Distribuir notificações e atualizações para a dashboard; assinaturas de sessões; SSE; integração com eventos internos de negócio. | Sem SSE funcional nesta entrega; sem WebSocket ou broker externo para comunicação interna. |
@@ -45,6 +45,8 @@ O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais
 Por decisão da T05 (Opção A), os controllers e DTOs de exemplo do contrato v1 ficam em
 `application`, no pacote `br.edu.argos.contract.<area>`, e não em um módulo funcional. Esse
 pacote não tem `@ApplicationModule`, não importa nada dos módulos e só devolve exemplos fixos.
+Os controllers têm `@ExampleContract` e só existem nos profiles `local` e `test` (SPEC-007,
+revisão 1.1.0); fora deles, a rota não implementada responde 404.
 Desde a T07, as rotas seguem a matriz da SPEC-007; as de sessão continuam negadas até cada tarefa
 dona implementar a porta de propriedade, e as internas e o JWKS continuam fechados. A configuração OpenAPI fica em
 `br.edu.argos.config.OpenApiConfiguration` e o springdoc só é ligado no profile `local`.

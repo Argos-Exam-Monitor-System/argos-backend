@@ -3,6 +3,7 @@ package br.edu.argos.contract.coordination;
 import br.edu.argos.contract.common.CommonDtos.Page;
 import br.edu.argos.contract.common.ContractEnums.SessionStatus;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.session.SessionController;
 import br.edu.argos.contract.session.SessionDtos.Session;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo da consulta institucional (T28) (SPEC-006). */
 @RestController
+@ExampleContract
 @Tag(name = "Coordination")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class CoordinationController {

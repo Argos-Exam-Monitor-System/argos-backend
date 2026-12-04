@@ -4,6 +4,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import br.edu.argos.contract.common.CommonDtos.Page;
 import br.edu.argos.contract.common.ContractRoles;
+import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Contrato de exemplo da trilha de auditoria (T52) (SPEC-006). */
 @RestController
+@ExampleContract
 @Tag(name = "Audit")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class AuditController {

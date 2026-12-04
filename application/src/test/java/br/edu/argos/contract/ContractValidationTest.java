@@ -10,6 +10,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.core.type.filter.TypeFilter;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -78,6 +79,10 @@ class ContractValidationTest {
             return true;
           }
         };
+    // Os controllers de exemplo só existem nos profiles local e test (@ExampleContract).
+    var environment = new StandardEnvironment();
+    environment.setActiveProfiles("test");
+    scanner.setEnvironment(environment);
     scanner.addIncludeFilter(filter);
     var types = new ArrayList<Class<?>>();
     for (var basePackage : API_PACKAGES) {

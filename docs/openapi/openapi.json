@@ -1538,6 +1538,118 @@
         "x-argos-roles" : [ "professor", "coordenador" ]
       }
     },
+    "/api/v1/participations/{id}/leave" : {
+      "post" : {
+        "description" : "**Papéis:** participante.\n\nChamada pelo cliente do próprio participante, com token de participante (PD-05 do Plano v5.6). A API encerra a participação e a conexão sem alerta de desconexão, registra o evento do servidor `participant_left` e avisa a dashboard pelo SSE `participante`, com `kind: left`. Para voltar, o aluno pede ingresso de novo. Encerrar a participação é da T14, e o aviso pelo SSE, da T21.",
+        "operationId" : "leaveSession",
+        "parameters" : [ {
+          "description" : "Id da participação.",
+          "example" : "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Participation"
+                }
+              }
+            },
+            "description" : "Participação encerrada, no estado `ended`."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Credencial ausente, inválida ou expirada.",
+                  "instance" : "/api/v1/participations/{id}/leave",
+                  "status" : 401,
+                  "title" : "Não autenticado",
+                  "type" : "urn:argos:problem:unauthorized"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado.",
+            "headers" : {
+              "WWW-Authenticate" : {
+                "description" : "Bearer, ou Bearer error=\"invalid_token\" quando o token é inválido ou expirado (RFC 6750).",
+                "schema" : {
+                  "type" : "string",
+                  "example" : "Bearer"
+                }
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "O papel ou a propriedade do recurso não permite esta operação.",
+                  "instance" : "/api/v1/participations/{id}/leave",
+                  "status" : 403,
+                  "title" : "Acesso negado",
+                  "type" : "urn:argos:problem:forbidden"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A participação é de outro participante."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "O recurso não existe ou não está visível para o usuário.",
+                  "instance" : "/api/v1/participations/{id}/leave",
+                  "status" : 404,
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:argos:problem:not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Participação inexistente."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "A operação conflita com o estado atual do recurso.",
+                  "instance" : "/api/v1/participations/{id}/leave",
+                  "status" : 409,
+                  "title" : "Conflito de estado",
+                  "type" : "urn:argos:problem:conflict"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A participação não está aprovada ou já está encerrada."
+          }
+        },
+        "security" : [ {
+          "bearer-jwt" : [ ]
+        } ],
+        "summary" : "Sair da sessão antes do fim",
+        "tags" : [ "Participations" ],
+        "x-argos-roles" : [ "participante" ]
+      }
+    },
     "/api/v1/participations/{id}/reject" : {
       "post" : {
         "description" : "**Papéis:** professor, coordenador.\n\nSó o professor dono (RF-21). O participante pode pedir de novo, e a mesma participação volta a `pending` (PD-09 do Plano v5.6).",
@@ -5101,9 +5213,9 @@
       },
       "ParticipantChange" : {
         "type" : "string",
-        "description" : "Pedido, aprovado, conectado ou desconectado.",
+        "description" : "Pedido, aprovado, conectado, desconectado ou saída voluntária confirmada (PD-05 do Plano v5.6).",
         "example" : "approved",
-        "enum" : [ "requested", "approved", "connected", "disconnected" ]
+        "enum" : [ "requested", "approved", "connected", "disconnected", "left" ]
       },
       "ParticipantMessage" : {
         "required" : [ "kind", "occurred_at", "participant", "participation_id", "status" ],
@@ -6303,7 +6415,7 @@
       },
       "bearer-jwt" : {
         "bearerFormat" : "JWT",
-        "description" : "Access token do Keycloak (realm argos-dev no ambiente local), validado pelo emissor, pela assinatura e pela validade (SPEC-007). Papéis de realm_access.roles: professor, coordenador e participante; o coordenador também tem as funções do professor. Cada operação lista os papéis em x-argos-roles. Sem token ou com token inválido: 401 com WWW-Authenticate. Com o Keycloak indisponível: 503.",
+        "description" : "Access token do Keycloak (realm argos-dev no ambiente local), validado pelo emissor, pela assinatura, pela validade e pelo client (azp: argos-dashboard ou argos-client) (SPEC-007). Papéis de realm_access.roles: professor, coordenador e participante; o coordenador também tem as funções do professor. Cada operação lista os papéis em x-argos-roles. Sem token ou com token inválido: 401 com WWW-Authenticate. Com o Keycloak indisponível: 503.",
         "scheme" : "bearer",
         "type" : "http"
       }

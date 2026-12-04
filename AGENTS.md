@@ -20,10 +20,15 @@ JPA, configuração PostgreSQL/Flyway e à migration técnica inicial. A políti
 `/actuator/health` e nega os demais caminhos até que a integração institucional de
 identidade e autorização seja especificada e implementada.
 
-As fontes de produto que ainda precisam ser disponibilizadas estão registradas em
-[docs/reference/README.md](docs/reference/README.md). A arquitetura prevista no
-brief de adoção SDD e o estado efetivo do código são mantidos separadamente em
-[docs/reference/architecture.md](docs/reference/architecture.md).
+A fonte de verdade do projeto (escopo, requisitos, registro de decisões, contratos
+comuns, arquitetura, modelo de dados e testes) está em
+[argos-infra/docs/project](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project)
+e vale sobre qualquer documento local, issue ou cópia no Drive (`0312-Q15`, `0312-Q17`).
+Leia de lá o [registro de decisões](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project/decisoes.md),
+os [contratos comuns](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project/contratos/README.md)
+e o [glossário](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project/glossario.md)
+antes de implementar. Os documentos deste repositório descrevem o estado do código, e não
+o que o produto deve ser; em conflito, vale `docs/project`.
 
 ## Stack e comandos confirmados
 
@@ -63,7 +68,7 @@ O agregador Maven possui os módulos `application`, `auth`, `sessions`, `presets
 | `auth/` | Limite de identidade e autorização; ainda sem fluxo institucional implementado. |
 | `sessions/` | Limite para sessões e políticas de monitoramento. |
 | `presets/` | Catálogo de itens de blacklist e presets compartilhados (T12). |
-| `participation/` | Limite para participações, participantes e dispositivos. |
+| `participation/` | Limite para participações, participantes e computadores. |
 | `events/` | Limite para eventos e alertas. |
 | `evidence/` | Limite para metadados e acesso autorizado a evidências. |
 | `realtime/` | Limite para atualizações da dashboard; SSE é futuro. |
@@ -78,10 +83,10 @@ camadas, módulos ou dependências para necessidades ainda não autorizadas.
 
 ## Fonte de verdade documental
 
-- Referências e limitações de fontes: [docs/reference/](docs/reference/README.md)
+- Fonte de verdade do projeto, que vale sobre os documentos locais: [argos-infra/docs/project](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project)
+- Registro de decisões, inclusive as pendentes: [decisoes.md](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project/decisoes.md)
 - Especificações versionadas por issue: [docs/specs/](docs/specs/README.md)
 - Template de spec: [docs/specs/TEMPLATE.md](docs/specs/TEMPLATE.md)
-- Decisões pendentes: [docs/reference/pending-decisions.md](docs/reference/pending-decisions.md)
 - ADRs: [docs/adr/](docs/adr/README.md)
 - Documentação técnica existente: [docs/architecture/](docs/architecture/modules.md)
 

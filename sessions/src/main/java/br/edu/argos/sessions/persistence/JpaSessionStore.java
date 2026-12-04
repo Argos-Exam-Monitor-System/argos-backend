@@ -1,0 +1,96 @@
+package br.edu.argos.sessions.persistence;
+
+import br.edu.argos.sessions.domain.BlacklistVersion;
+import br.edu.argos.sessions.domain.Session;
+import br.edu.argos.sessions.domain.SessionStatus;
+import br.edu.argos.sessions.persistence.entities.SessaoAvaliacao;
+import br.edu.argos.sessions.persistence.entities.StatusSessaoAvaliacao;
+import br.edu.argos.sessions.persistence.mappers.SessionEntityMapper;
+import br.edu.argos.sessions.persistence.repositories.SessaoAvaliacaoRepository;
+import br.edu.argos.sessions.ports.SessionPage;
+import br.edu.argos.sessions.ports.SessionStore;
+import jakarta.persistence.EntityManager;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Repository;
+
+/** Sessões e versões da blacklist nas tabelas {@code sessoes_avaliacao} e {@code versoes_…}. */
+@Repository
+class JpaSessionStore implements SessionStore {
+
+  private static final Sort NEWEST_FIRST =
+      Sort.by(Sort.Order.desc("criadoEm"), Sort.Order.desc("id"));
+
+  private final SessaoAvaliacaoRepository sessions;
+  private final EntityManager entityManager;
+
+  JpaSessionStore(SessaoAvaliacaoRepository sessions, EntityManager entityManager) {
+    this.sessions = sessions;
+    this.entityManager = entityManager;
+  }
+
+  @Override
+  public Optional<Session> find(UUID id) {
+    return sessions.findById(id).map(SessionEntityMapper::toDomain);
+  }
+
+  @Override
+  public Optional<Session> findForUpdate(UUID id) {
+    return sessions.findForUpdate(id).map(SessionEntityMapper::toDomain);
+  }
+
+  @Override
+  public void save(Session session) {
+    sessions
+        .findById(session.id())
+        .ifPresentOrElse(
+            entity -> SessionEntityMapper.apply(session, entity),
+            () ->
+                entityManager.persist(
+                    SessionEntityMapper.apply(
+                        session,
+                        new SessaoAvaliacao(
+                            session.id(), session.teacherId(), session.createdAt()))));
+  }
+
+  @Override
+  public void saveBlacklistVersion(BlacklistVersion version) {
+    entityManager.persist(SessionEntityMapper.toEntity(version));
+  }
+
+  @Override
+  public SessionPage findByTeacher(UUID teacherId, SessionStatus status, int page, int size) {
+    var request = PageRequest.of(page, size, NEWEST_FIRST);
+    var result =
+        status == null
+            ? sessions.findAllByProfessorId(teacherId, request)
+            : sessions.findAllByProfessorIdAndStatus(
+                teacherId, SessionEntityMapper.status(status), request);
+    return new SessionPage(
+        result.getContent().stream().map(SessionEntityMapper::toDomain).toList(),
+        page,
+        size,
+        result.getTotalElements(),
+        result.getTotalPages());
+  }
+
+  @Override
+  public List<UUID> findExpired(Instant now) {
+    return sessions.findExpiredIds(StatusSessaoAvaliacao.finalizada, now);
+  }
+
+  @Override
+  public boolean isCodeInUse(String codeHash) {
+    return !sessions.findIdsByOpenCodeHash(codeHash, StatusSessaoAvaliacao.finalizada).isEmpty();
+  }
+
+  @Override
+  public Optional<UUID> findOpenByCodeHash(String codeHash) {
+    return sessions.findIdsByOpenCodeHash(codeHash, StatusSessaoAvaliacao.finalizada).stream()
+        .findFirst();
+  }
+}

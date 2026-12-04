@@ -1,6 +1,9 @@
 package br.edu.argos.support;
 
 import br.edu.argos.contract.common.ExampleValues;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
 /**
@@ -9,8 +12,12 @@ import java.util.Map;
  */
 public final class ExampleRequests {
 
-  /** Horário-limite futuro, por causa do {@code @Future}. */
-  public static final String FUTURE_DEADLINE = "2099-12-03T15:00:00Z";
+  /**
+   * Horário-limite futuro e dentro das 4 h depois do início (PT-PD-14; SPEC-011), calculado quando
+   * a classe é carregada.
+   */
+  public static final String FUTURE_DEADLINE =
+      Instant.now().plus(Duration.ofHours(2)).truncatedTo(ChronoUnit.SECONDS).toString();
 
   private static final Map<String, String> BODIES =
       Map.of(

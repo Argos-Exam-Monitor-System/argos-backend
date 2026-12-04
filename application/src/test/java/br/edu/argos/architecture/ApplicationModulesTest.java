@@ -28,7 +28,7 @@ class ApplicationModulesTest {
     var allowedDependencies =
         Map.of(
             "auth", Set.<String>of(),
-            "sessions", Set.of("auth :: api"),
+            "sessions", Set.of("auth :: api", "presets :: api"),
             "presets", Set.of("auth :: api"),
             "participation", Set.of("auth :: api", "sessions :: api"),
             "events", Set.of("sessions :: api", "participation :: api"),

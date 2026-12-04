@@ -15,9 +15,9 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          # Emissor do realm (SPEC-007, seção 7.2). A descoberta só acontece no primeiro token, então
-          # a API sobe sem o Keycloak. O "iss" segue o host do login: use localhost, não 127.0.0.1.
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/argos-dev}
+          # Emissor do realm (SPEC-007, seção 7.2). Obrigatório fora do profile local: sem
+          # KEYCLOAK_ISSUER_URI a aplicação não sobe. A descoberta só acontece no primeiro token.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
   web:
     # Mensagens de validação sempre em português, independentemente do Accept-Language (SPEC-007).
     locale: pt_BR

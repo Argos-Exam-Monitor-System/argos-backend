@@ -13,3 +13,9 @@ spring:
       - org.springframework.modulith.events.config.EventPublicationAutoConfiguration
   flyway:
     enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Endereço inalcançável: os testes que validam tokens informam o emissor falso.
+          issuer-uri: http://127.0.0.1:9/realms/argos-test

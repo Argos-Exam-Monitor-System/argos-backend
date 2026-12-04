@@ -18,6 +18,15 @@ public interface UserDirectory {
    */
   Optional<UserSummary> registerCurrentUser();
 
+  /**
+   * Usuário da requisição atual, se já registrado, sem registrá-lo. As leituras usam este método
+   * (SPEC-011, seção 7.2).
+   */
+  Optional<UserSummary> findCurrentUser();
+
+  /** {@code identity_subject} do usuário, para resolver o dono de uma sessão (SPEC-011). */
+  Optional<String> findSubject(UUID id);
+
   /** Usuários encontrados entre os ids pedidos; os ids inexistentes ficam de fora. */
   Map<UUID, UserSummary> findByIds(Collection<UUID> ids);
 }

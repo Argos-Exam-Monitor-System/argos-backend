@@ -1,16 +1,21 @@
 package br.edu.argos.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import br.edu.argos.auth.api.UserDirectory;
+import br.edu.argos.auth.api.UserSummary;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.ExampleRequests;
+import br.edu.argos.support.WithoutDatabase;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,10 +43,14 @@ import tools.jackson.databind.JsonNode;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
+@WithoutDatabase
 @Import(ApiErrorHandlingTest.ErrorProbe.class)
 class ApiErrorHandlingTest {
 
   @Autowired private WebApplicationContext context;
+
+  /** Mock de {@code WithoutDatabase}: o preset válido chega ao caso de uso da T12. */
+  @Autowired private UserDirectory users;
 
   private MockMvc mvc;
 
@@ -142,6 +151,10 @@ class ApiErrorHandlingTest {
             status(
                 postJson("/api/v1/sessions/" + ExampleValues.SESSION_ID + "/reports", individual)))
         .isEqualTo(202);
+    when(users.registerCurrentUser())
+        .thenReturn(
+            Optional.of(new UserSummary(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME)));
+
     assertThat(status(postJson("/api/v1/presets", freeItem))).isEqualTo(201);
   }
 

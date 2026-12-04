@@ -2,7 +2,19 @@ package br.edu.argos.security;
 
 import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
+import br.edu.argos.auth.api.UserDirectory;
+import br.edu.argos.auth.api.UserSummary;
+import br.edu.argos.contract.common.ExampleValues;
+import br.edu.argos.presets.domain.AuthorType;
+import br.edu.argos.presets.domain.CatalogCategory;
+import br.edu.argos.presets.domain.CatalogItem;
+import br.edu.argos.presets.domain.Preset;
+import br.edu.argos.presets.domain.PresetItem;
+import br.edu.argos.presets.ports.CatalogStore;
+import br.edu.argos.presets.ports.PresetStore;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.ExampleRequests;
 import br.edu.argos.support.ExampleSessionOwners;
@@ -16,13 +28,16 @@ import java.util.Date;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -35,6 +50,11 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <p>Com {@link ExampleSessionOwners}, as sessões de exemplo pertencem ao professor A: CT-069,
  * CT-092 e CT-093 verificam a regra com um dono falso; o caso completo é da T13, T14 e T21.
+ *
+ * <p>As rotas de catálogo e presets já têm a implementação da T12, que depende do banco. Aqui as
+ * portas com banco são mocks ({@code WithoutDatabase}) que devolvem o preset de exemplo, de que
+ * todo chamador é o autor: a matriz verifica só a regra de rota. As regras de autoria, cópia e
+ * exclusão são verificadas com PostgreSQL em {@code PresetsApiIntegrationTest} (SPEC-010).
  */
 @Import(ExampleSessionOwners.class)
 class ApiAuthorizationMatrixTest extends ApiHttpTest {
@@ -137,6 +157,36 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
           EnumSet.of(Caller.COORDINATOR, Caller.COORDINATOR_OWNER),
           Rule.CLOSED,
           EnumSet.noneOf(Caller.class));
+
+  @Autowired private UserDirectory users;
+  @Autowired private PresetStore presets;
+  @Autowired private CatalogStore catalog;
+
+  @BeforeEach
+  void examplePresets() {
+    var author = new UserSummary(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME);
+    var item =
+        new CatalogItem(
+            ExampleValues.CATALOG_ITEM, "Programa de IA Exemplo", CatalogCategory.PROGRAM, "{}");
+    var preset =
+        new Preset(
+            ExampleValues.PRESET,
+            "Programação sem IA",
+            AuthorType.TEACHER,
+            author.id(),
+            null,
+            List.of(new PresetItem(ExampleValues.PRESET_ITEM, item.id(), null)),
+            ExampleValues.at(ExampleValues.CREATED_AT),
+            null,
+            null);
+    when(users.registerCurrentUser()).thenReturn(Optional.of(author));
+    when(users.findByIds(any())).thenReturn(Map.of(author.id(), author));
+    when(catalog.findAllActive()).thenReturn(List.of(item));
+    when(catalog.findActiveByIds(any())).thenReturn(Map.of(item.id(), item));
+    when(catalog.findByIds(any())).thenReturn(Map.of(item.id(), item));
+    when(presets.findAllAvailable()).thenReturn(List.of(preset));
+    when(presets.findAvailable(ExampleValues.PRESET)).thenReturn(Optional.of(preset));
+  }
 
   @Test
   void everyDocumentedOperationHasARule() {

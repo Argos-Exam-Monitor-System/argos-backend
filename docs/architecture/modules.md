@@ -2,7 +2,7 @@
 
 ## Estado desta fundação
 
-Há um pai/agregador Maven e sete projetos filhos: `application`, `auth`, `sessions`, `participation`, `events`, `evidence` e `realtime`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns e ainda não possuem regras ou casos de uso implementados.
+Há um pai/agregador Maven e oito projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `events`, `evidence` e `realtime`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. O primeiro com casos de uso implementados é `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)).
 
 Os limites funcionais são reconhecidos por packages anotados, mesmo estando em projetos Maven separados. Cada módulo contém:
 
@@ -26,6 +26,7 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 | --- | --- | --- |
 | `auth` | Integração IAM/SUAP; usuários institucionais; identidade autenticada; perfis e permissões gerais; contratos de identidade. Desde a T07: validação do access token do Keycloak e conversão dos papéis (`auth.security.oidc`), e o contrato `auth :: api` com `AuthenticatedUser`, `CurrentUser`, `Role` e a porta `SessionOwnerLookup`. | Não implementa login próprio nem emissão manual de JWT. A federação com o SUAP é da T33. |
 | `sessions` | Criar, configurar e consultar sessões; códigos temporários; início e fim; políticas de monitoramento; categorias e blacklist da sessão. | É a autoridade sobre o ciclo de vida e a autorização temporal do monitoramento. |
+| `presets` | Catálogo de itens de blacklist e presets compartilhados (T12, B3): `GET /catalog` e as rotas `/presets`; autor registrado; cópia com origem ao editar o preset de outro autor (RN-20); exclusão lógica (PD-08 do Plano v5.6). Dono das tabelas `catalogo_itens_blacklist`, `presets_blacklist` e `itens_preset`. | Não monta a blacklist da sessão nem a versão assinada: isso é da T13 e da T15, que leem o preset pelo `presets :: api` quando precisarem. |
 | `participation` | Solicitações de ingresso; identificação de participantes/computadores; vínculo sessão–participante–computador; aprovação/rejeição pelo professor; estado de participação e conexão. | Não assume a propriedade do ciclo de vida da sessão ou da identidade institucional. |
 | `events` | Recepção de eventos do cliente; validação do contexto autorizado; persistência; idempotência das retransmissões; histórico; regras e alertas. | Eventos e alertas são registros de apoio e não prova automática de fraude. |
 | `evidence` | Solicitar upload; autorizar temporariamente o armazenamento; metadados e referências; associação ao evento; consulta e acesso autorizado; futura integração MinIO/S3. | A captura da tela pertence ao cliente nativo. O backend recebe e controla acesso às referências/evidências. |
@@ -35,7 +36,7 @@ O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os fut
 
 ## Composição em application
 
-`br.edu.argos.ArgosApplication` inicializa o contexto e realiza o component scan de `br.edu.argos`. O projeto compõe os seis JARs funcionais, os starters MVC/Validation/Security/Actuator, profiles e configurações transversais em `br.edu.argos.config`. Não contém UseCases ou regras de negócio.
+`br.edu.argos.ArgosApplication` inicializa o contexto e realiza o component scan de `br.edu.argos`. O projeto compõe os sete JARs funcionais, os starters MVC/Validation/Security/Actuator, profiles e configurações transversais em `br.edu.argos.config`. Não contém UseCases ou regras de negócio.
 
 O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais verificam arquitetura e política HTTP. O profile `local` permite iniciar o artefato empacotado em loopback. O health permanece anônimo. As rotas `/api/**` exigem o token do Keycloak e seguem a matriz rota → regra da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md), aplicada em `br.edu.argos.config` junto com o tratamento de erros em ProblemDetail; as demais URLs continuam negadas.
 
@@ -50,7 +51,10 @@ Desde a T07, as rotas seguem a matriz da SPEC-007; as de sessão continuam negad
 dona implementar a porta de propriedade, e as internas e o JWKS continuam fechados. A configuração OpenAPI fica em
 `br.edu.argos.config.OpenApiConfiguration` e o springdoc só é ligado no profile `local`.
 
-Cada tarefa dona (T12, T13, T14, T15, T20, T21, T23, T27, T28, T51, T52 e T54) move o
+A T12 já moveu `catalog` e `preset` para o módulo `presets`. Os tipos que essas rotas
+compartilham com áreas ainda de exemplo (`UserRef`, `RecognitionRules` e os enums) foram
+copiados com as mesmas anotações em `presets.http.dto.SharedSchemas`, e o `openapi.json` não
+mudou. Cada tarefa dona restante (T13, T14, T15, T20, T21, T23, T27, T28, T51, T52 e T54) move o
 controller e os DTOs da sua área para o módulo dono ao implementar a regra, mantendo o
 contrato publicado ou regenerando `docs/openapi/openapi.json` com revisão. Quando a última
 área sair, o pacote `br.edu.argos.contract` é removido. A tabela de destino está na seção 7.2
@@ -97,6 +101,6 @@ Um UseCase não depende de DTOs HTTP, controllers, adapters de infraestrutura ne
 
 Consumidores de outro módulo só podem usar `<outroModulo>.api`. É proibido importar `domain`, `usecases`, `http`, `persistence` ou demais packages internos de outro módulo, mesmo que suas classes sejam `public` para uso dentro do próprio módulo.
 
-Comunicação síncrona usa APIs públicas; notificações podem usar eventos de aplicação publicados como contratos. Não é necessário RabbitMQ para isso. As permissões máximas estão em [dependencies.md](dependencies.md). Na fundação, nenhuma dependência Maven entre os seis módulos foi adicionada.
+Comunicação síncrona usa APIs públicas; notificações podem usar eventos de aplicação publicados como contratos. Não é necessário RabbitMQ para isso. As permissões máximas estão em [dependencies.md](dependencies.md). A primeira dependência Maven entre módulos funcionais é `presets → auth`, pelo `auth :: api` (SPEC-010).
 
 O Rota Fácil foi uma referência para nomes e separação de projetos, conforme a solicitação de implementação. Esta organização define seus próprios limites e não depende de código ou componentes desse projeto.

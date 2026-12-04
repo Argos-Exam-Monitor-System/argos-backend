@@ -31,4 +31,16 @@ public class Usuario {
   private Instant criadoEm;
 
   protected Usuario() {}
+
+  public UUID getId() {
+    return id;
+  }
+
+  public String getIdentitySubject() {
+    return identitySubject;
+  }
+
+  public String getNomeCompleto() {
+    return nomeCompleto;
+  }
 }

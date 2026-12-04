@@ -1,0 +1,26 @@
+package br.edu.argos.support;
+
+import br.edu.argos.auth.api.UserDirectory;
+import br.edu.argos.presets.ports.CatalogStore;
+import br.edu.argos.presets.ports.PresetStore;
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Inherited;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+/**
+ * Contexto do profile {@code test}, que sobe sem datasource e sem EntityManager (SPEC-009). As
+ * portas que dependem do banco viram mocks, para que o contexto HTTP suba; sem configuração, elas
+ * respondem vazio. O comportamento real dessas portas é verificado com PostgreSQL via
+ * Testcontainers (SPEC-010, {@code PresetsApiIntegrationTest}). Cada tarefa que criar uma porta com
+ * banco a acrescenta aqui.
+ */
+@Documented
+@Inherited
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@MockitoBean(types = {UserDirectory.class, PresetStore.class, CatalogStore.class})
+public @interface WithoutDatabase {}

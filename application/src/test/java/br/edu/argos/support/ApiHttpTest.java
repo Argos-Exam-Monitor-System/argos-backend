@@ -26,6 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@WithoutDatabase
 public abstract class ApiHttpTest {
 
   public static final String ISSUER_PROPERTY =

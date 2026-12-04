@@ -845,7 +845,7 @@ Push e PR só com autorização.
 | Numeração PD duplicada | Documentação | O Plano v5.6 e o `pending-decisions.md` usam os mesmos números (PD-01 em diante). Esta spec sempre qualifica a origem. Unificar quando as fontes forem transcritas. | PENDENTE |
 | PD-14 do Plano v5.6 (SUAP/Keycloak indisponível, expiração do token) | Decisão | Semântica de `401` durante a sessão. | PENDENTE |
 | PD-05 do Plano v5.6 (sair da sessão) | Decisão | Nenhuma rota documentada; se aprovado, entra uma rota nova. | PENDENTE |
-| Risco da Opção A | Risco | Depois da T07, uma rota liberada cujo controller ainda seja exemplo devolve dados fictícios. A tarefa dona precisa trocar o exemplo antes de liberar a rota fora do ambiente local. | ABERTO |
+| Risco da Opção A | Risco | Depois da T07, uma rota liberada cujo controller ainda seja exemplo devolve dados fictícios. A tarefa dona precisa trocar o exemplo antes de liberar a rota fora do ambiente local. | MITIGADO pela revisão 1.1.0 da SPEC-007: os controllers de exemplo só existem nos profiles `local` e `test`. |
 | Fontes oficiais fora de `docs/reference/` | Limitação | A rastreabilidade cita documentos ainda não versionados no repositório. | PENDENTE (conversão adiada) |
 
 Itens do contrato que não estão no planejamento. O planejamento trata os nomes como

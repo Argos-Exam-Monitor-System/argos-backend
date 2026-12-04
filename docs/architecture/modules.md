@@ -44,6 +44,8 @@ O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais
 Por decisão da T05 (Opção A), os controllers e DTOs de exemplo do contrato v1 ficam em
 `application`, no pacote `br.edu.argos.contract.<area>`, e não em um módulo funcional. Esse
 pacote não tem `@ApplicationModule`, não importa nada dos módulos e só devolve exemplos fixos.
+Os controllers têm `@ExampleContract` e só existem nos profiles `local` e `test` (SPEC-007,
+revisão 1.1.0); fora deles, a rota não implementada responde 404.
 Desde a T07, as rotas seguem a matriz da SPEC-007; as de sessão continuam negadas até cada tarefa
 dona implementar a porta de propriedade, e as internas e o JWKS continuam fechados. A configuração OpenAPI fica em
 `br.edu.argos.config.OpenApiConfiguration` e o springdoc só é ligado no profile `local`.

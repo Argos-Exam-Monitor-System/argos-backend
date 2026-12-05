@@ -126,6 +126,36 @@ public record Connection(
         endedAt);
   }
 
+  /**
+   * Última sequência informada no heartbeat (SPEC-015, seção 7.9, Q-10). Guarda o valor informado,
+   * mesmo menor: o recuo é sinalizado uma vez, no heartbeat que o trouxe, e os seguintes comparam
+   * com o novo valor. Conexão encerrada não muda.
+   */
+  public Connection reportSequence(long reported) {
+    if (!isOpen() || reported == lastSequence) {
+      return this;
+    }
+    return new Connection(
+        id,
+        participationId,
+        computerId,
+        os,
+        windowsUser,
+        windowsUserMismatch,
+        initialState,
+        status,
+        swapAuthorizedBy,
+        joinedAt,
+        lastSeenAt,
+        reported,
+        endedAt);
+  }
+
+  /** O cliente informou uma última sequência menor que a guardada (CT-097; SPEC-015, Q-10). */
+  public boolean regressesTo(long reported) {
+    return isOpen() && reported < lastSequence;
+  }
+
   /** Sem heartbeat por mais de 15 s (RNF-31; SPEC-014, seção 7.6). */
   public Connection disconnect() {
     if (!isOpen()) {

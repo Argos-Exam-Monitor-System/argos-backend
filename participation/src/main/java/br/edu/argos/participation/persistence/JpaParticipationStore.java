@@ -114,6 +114,11 @@ class JpaParticipationStore implements ParticipationStore {
   }
 
   @Override
+  public Optional<Connection> findConnection(UUID id) {
+    return connections.findById(id).map(ParticipationEntityMapper::toDomain);
+  }
+
+  @Override
   public Optional<Connection> findConnectionForUpdate(UUID id) {
     return connections.findForUpdate(id).map(ParticipationEntityMapper::toDomain);
   }

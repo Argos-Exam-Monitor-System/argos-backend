@@ -5,6 +5,7 @@ import br.edu.argos.auth.api.ProofTokenRequest;
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.participation.api.ChaveHmacEntregue;
 import br.edu.argos.participation.api.ParticipanteReconectado;
+import br.edu.argos.participation.api.SequenciaRegredida;
 import br.edu.argos.participation.domain.Connection;
 import br.edu.argos.participation.domain.HmacKeyDerivation;
 import br.edu.argos.participation.domain.Participation;
@@ -18,7 +19,6 @@ import br.edu.argos.sessions.api.SessionMonitoring;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -28,7 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Sinal de presença da conexão (RNF-31, RF-25; SPEC-014, seções 7.2 e 7.3). Atualiza a presença e
  * devolve o estado vigente; com monitoramento autorizado (sessão em andamento, participação
  * aprovada, conexão aberta; RN-06, RN-07), entrega a blacklist assinada quando a versão do cliente
- * é outra, o token da prova e, se o cliente não tiver, uma chave HMAC nova (PT-PD-06).
+ * é outra, o token da prova e, se o cliente não tiver, uma chave HMAC nova (PT-PD-06). Guarda a
+ * última sequência informada e sinaliza o recuo dela (CT-097; SPEC-015, seção 7.9, Q-10).
  */
 @Service
 public class HeartbeatUseCase {
@@ -83,7 +84,17 @@ public class HeartbeatUseCase {
             .orElseThrow(ParticipationNotFoundException::new);
 
     if (connection.isOpen()) {
-      var seen = connection.seen(now);
+      if (connection.regressesTo(command.lastSequence())) {
+        events.publishEvent(
+            new SequenciaRegredida(
+                participation.id(),
+                participation.sessionId(),
+                connection.id(),
+                connection.lastSequence(),
+                command.lastSequence(),
+                now));
+      }
+      var seen = connection.seen(now).reportSequence(command.lastSequence());
       store.saveConnection(seen);
       if (connection.isOffline()) {
         events.publishEvent(
@@ -144,8 +155,7 @@ public class HeartbeatUseCase {
 
   /** Conexão encerrada ainda é a mais recente da participação: recusa, saída ou fim (Q-05). */
   private boolean isLatest(Connection connection) {
-    List<Connection> all = store.findConnections(List.of(connection.participationId()));
-    return all.getLast().id().equals(connection.id());
+    return ConnectionHistory.isLatest(store, connection);
   }
 
   /** Cada entrega é uma chave nova e um {@code hmac_key_reissued} (PT-PD-06; P-01, Q-12). */

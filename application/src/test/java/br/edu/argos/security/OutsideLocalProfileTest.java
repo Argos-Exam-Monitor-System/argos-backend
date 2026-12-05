@@ -47,6 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
     properties = {
       "server.address=127.0.0.1",
       "spring.flyway.enabled=false",
+      "argos.security.allow-ephemeral-secrets=true",
       // Banco declarado, nunca alcançado: o contexto sobe com os repositórios JPA de qualquer
       // módulo, sem depender de quais tarefas já criaram portas com banco, e nenhum caso
       // deste teste chega ao banco.

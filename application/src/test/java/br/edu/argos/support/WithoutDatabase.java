@@ -3,6 +3,7 @@ package br.edu.argos.support;
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.events.ports.ServerEventStore;
 import br.edu.argos.participation.ports.ParticipationStore;
+import br.edu.argos.persistence.report.ReportGenerationReservations;
 import br.edu.argos.presets.ports.CatalogStore;
 import br.edu.argos.presets.ports.PresetStore;
 import br.edu.argos.sessions.ports.SessionStore;
@@ -33,6 +34,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       CatalogStore.class,
       SessionStore.class,
       ParticipationStore.class,
-      ServerEventStore.class
+      ServerEventStore.class,
+      ReportGenerationReservations.class
     })
 public @interface WithoutDatabase {}

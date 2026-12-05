@@ -19,8 +19,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * portas que dependem do banco viram mocks, para que o contexto HTTP suba; sem configuração, elas
  * respondem vazio. O comportamento real dessas portas é verificado com PostgreSQL via
  * Testcontainers (SPEC-010 e SPEC-011, {@code PresetsApiIntegrationTest} e {@code
- * SessionsApiIntegrationTest} e SPEC-013, {@code ParticipationApiIntegrationTest}). Cada tarefa que
- * criar uma porta com banco a acrescenta aqui.
+ * SessionsApiIntegrationTest} e SPEC-013, {@code ParticipationApiIntegrationTest}). A T52 substitui
+ * também o repositório interno de auditoria, conforme B3; sua persistência real é exercitada por
+ * AuditIntegrationTest. Cada tarefa que criar um componente com banco o acrescenta aqui.
  */
 @Documented
 @Inherited
@@ -33,6 +34,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       CatalogStore.class,
       SessionStore.class,
       ParticipationStore.class,
-      ServerEventStore.class
+      ServerEventStore.class,
+      br.edu.argos.audit.persistence.AuditRepository.class
     })
 public @interface WithoutDatabase {}

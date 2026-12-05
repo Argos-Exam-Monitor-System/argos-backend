@@ -113,6 +113,11 @@ aberto. Um aviso que chega antes do evento é guardado e completado depois (EVD-
 
 ## `api.relatorios.gerar`
 
+O contrato Java interno `reports :: api` (`RelatorioSolicitado`, issue #22) e seu consumo
+pela T52 estão em [eventos de aplicação](application-events.md). A T52 não implementa
+publicação no RabbitMQ nem o produtor HTTP da T27.
+
+
 A API publica esta mensagem quando registra o pedido de `POST /api/v1/sessions/{id}/reports`.
 O Serviço de Relatórios busca os dados nas rotas internas da API com a API key (T51) e lê
 os prints no MinIO pela `storage_key` que essas rotas devolvem.

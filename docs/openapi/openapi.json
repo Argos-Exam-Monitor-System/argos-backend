@@ -72,7 +72,7 @@
     },
     "/api/v1/audit" : {
       "get" : {
-        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros: Proposta.",
+        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros exatos combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
         "operationId" : "listAudit",
         "parameters" : [ {
           "description" : "Filtra pela sessão.",
@@ -98,6 +98,8 @@
           "name" : "action",
           "required" : false,
           "schema" : {
+            "maxLength" : 80,
+            "minLength" : 1,
             "type" : "string"
           }
         }, {
@@ -4284,7 +4286,8 @@
             "additionalProperties" : true,
             "description" : "Detalhes da ação.",
             "example" : {
-              "previous_status" : "pending"
+              "connection_id" : "ad170000-0000-4000-8000-000000000005",
+              "late_entry" : false
             }
           },
           "entity" : {
@@ -4295,28 +4298,28 @@
           "entity_id" : {
             "type" : "string",
             "format" : "uuid",
-            "example" : "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b"
+            "example" : "ad170000-0000-4000-8000-000000000004"
           },
           "id" : {
             "type" : "string",
             "format" : "uuid",
-            "example" : "7f6e5d4c-3b2a-4190-8f7e-6d5c4b3a2918"
+            "example" : "ad170000-0000-4000-8000-000000000001"
           },
           "occurred_at" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-12-03T12:59:10Z"
+            "example" : "2026-12-05T12:00:00Z"
           },
           "session_id" : {
             "type" : "string",
             "format" : "uuid",
-            "example" : "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+            "example" : "ad170000-0000-4000-8000-000000000003"
           },
           "user_id" : {
             "type" : "string",
             "description" : "Quem fez a ação.",
             "format" : "uuid",
-            "example" : "3c2b1a09-8f7e-4d6c-9b5a-493827160504"
+            "example" : "ad170000-0000-4000-8000-000000000002"
           }
         },
         "description" : "Registro da trilha de auditoria (DER: Auditoria; T52)."
@@ -5135,7 +5138,7 @@
             "example" : 1
           }
         },
-        "description" : "Página de resultados. Parâmetros `page` (a partir de 0) e `size` (padrão 50, máximo 200). Proposta."
+        "description" : "Página de registros de auditoria. page começa em 0; size padrão 50, máximo 200."
       },
       "PageEvent" : {
         "required" : [ "items", "page", "size", "total_items", "total_pages" ],

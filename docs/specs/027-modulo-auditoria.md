@@ -8,7 +8,7 @@
 | Issue | #27 |
 | Tarefa | T52 |
 | Tipo | Feature |
-| Status | APROVADA |
+| Status | EM REVISÃO |
 | Versão | 1.0 |
 | Responsável | @vix-git |
 | Sprint | Sprint 8 |
@@ -41,7 +41,8 @@ Implementar o módulo audit, responsável pela persistência de registros de aud
 - Issue #9 — T06.
 - SPEC-009.
 - Modelo relacional vigente.
-- Arquitetura B3 e B9.
+- Arquitetura B3 e B9: `ARGOS — Planejamento do argos-backend.pdf`, documento de
+  01/12/2026, disponibilizado fora do repositório em 05/12/2026; decisões nas páginas 6–8.
 - RNF-10 — Integridade histórica.
 - NFR-10 — Integridade histórica (registro).
 - Plano de Testes v5.6.
@@ -574,92 +575,523 @@ Diferenciar testes isolados de listener e testes ponta a ponta que acionam os pr
 
 ## 11. Plano de implementação
 
-- [ ] Ler AGENTS.md.
-- [ ] Conferir issue #27.
-- [ ] Confirmar dependência #9.
-- [ ] Conferir arquitetura e contratos.
-- [ ] Inspecionar modelo de auditoria existente.
-- [ ] Inventariar eventos produtores.
-- [ ] Implementar ou completar módulo audit.
-- [ ] Implementar persistência.
-- [ ] Implementar ouvintes.
-- [ ] Implementar consulta.
-- [ ] Implementar filtros.
-- [ ] Implementar autorização.
-- [ ] Validar integridade histórica.
-- [ ] Validar rollback e reprocessamento.
-- [ ] Executar testes unitários e de integração.
-- [ ] Executar verificações arquiteturais.
-- [ ] Executar análise estática.
-- [ ] Registrar evidências para T42.
-- [ ] Atualizar documentação.
+- [x] Ler AGENTS.md.
+- [x] Conferir issue #27.
+- [x] Confirmar dependência #9.
+- [x] Conferir integralmente B3/B9. Planejamento do backend recebido e lido em 05/12; conferência e adequação da T52 registradas abaixo.
+- [x] Inspecionar modelo de auditoria existente.
+- [x] Inventariar eventos produtores.
+- [x] Implementar ou completar módulo audit.
+- [x] Implementar persistência.
+- [x] Implementar ouvintes.
+- [x] Implementar consulta.
+- [x] Implementar filtros.
+- [x] Implementar autorização.
+- [x] Validar integridade histórica.
+- [x] Validar rollback e reprocessamento.
+- [x] Executar testes unitários e de integração.
+- [x] Executar verificações arquiteturais.
+- [x] Executar análise estática.
+- [x] Registrar evidências para T42.
+- [x] Atualizar documentação.
 - [ ] Abrir PR.
 - [ ] Confirmar CI verde.
 - [ ] Obter revisão.
 - [ ] Integrar à develop.
 
-## 12. Registro de implementação
+## 12. Registro de implementação e validação
 
-| Item | Valor |
-|---|---|
-| Módulo proprietário | audit |
-| Tabela física | A confirmar |
-| Entidade JPA | A confirmar |
-| Eventos consumidos | A confirmar |
-| Endpoint | GET /audit |
-| Filtros definitivos | A confirmar |
-| Estratégia de autorização | A confirmar |
-| Estratégia de idempotência | A confirmar |
-| Migration adicional | Somente se necessária |
+Implementação em 05/12/2026 na branch `feature/modulo-auditoria`, a partir da spec
+APROVADA v1.0. Status agora **EM REVISÃO**, sincronizado com o índice. Não houve
+commit, push, PR, merge nem alteração em outro repositório. A issue não está concluída.
 
-### Resultados
+### Diagnóstico e rastreabilidade das fontes
 
-Registrar cada teste com:
+| Fonte / requisito | Evidência encontrada | Decisão aplicada / limitação |
+| --- | --- | --- |
+| Issue #27 original | Consultada pelo `gh issue view 27 --repo Argos-Exam-Monitor-System/argos-backend --json title,body,state`: módulo audit, ouvintes, GET filtrável, NFR-10; status OPEN | Escopo da T52 preservado |
+| Dependência #9 / SPEC-009 | Issue CLOSED, critérios de integração marcados; V2 e entidades presentes no HEAD `43f8cc4` | Dependência técnica disponível; o status antigo da SPEC-009 não foi reinterpretado nem alterado |
+| Modelo T06 | `auditoria`: 8 colunas, PK UUID, FKs de usuário e sessão, JSON, TIMESTAMPTZ | Reutilização integral; entidade antes em `application` |
+| Maven / Modulith | Boot 4.1.2, Modulith 2.1.2, JDK 21; sete módulos funcionais anteriores; detecção explícita e `:: api` | `audit` proprietário; `reports` apenas contrato; nove módulos fechados, sem ciclos |
+| Registry | `spring-modulith-starter-jpa`, `event_publication` da V2, `completion-mode: update` | Reutilizado; nenhuma criação concorrente de schema, broker ou registry paralelo |
+| Arquitetura oficial disponível | `argos-infra/docs/project/arquitetura/{README.md,c4.drawio}`, decisões, glossário e contratos; árvore remota de develop conferida | Limites de API, identidade, minimização e eventos transacionais respeitados |
+| B3 e B9 integrais | Planejamento do backend de 01/12, recebido em 05/12: B3 nas páginas 6–7 e B9 na página 8, lidos integralmente | Pendência documental resolvida. B9 confirma listeners; B3 confirma propriedade das tabelas, referências por id e camadas enxutas. Auditoria adequada sem refatorar produtores |
+| Documentos externos examinados | `ARGOS — Planejamento do argos-backend.pdf` disponibilizado posteriormente pelo responsável; também foram examinados planejamento da infra, apresentação, ZIP e planilha antigos | O novo PDF supre os textos B3/B9 antes ausentes. Decisões posteriores versionadas e contratos vigentes continuam prevalecendo em caso de divergência |
+| T14 / PT-PD-09 | Quatro eventos oficiais em `participation :: api`, casos de uso HTTP reais, novo ingresso na mesma participação após recusa | Pedido, aprovação, recusa e saída auditados; a recusa permanece após reabertura |
+| T13 / 011-Q-07 | `SessaoEncerrada` publicado no encerramento manual/automático; horário original disponível, autor manual ausente | Acrescentados `endedBy` e identidade do evento; autor resolvido na origem. Automático usa nulo e horário-limite |
+| T27 / T51 | [Issue #22](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/22) nomeia `RelatorioSolicitado`; `messaging.md` define ids, tipo, solicitante e data. Controller é só exemplo | Listener implementado pelo contrato; nenhum produtor fictício. Teste E2E de relatório BLOCKED |
+| API T05 / T07 | `/api/v1/audit`, filtros session_id/user_id/action/from/to, Page, ProblemDetail; matriz COORDINATION já existente | Rota real substitui o exemplo, mantendo nomes e autorização; professor não recebe acesso institucional |
+| Plano de Testes v5.6 | Original convertido em `argos-infra/docs/project/testes/plano-de-testes.md`, tabela 10: NFR-10, RNF-10, “Tentativa de alteração não autorizada” → “Alteração impedida e consulta preservada” | Teste automatizado executa essa parte para a trilha audit; não afirma PASS integral do histórico ARGOS |
+| Migrations | V1 técnica, V2 modelo/registry, V3 catálogo já ocupadas | V4 exclusivamente com índices de consulta da auditoria; V2 não modificada |
+| Análise estática | Spotless, Checkstyle e verificação arquitetural presentes | Preservados. JaCoCo e SpotBugs não estão integrados neste checkout; não foram adicionados nem simulados |
 
-- Identificador.
-- Resultado esperado.
-- Resultado observado.
-- Comando utilizado.
-- Evidência.
-- Status.
+SHA-256 da V2 no HEAD e após a implementação, idêntico:
+`594284a4b40c336e3b48361c35ad454ac800ee2b75214a74254298a7ad9728fc`.
 
-Status permitidos:
+### Conferência do planejamento recebido posteriormente
 
-- PASS.
-- FAIL.
-- BLOCKED.
-- A EXECUTAR.
+Documento: `ARGOS — Planejamento do argos-backend.pdf`, de Murilo, 01/12/2026, 8 páginas,
+localizado no diretório pai do backend e lido integralmente em 05/12. SHA-256:
+`7db06c799cb2e04e81b648c3ba1efbeba980bfa91b1274e68f4c9b83345d761c`.
+O PDF permanece fora do repositório; nenhuma alteração foi feita no argos-infra.
 
-### Caso oficial
+| Trecho do planejamento | Conferência e atendimento na T52 |
+| --- | --- |
+| B3, pp. 6–7: módulos presets, reports e audit | Confirmado; audit possui tabela e consulta; reports contém somente o contrato exigido pelo listener enquanto o produtor T27 não existe |
+| B3 regra 1: efeitos colaterais por eventos do Modulith com registry | Confirmado nos seis listeners; transação, rollback, falha e recuperação já cobertos por integração |
+| B3 regra 2: cada módulo dono das tabelas, referências por id | Auditoria pertence a audit; tabela V2 preservada; referências UUID, sem associações JPA entre módulos |
+| B3 regra 3: entidade JPA como modelo, DTOs HTTP e ports somente externos | Ajustado em audit: entidade única, AuditRepository interno, sem AuditStore/AuditRecord/AuditPage; DTOs só na borda HTTP |
+| B9, p. 8: listeners de eventos, não Envers | Confirmado; quem, ação, momento e sessão são persistidos. A decisão não acrescenta catálogo de ações |
+| B3, pp. 2–3: SessaoIniciada, ParticipanteDesconectado, AlertaGerado, PrintRegistrado | São eventos previstos para os módulos produtores; não existem neste checkout e B9 não exige auditoria indistinta de todos eles. Não se inventaram contratos ou listeners |
+| B3: events passa a monitoring | Evolução da T20, já atribuída a ela na SPEC-006; renomeação transversal fora da T52. O módulo atual events permanece |
+| B3: externalizar RelatorioSolicitado em api.relatorios.gerar | Responsabilidade da T27. O texto confirma o contrato consumido, mas não fornece um produtor implementado; E2E continua BLOCKED |
+| B7: integração com PostgreSQL e RabbitMQ reais | PostgreSQL real executado pela T52; auditoria interna não usa RabbitMQ. Integração com broker fica com o produtor/externalizador T27 |
+| Pronto quando: peças reais no Compose, CI, revisão e integração | O documento não comprova execução dessas etapas. Insomnia/ambiente integrado, NFR-10 completo, CI e revisão continuam pendentes |
 
-| Caso | Status inicial |
-|---|---|
-| NFR-10 — Integridade histórica (registro) | A EXECUTAR |
+Não foi necessário acrescentar eventos auditáveis, alterar endpoint, filtros, autorização,
+migration ou payloads públicos. A alteração de código ficou na organização interna de audit
+e nos doubles dos testes sem banco; os testes de persistência continuam usando PostgreSQL real.
 
-### Pendências
+Validação após a adequação à B3: `./mvnw clean verify`, em 05/12/2026 às 18:45:51 -03:00,
+**BUILD SUCCESS — 784 testes, 0 falhas, 0 erros, 0 ignorados**. Os 29 casos da auditoria,
+a verificação arquitetural dos nove módulos, OpenAPI, autorização, rollback, reprocessamento
+e recuperação do registry passaram novamente. O JSON de exemplo abaixo e os arquivos de
+evidência refletem essa nova execução. `git diff --check` também passou.
 
-Registrar funcionalidades produtoras indisponíveis, contratos não encontrados e testes integrados ainda não executados.
+### Estrutura final e arquivos
+
+```text
+audit/
+  pom.xml
+  src/main/java/br/edu/argos/audit/
+    package-info.java
+    api/package-info.java
+    usecases/{AuditFilter,ListAuditUseCase}.java
+    listeners/AuditListeners.java
+    persistence/AuditRepository.java
+    persistence/entities/Auditoria.java
+    http/{AuditController,AuditDtos}.java
+reports/
+  pom.xml
+  src/main/java/br/edu/argos/reports/
+    package-info.java
+    api/{package-info,RelatorioSolicitado}.java
+```
+
+`Auditoria` saiu de `application/.../persistence/audit` e o controller saiu de
+`application/.../contract/audit`: não há mapeamento JPA nem rota duplicados. A entidade
+usa `@Immutable`, tem somente construtor/getters e mantém as 8 colunas da V2.
+`Auditoria` é também o modelo usado nos ouvintes e no caso de uso, conforme B3.
+`AuditRepository` possui apenas inserção append-only e busca, sem save/delete genéricos.
+Foram removidos a porta interna `AuditStore` e os modelos intermediários `AuditRecord` e
+`AuditPage`. A consulta usa `Page<Auditoria>` internamente; somente o controller monta DTOs.
+
+Arquivos existentes ajustados: POM pai e POM `application`; quatro eventos públicos de
+participação; `SessaoEncerrada` e `EndSessionUseCase`; testes `WithoutDatabase`,
+`ApiAuthorizationMatrixTest`, `SessionsApiIntegrationTest`,
+`PostgreSQLMigrationIntegrationTest` e `ApplicationModulesTest`; README, índice de specs,
+OpenAPI e documentação de arquitetura/mensageria. Novos: módulos acima,
+`V4__audit_query_indexes.sql`, `AuditIntegrationTest` e `docs/contracts/application-events.md`.
+As mudanças nos testes existentes preservam verificações e adaptam a propriedade da entidade,
+a nova migration, a identidade dos eventos e o repositório real da consulta.
+
+### Eventos, autoria, transação, idempotência e privacidade
+
+O [contrato de eventos](../contracts/application-events.md) documenta os seis eventos,
+campos exatos, fontes, construtores compatíveis, estratégias e limites:
+
+| Evento consumido | Ação gravada | Autor | Entidade / id | Tempo |
+| --- | --- | --- | --- | --- |
+| `IngressoSolicitado` | `participation.requested` | participantId | participation / participationId | requestedAt |
+| `ParticipanteAprovado` | `participation.approved` | approvedBy | participation / participationId | approvedAt |
+| `ParticipanteRecusado` | `participation.rejected` | rejectedBy | participation / participationId | rejectedAt |
+| `ParticipanteSaiu` | `participation.left` | participantId | participation / participationId | leftAt |
+| `SessaoEncerrada` | `session.ended` | endedBy; nulo no automático | session / sessionId | endedAt |
+| `RelatorioSolicitado` | `report.requested` | requestedBy | report / reportId | requestedAt |
+
+A sessão é sempre `sessionId`. O UUID do autor é interno e vem do produtor autenticado;
+`EndSessionUseCase` agora o captura por `UserDirectory`. O listener não lê SecurityContext.
+O automático não atribui falsamente a ação ao professor nem cria usuário de sistema.
+
+`@ApplicationModuleListener` aguarda o commit produtor e executa em transação nova.
+Falhas propagam e ficam no registry. O teste provoca uma FK de autor inexistente, verifica
+FAILED sem auditoria, corrige a pré-condição e usa `IncompleteEventPublications` com filtro
+para recuperar a publicação serializada. O registry termina a publicação e mantém o momento
+original. Não foi criado endpoint de administração/reprocessamento nem job de retry paralelo.
+
+A PK `auditoria.id` recebe o UUID estável `eventId` criado na origem, ou `reportId` na
+solicitação de relatório. `ON CONFLICT (id) DO NOTHING` é atômico, não altera registros
+existentes e preserva ações distintas com os mesmos demais atributos. Teste com duas
+transações simultâneas comprova a PK. Não há promessa de exactly-once do registry.
+Eventos legados sem eventId não podem ser deduplicados com segurança; autoria legada ausente
+permanece nula. A publicação simultânea do mesmo objeto duas vezes foi observada deixando uma
+publicação pendente no Modulith 2.1.2, mesmo com uma auditoria; produtores devem publicar uma
+vez e recuperar pelo registry, conforme o contrato documentado.
+
+Os detalhes são uma lista explícita de ids e indicadores do contrato. Não incluem credenciais,
+requisições completas, dados de ambiente/monitoramento ou código de ingresso. Testes verificam
+essa lista, a ausência do token real sintético e a preservação da recusa anterior.
+
+### Endpoint e parâmetros definitivos
+
+`GET /api/v1/audit`, somente coordenador autenticado. A matriz HTTP existente não mudou.
+Professor isolado e participante: 403. Sem token: 401 com WWW-Authenticate Bearer.
+Sem endpoints de inserção, alteração ou exclusão: POST/PUT/PATCH/DELETE em `/audit`
+e `/audit/{id}` são negados (403 para usuários autenticados), inclusive ao coordenador.
+
+| Parâmetro | Contrato |
+| --- | --- |
+| `session_id` | UUID opcional, igualdade com sessao_id |
+| `user_id` | UUID opcional, igualdade com usuario_id (autor) |
+| `action` | String opcional, 1–80 caracteres, não vazia/branca, comparação exata; ação desconhecida retorna página vazia |
+| `from` | Instant ISO-8601 opcional; ocorrido_em >= from |
+| `to` | Instant ISO-8601 opcional; ocorrido_em <= to; não pode anteceder from |
+| `page` | Inteiro >= 0, padrão 0; page × size deve caber no offset JPA |
+| `size` | Inteiro 1–200, padrão 50 |
+
+Filtros combinam por AND. Ordem fixa `ocorrido_em DESC, id DESC`; não há parâmetro de sort.
+O contrato existente já define os filtros; por isso não se acrescentaram filtros por entidade.
+Criteria/JPA aplica filtros e paginação no PostgreSQL, com parâmetros, sem carregar a tabela.
+A consulta usa transação read-only. A V4 indexa a ordem padrão e os prefixos sessão, autor e
+ação com a mesma ordem temporal, sem tocar dados ou constraints da V2.
+
+Envelope: `items`, `page`, `size`, `total_items`, `total_pages`; somente DTOs. UUIDs, datas,
+intervalos e paginação inválidos retornam 400 em `application/problem+json`:
+
+```json
+{
+  "type": "urn:argos:problem:validation-error",
+  "title": "Requisição inválida",
+  "status": 400,
+  "detail": "Um ou mais campos são inválidos.",
+  "instance": "/api/v1/audit",
+  "errors": [{"field":"to","message":"deve ser maior ou igual a from"}]
+}
+```
+
+Exemplo válido sem correspondência, executado nos testes:
+`GET /api/v1/audit?session_id=<UUID inexistente válido>` → 200:
+
+```json
+{"items":[],"page":0,"size":50,"total_items":0,"total_pages":0}
+```
+
+Exemplo real capturado no teste NFR-10 da execução final de `clean verify`, com dados
+sintéticos. Requisição:
+`GET /api/v1/audit?session_id=cb5638bd-0075-454c-8507-27ed495a9774`, Bearer do coordenador. Resposta 200:
+
+```json
+{
+  "items": [
+    {
+      "id": "742c1d2b-2919-40df-b556-d5777502016a",
+      "user_id": "8a94898a-caa4-41d2-98c9-2135a0e06740",
+      "session_id": "cb5638bd-0075-454c-8507-27ed495a9774",
+      "action": "participation.approved",
+      "entity": "participation",
+      "entity_id": "f79c127c-2b65-43b0-ad05-e8a042aeccd0",
+      "details": {
+        "late_entry": false,
+        "connection_id": "5745094d-2789-4294-b15a-ce5d12725398"
+      },
+      "occurred_at": "2026-12-05T21:45:30.087480Z"
+    },
+    {
+      "id": "14c96ff9-322d-471e-979f-e6f5ecb662f4",
+      "user_id": "7895aa12-3cf4-4101-88ab-a2593ac9aa74",
+      "session_id": "cb5638bd-0075-454c-8507-27ed495a9774",
+      "action": "participation.requested",
+      "entity": "participation",
+      "entity_id": "f79c127c-2b65-43b0-ad05-e8a042aeccd0",
+      "details": {
+        "late_entry": false,
+        "reopened": false,
+        "connection_id": "5745094d-2789-4294-b15a-ce5d12725398"
+      },
+      "occurred_at": "2026-12-05T21:45:30.066105Z"
+    }
+  ],
+  "page": 0,
+  "size": 50,
+  "total_items": 2,
+  "total_pages": 1
+}
+```
+
+Esses ids pertencem ao banco descartável desse teste; em outro ambiente, utilize os ids
+recebidos nas respectivas operações. O teste preservou exatamente o mesmo JSON antes e
+depois das 24 tentativas indevidas.
+
+### Comandos executados e resultados esperados/observados
+
+Na raiz do backend, JDK 21 e Docker acessível. Testcontainers cria PostgreSQL
+`postgres:16.6-alpine` e Flyway executa V1–V4 reais. Não usar profile `test` para os testes de
+persistência: ele exclui datasource. Nenhum teste abaixo foi ignorado.
+
+| Comando exato | Esperado | Observado |
+| --- | --- | --- |
+| `./mvnw spotless:apply` | Fontes formatadas sem alterar regras | PASS; diff revisado |
+| `./mvnw -pl application -am test -Dtest=AuditIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false` | Casos de auditoria, HTTP, rollback/replay/recuperação sem falhas | Rodada intermediária: 26 PASS; rodada combinada seguinte: 28 PASS. Versão final tem 29, todos executados no clean verify |
+| `./mvnw -pl application -am test -Dtest=AuditIntegrationTest,ApplicationModulesTest,OpenApiDocumentTest -Dsurefire.failIfNoSpecifiedTests=false -Dargos.openapi.update=true` | Atualizar contrato e validar integração/arquitetura | PASS: 40 testes na rodada anterior ao último caso de parâmetro em branco |
+| `./mvnw clean verify` | Build completo, testes anteriores, estilo e arquitetura aprovados | **BUILD SUCCESS; 784 testes, 0 falhas, 0 erros, 0 ignorados; 05/12/2026 18:45:51 -03:00, 1 min 31 s** |
+| `git diff --check` | Sem erros de whitespace | PASS |
+
+A primeira rodada direcionada teve erros de fixture/expectativa nos testes novos e evidenciou
+a limitação de publicação duplicada concorrente do registry. Foram corrigidos o URN esperado,
+a autenticação do teste de rollback e os relacionamentos reais da fixture. Concorrência da
+inserção e reprocessamento do registry são verificados separadamente, com a limitação registrada.
+O build final não contém falhas nem testes desativados. JaCoCo/SpotBugs não estavam presentes
+no POM; Spotless, Checkstyle, Maven Enforcer e arquitetura foram preservados, sem mudar CI.
+
+### Matriz VT e evidências para T42
+
+Todos os métodos abaixo pertencem a `AuditIntegrationTest`, salvo indicação contrária.
+Cada PASS corresponde a execução no `clean verify` final.
+
+| ID | Cenário / método | Esperado e observado | Status |
+| --- | --- | --- | --- |
+| VT-01 | `ApplicationModulesTest` (2 casos) | Nove módulos, nove interfaces api, matriz restrita e verify sem ciclos | PASS |
+| VT-02 | `realEnrollmentRejectionReopeningApprovalLeaveAndSessionEndAreAudited` | Aprovação real HTTP gravada com professor como autor | PASS |
+| VT-03 | Mesmo método + `automaticEndHasNoFabricatedAuthorAndKeepsTheDeadline` | Encerramentos manual e automático reais auditados | PASS |
+| VT-04 | `reportListenerUsesTheOfficialContractAndDeduplicatesByReportId` (2 casos) | Geral/individual via publicação transacional: autor, sessão, pedido, horário e identidade corretos | PASS listener; E2E BLOCKED |
+| VT-05 | Fluxo real + `isolatedListenersKeepAuthorSessionEntityAndOriginalMicroseconds` | Pedido de ingresso auditado com participante como autor | PASS |
+| VT-06 | Fluxo real com recusa e novo pedido | Recusa preservada após a mesma participação voltar a pendente | PASS |
+| VT-07/08/09 | Fluxos reais e listener isolado | Autor distinto do afetado, sessão/entidade e horário original; microssegundos preservados | PASS |
+| VT-10 | `producerRollbackRemovesBusinessChangeAndRegistryPublication` + `transactionalPublicationRollbackNeverCreatesAnAuditEntry` | Rollback do caso de uso real e da publicação elimina ação/publicação/auditoria | PASS |
+| VT-11 | `replayKeepsOneEntryButDistinctEventsAtTheSameInstantSurvive` + `concurrentInsertOfTheSameIdentityIsAtomicInPostgreSQL` | Replay com mesmo id e duas inserções simultâneas mantêm uma linha | PASS |
+| VT-12 | Mesmo teste + relatório | Ids distintos no mesmo instante preservam ações legítimas | PASS |
+| VT-13 | Filtros/paginação/NFR-10 com coordenador | Consulta real HTTP 200 e dados do banco | PASS |
+| VT-14/15/16 | `institutionalQueryRejectsOtherRoles` (3 casos) | Professor 403, participante 403, anônimo 401; ProblemDetail | PASS |
+| VT-17/18/19/20 | `filtersIndividuallyAndCombinedAndUnknownActionReturnsAnEmptyPage` | Filtros individuais, limites inclusivos e interseção; string SQL maliciosa não amplia resultado | PASS |
+| VT-21 | Mesmo método + paginação | UUID inexistente, ação desconhecida e página além do fim devolvem coleção vazia | PASS |
+| VT-22 | `invalidParametersUseTheExistingProblemDetailContract` (13 casos) | UUIDs/datas inválidos, página/tamanho inválidos, ação vazia/branca/longa, intervalo e offset inválidos: 400 + errors | PASS |
+| VT-23 | `paginationUsesTimeDescendingThenUuidDescendingWithNoDuplicates` | Página 0 e 1 sem duplicação, ordem temporal e desempate UUID, defaults e totais | PASS |
+| VT-24/25/26 | `nfr10AuditScopeRejectsMutationsAndPreservesTheOriginalAuthorizedQuery` | POST/PUT/PATCH/DELETE negados, 24 tentativas; consulta final idêntica e disponível | PASS no escopo audit |
+| VT-27 | Fluxo real + relatório | Lista de detalhes permitidos; sem token/código/credenciais/ambiente | PASS |
+| VT-28 | `failedListenerRemainsInRegistryAndRecoversWithItsSerializedIdentity` | FK provoca FAILED; recuperação pelo registry completa uma linha com id/autor/data originais | PASS |
+| VT-29 | `./mvnw clean verify` | 784 testes, zero falhas/erros/ignorados, BUILD SUCCESS | PASS |
+| VT-30 | CI remoto | Checks do futuro PR aprovados | A EXECUTAR |
+
+Evidências geradas pela execução, não versionadas:
+
+- `application/target/surefire-reports/TEST-br.edu.argos.audit.AuditIntegrationTest.xml`: **29/0/0/0** (testes/falhas/erros/ignorados).
+- Demais XMLs no mesmo diretório totalizam **784/0/0/0**, conferidos pela soma dos atributos.
+- `application/target/audit-evidence/nfr10-before.json` e `nfr10-after.json`: igualdade JSON confirmada.
+- `PostgreSQLMigrationIntegrationTest`: 7 PASS; `PostgreSQLDerConstraintsTest`: 13 PASS; `ApplicationModulesTest`: 2 PASS.
+- `SessionsApiIntegrationTest`: 15 PASS; `ParticipationApiIntegrationTest`: 17 PASS, além das operações reais no teste de auditoria.
+- Log local da execução: `/tmp/audit-b3-clean-verify.log` (artefato temporário).
+
+### NFR-10 e resumo para T42
+
+| Parte do procedimento oficial aplicada à auditoria | Resultado esperado | Resultado observado |
+| --- | --- | --- |
+| Produzir pedido/aprovação válidos | Ações principais registradas | Duas linhas por operações HTTP reais e consulta do coordenador 200 |
+| Guardar consulta original | Fotografia dos campos do registro | JSON gravado em nfr10-before.json |
+| Tentar alterações indevidas | Operações negadas | 24 respostas 403: quatro verbos, coleção/item, três papéis |
+| Consultar novamente | Consulta autorizada disponível | 200; JSON em nfr10-after.json |
+| Comparar conteúdo | Original intacto | Igualdade estrutural de todo o JSON e mesma contagem de linhas |
+
+**Status do NFR-10 completo: A EXECUTAR.** A parte referente à API da trilha de auditoria
+foi executada com PASS. Não se generaliza esse resultado para eventos/evidências/relatórios,
+acesso SQL administrativo ou implantação institucional. O pedido de relatório real está BLOCKED
+pela T27. B3/B9 foram conferidas no planejamento recebido posteriormente; a validação manual
+pelo Insomnia continua pendente.
+Este registro fornece evidência para a T42; não cria identificador oficial adicional.
+
+### Reexecução manual pelo responsável
+
+Comandos que podem ser executados novamente (resultados esperados para o estado final):
+
+```bash
+# Suite completa: BUILD SUCCESS, 784 testes e zero falhas/erros/ignorados.
+./mvnw clean verify
+
+# Só auditoria: 29 testes; PostgreSQL real, HTTP, registry, autorização, integridade.
+./mvnw -pl application -am test -Dtest=AuditIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false
+
+# NFR-10 no escopo audit: um teste PASS e os dois JSONs iguais em target/audit-evidence.
+./mvnw -pl application -am test -Dtest=AuditIntegrationTest#nfr10AuditScopeRejectsMutationsAndPreservesTheOriginalAuthorizedQuery -Dsurefire.failIfNoSpecifiedTests=false
+
+# Produtores reais, schema, arquitetura: todos os testes selecionados passam.
+./mvnw -pl application -am test -Dtest=SessionsApiIntegrationTest,ParticipationApiIntegrationTest,PostgreSQLMigrationIntegrationTest,PostgreSQLDerConstraintsTest,ApplicationModulesTest -Dsurefire.failIfNoSpecifiedTests=false
+
+# Estilo sem modificar os arquivos: zero violações.
+./mvnw spotless:check checkstyle:check
+```
+
+Para subir manualmente, com as variáveis documentadas no README, banco local e emissor
+OIDC configurados, depois do `clean verify`:
+
+```bash
+java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
+```
+
+Esperado: aplicação inicia, Flyway aplica até V4 e Hibernate valida o schema. A configuração
+local e as credenciais ficam fora dos arquivos versionados. Não iniciar outro processo na
+mesma porta se a API já estiver rodando.
+
+### Procedimento pelo Insomnia (A EXECUTAR)
+
+**Para começar sem tokens e sem conhecer o fluxo de login**, siga o
+[guia completo do Insomnia](../testing/027-auditoria-insomnia.md) e importe a
+[coleção pronta com 24 requisições](../testing/027-auditoria-insomnia.json).
+O guia explica usuário/senha local, OAuth 2.0 com PKCE na janela interna do Insomnia,
+onde copiar cada token e a ordem de envio. A coleção preenche automaticamente datas e
+ids das respostas; não inclui credenciais. O resumo abaixo permanece como referência.
+A execução manual continua A EXECUTAR; preparar o roteiro não equivale a executá-lo.
+
+
+Variáveis locais: `base_url=http://localhost:8080`, tokens obtidos pelo fluxo OIDC/PKCE
+existente para coordenador, professor e participante; ids das respostas. Authorization do
+Insomnia: Bearer Token em cada requisição. Nunca pôr token na URL nem exportar o ambiente com
+segredos. Utilize usuários/dados sintéticos de laboratório.
+
+1. Como professor, `GET {{base_url}}/api/v1/presets` e guarde `preset_id` disponível.
+2. `POST {{base_url}}/api/v1/sessions`, Body raw JSON:
+
+   ```json
+   {"title":"Teste T52","class_group":"TEST","deadline":"<UTC futura em até 4 h>","preset_id":"<id retornado>"}
+   ```
+
+   Esperado: 201; guardar `session_id` e `code` retornados.
+3. Como participante, `POST {{base_url}}/api/v1/enrollments`:
+
+   ```json
+   {
+     "code":"<código retornado>",
+     "notice_accepted_at":"<UTC atual>",
+     "computer_id_hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "hostname":"LAB-TEST",
+     "windows_user":"<matrícula sintética do participante>",
+     "os":"Windows 11",
+     "initial_state":{"programs":[],"browser_extensions":[],"vscode_extensions":[],"monitors":[],"network":{"interfaces":[]},"proxy":{"enabled":false}}
+   }
+   ```
+
+   Esperado: 201; guardar participation_id/connection_id.
+4. Como professor, `POST /api/v1/participations/{{participation_id}}/reject` (sem corpo): 200.
+5. Repetir o ingresso como mesmo participante: 201, mesmo participation_id e nova connection_id.
+6. Como professor, `POST /api/v1/participations/{{participation_id}}/approve`: 200.
+7. Opcionalmente como participante, `POST /api/v1/participations/{{participation_id}}/leave`: 200.
+8. Como professor, `POST /api/v1/sessions/{{session_id}}/end`: 200.
+9. Como coordenador, após processamento assíncrono, consultar
+   `GET {{base_url}}/api/v1/audit?session_id={{session_id}}`: 200, ações, autores e horários
+   das operações, incluindo a recusa anterior e os dois pedidos. Se executou leave, seis linhas;
+   sem leave, cinco. Evitar outras chamadas de ingresso para manter a contagem prevista.
+10. Exercitar filtros: `&user_id={{professor_id_interno}}&action=participation.approved`,
+    `&from=<UTC>&to=<UTC>`, `&page=0&size=1`. Esperado: interseção correta, janela inclusiva
+    e ordem decrescente determinística. `size=201`, UUID inválido ou from > to: 400 + errors.
+11. Repetir GET como professor sem coordenação e como participante: 403; sem token: 401.
+12. Guardar JSON original e o id de uma auditoria. Tentar PATCH, PUT e DELETE em
+    `{{base_url}}/api/v1/audit/{{audit_id}}`, inclusive como coordenador; 403. POST na coleção:
+    403. Consultar novamente como coordenador: 200, conteúdo idêntico. Não usar SQL de alteração.
+13. Não contabilizar o `POST /sessions/{id}/reports` de exemplo como prova de auditoria:
+    aguardar implementação do produtor T27. O listener já é validado pelos testes transacionais.
+
+### SQL somente leitura para conferência
+
+Conectar ao banco apropriado com credencial de leitura, usando UUIDs obtidos na API.
+As variáveis abaixo usam a sintaxe de parâmetros do cliente; substitua os marcadores por
+valores UUID no seu cliente SQL. Não executar UPDATE/DELETE/TRUNCATE em dados históricos.
+
+```sql
+-- Parâmetro :session_id UUID; dados originais da trilha.
+SELECT id, usuario_id, sessao_id, acao, entidade, entidade_id, detalhes, ocorrido_em
+FROM auditoria
+WHERE sessao_id = :session_id
+ORDER BY ocorrido_em DESC, id DESC
+LIMIT 200;
+
+-- Autor interno e horário por ação, sem expor nome, matrícula ou identidade externa.
+SELECT acao, usuario_id, entidade_id, ocorrido_em
+FROM auditoria
+WHERE sessao_id = :session_id
+ORDER BY ocorrido_em, id;
+
+-- Contagem de publicações por listener/estado: sem expor o payload serializado.
+SELECT listener_id, status, count(*)
+FROM event_publication
+WHERE listener_id LIKE 'br.edu.argos.audit.%'
+GROUP BY listener_id, status
+ORDER BY listener_id, status;
+
+-- Histórico do Flyway e índices efetivos.
+SELECT version, description, checksum, success
+FROM flyway_schema_history ORDER BY installed_rank;
+SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'auditoria' ORDER BY indexname;
+```
+
+Esperado: auditorias das ações executadas; autores internos corretos e nulo apenas no
+automático/legado sem autoria; publicações concluídas após sucesso; V1–V4 válidas; PK da V2
+e quatro índices da V4. Os testes de falha/recovery consultam o registry durante a falha e
+após recuperação, mas não expõem essa operação pela API.
+
+### Comparação com todos os requisitos da issue #27
+
+| Requisito da issue oficial | Resultado local |
+| --- | --- |
+| Módulo audit (B3) | Implementado; texto integral conferido e camadas ajustadas ao modelo JPA único, sem port de banco interno |
+| Ouvintes Modulith: quem/o quê/quando/sessão (B9) | Texto integral conferido; confirma a implementação por listeners, sem Envers ou novas ações obrigatórias |
+| GET /audit com filtros para coordenação | `/api/v1/audit` real; filtros, DTO, paginação e quatro perfis de acesso PASS |
+| Aprovar participante aparece na trilha | Operação HTTP real com PostgreSQL e listener PASS |
+| Encerrar sessão aparece na trilha | Manual e automático reais PASS |
+| Pedir relatório aparece na trilha | Listener transacional geral/individual PASS; produtor real T27 BLOCKED |
+| NFR-10 · Integridade histórica (registro) | PASS no escopo audit; integral A EXECUTAR, sem marcar o caso oficial como concluído |
+| Ações principais na trilha | Disponíveis PASS; integração produtora de relatório pendente |
+| Testes/análise estática verdes no CI | Build local PASS; CI remoto A EXECUTAR |
+| PR revisado e integrado a develop | A EXECUTAR; não houve commit/push/merge |
+| Tela T30 fora do escopo | Nenhuma tela ou alteração de frontend |
+
+### Pendências e sugestão para revisão
+
+- T27 (#22): implementar produtor real de `RelatorioSolicitado` na transação do pedido;
+  executar E2E HTTP e externalização. T51 continua responsável pelos dados internos do relatório.
+- B3/B9: pendência resolvida pela conferência do planejamento e adequação localizada de audit.
+  A renomeação geral para monitoring e produtores de eventos futuros continuam nas tarefas donas.
+- Eventos legados sem identidade confiável não têm garantia de deduplicação; autor ausente não
+  é reconstruído por suposição. Conferir publicações antigas antes de promover a integração.
+- Teste manual no Insomnia, NFR-10 completo, CI remoto, PR, revisão humana e merge pendentes.
+- A proteção append-only é do fluxo normal/API e do mapeamento imutável, não uma garantia
+  contra credenciais SQL com UPDATE/DELETE. Não se alteraram privilégios nem criou trigger geral.
+
+Sugestão de commit (não executado):
+`feat(audit): implementar trilha transacional e consulta da coordenação`.
+
+Sugestão de título de PR:
+`T52: auditar eventos do Modulith e implementar GET /api/v1/audit`.
+
+Descrição sugerida:
+
+> Implementa o módulo audit sobre a tabela da T06, substituindo o endpoint de exemplo por
+> consulta paginada e filtrável restrita ao coordenador. Registra eventos oficiais de
+> participação, encerramento e pedido de relatório após commit, com autor/horário de origem
+> e idempotência pela PK. Acrescenta somente o contrato público de relatório; o produtor T27
+> e seu E2E continuam pendentes. Inclui V4 de índices, OpenAPI e evidências parciais NFR-10/T42.
+>
+> Validação: `./mvnw clean verify` — 784 testes, 0 falhas, 0 erros, 0 ignorados; PostgreSQL
+> Testcontainers, Flyway real, autorização, rollback, recuperação do registry e arquitetura.
+> B3/B9 conferidas. Pendências: produtor de relatório, Insomnia, NFR-10 integral e CI remoto.
 
 ## 13. Definition of Done
 
-- [ ] Módulo audit implementado.
-- [ ] Tabela existente reutilizada.
-- [ ] Ouvintes do Spring Modulith implementados.
-- [ ] Aprovação de participante registrada.
-- [ ] Encerramento de sessão registrado.
-- [ ] Solicitação de relatório registrada.
-- [ ] Eventos de pedido e recusa contemplados conforme T14.
-- [ ] Autor, ação, entidade, sessão e horário corretos.
-- [ ] GET /audit implementado.
-- [ ] Filtros funcionando.
-- [ ] Autorização da coordenação funcionando.
-- [ ] Registros protegidos contra alterações não autorizadas.
-- [ ] Testes de consistência transacional aprovados.
-- [ ] NFR-10 executado e registrado conforme cobertura real.
-- [ ] Evidências disponíveis para T42.
-- [ ] Testes e análise estática verdes.
-- [ ] Documentação atualizada.
-- [ ] Status da SPEC e índice sincronizados.
+- [x] Módulo audit implementado.
+- [x] Tabela existente reutilizada.
+- [x] Ouvintes do Spring Modulith implementados.
+- [x] Aprovação de participante registrada.
+- [x] Encerramento de sessão registrado.
+- [ ] Solicitação de relatório pelo produtor real. Listener PASS; E2E BLOCKED pela T27.
+- [x] Eventos de pedido e recusa contemplados conforme T14.
+- [x] Autor, ação, entidade, sessão e horário corretos.
+- [x] GET /audit implementado.
+- [x] Filtros funcionando.
+- [x] Autorização da coordenação funcionando.
+- [x] Registros protegidos contra alterações não autorizadas.
+- [x] Testes de consistência transacional aprovados.
+- [x] NFR-10 executado e registrado conforme cobertura real.
+- [x] Evidências disponíveis para T42.
+- [x] Testes e análise estática verdes.
+- [x] Documentação atualizada.
+- [x] Status da SPEC e índice sincronizados.
 - [ ] PR revisado por outra pessoa.
 - [ ] PR integrado à develop.
 

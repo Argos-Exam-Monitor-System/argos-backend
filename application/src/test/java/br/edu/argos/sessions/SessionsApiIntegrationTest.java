@@ -347,8 +347,13 @@ class SessionsApiIntegrationTest {
     var row = sessionRow(id);
     assertThat(row.get("status")).isEqualTo("finalizada");
     assertThat(row.get("tipo_encerramento")).isEqualTo("professor");
-    assertThat(ended.of(id))
-        .containsExactly(new SessaoEncerrada(UUID.fromString(id), SessionClosure.TEACHER, endedAt));
+    assertThat(ended.of(id)).hasSize(1);
+    var event = ended.of(id).getFirst();
+    assertThat(event.sessionId()).isEqualTo(UUID.fromString(id));
+    assertThat(event.closure()).isEqualTo(SessionClosure.TEACHER);
+    assertThat(event.endedAt()).isEqualTo(endedAt);
+    assertThat(event.endedBy()).isEqualTo(row.get("professor_id"));
+    assertThat(event.eventId()).isNotNull();
 
     // TRN-07: a finalização encerra a autorização; nenhuma operação de condução é aceita.
     for (var path : List.of("/end", "/start", "/code")) {
@@ -412,9 +417,13 @@ class SessionsApiIntegrationTest {
       assertThat(row.get("status")).as(id).isEqualTo("finalizada");
       assertThat(row.get("tipo_encerramento")).isEqualTo("horario_limite");
       assertThat(((Timestamp) row.get("finalizado_em")).toInstant()).isEqualTo(deadline);
-      assertThat(ended.of(id))
-          .containsExactly(
-              new SessaoEncerrada(UUID.fromString(id), SessionClosure.DEADLINE, deadline));
+      assertThat(ended.of(id)).hasSize(1);
+      var event = ended.of(id).getFirst();
+      assertThat(event.sessionId()).isEqualTo(UUID.fromString(id));
+      assertThat(event.closure()).isEqualTo(SessionClosure.DEADLINE);
+      assertThat(event.endedAt()).isEqualTo(deadline);
+      assertThat(event.endedBy()).isNull();
+      assertThat(event.eventId()).isNotNull();
     }
     var read = json(send("GET", "/api/v1/sessions/" + inProgress, professorA(), null));
     assertThat(read.path("status").asString()).isEqualTo("finished");

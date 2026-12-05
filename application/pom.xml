@@ -15,6 +15,10 @@
   <dependencies>
     <dependency>
       <groupId>br.edu.argos</groupId>
+      <artifactId>audit</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
       <artifactId>auth</artifactId>
     </dependency>
     <dependency>

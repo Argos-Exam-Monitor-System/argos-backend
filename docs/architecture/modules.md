@@ -2,7 +2,7 @@
 
 ## Estado desta fundação
 
-Há um pai/agregador Maven e oito projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `events`, `evidence` e `realtime`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. Têm casos de uso implementados `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)) `sessions` (T13, [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md)), `participation` (T14, [SPEC-013](../specs/013-participacao-ingresso.md)) e, em parte, `events` (eventos do servidor da T14).
+Há um pai/agregador Maven e dez projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `events`, `evidence`, `realtime`, `audit` e `reports`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. Têm casos de uso implementados `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)), `sessions` (T13, [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md)), `participation` (T14, [SPEC-013](../specs/013-participacao-ingresso.md)), `audit` (T52, [SPEC-027](../specs/027-modulo-auditoria.md)) e, em parte, `events` (eventos do servidor da T14). `reports` contém somente o contrato público da issue #22, sem produtor.
 
 Os limites funcionais são reconhecidos por packages anotados, mesmo estando em projetos Maven separados. Cada módulo contém:
 
@@ -24,6 +24,8 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 
 | Módulo | Responsabilidades | Limites |
 | --- | --- | --- |
+| `audit` | Trilha institucional append-only na tabela `auditoria` da T06; seis eventos públicos e consulta coordenador em `/api/v1/audit`. | Não gera ações de outros módulos nem expõe escrita HTTP. |
+| `reports` | Contrato `reports :: api`: `RelatorioSolicitado`, conforme issue #22 e contrato `api.relatorios.gerar`. | Só contrato; T27/T51 ainda implementam produtores, persistência, externalização e consulta do relatório. |
 | `auth` | Integração IAM/SUAP; usuários institucionais; identidade autenticada; perfis e permissões gerais; contratos de identidade. Desde a T07: validação do access token do Keycloak e conversão dos papéis (`auth.security.oidc`), e o contrato `auth :: api` com `AuthenticatedUser`, `CurrentUser`, `Role` e a porta `SessionOwnerLookup`. | Não implementa login próprio nem emissão manual de JWT. A federação com o SUAP é da T33. |
 | `sessions` | Ciclo de vida da sessão (T13): rotas `/sessions`, código de ingresso guardado como SHA-256 e único entre sessões não finalizadas, início, horário-limite de até 4 h, encerramento pelo professor e automático (tarefa agendada), versões da blacklist (preset + sinais gerais) e o evento `SessaoEncerrada`. Dono das tabelas `sessoes_avaliacao` e `versoes_blacklist_sessao` e da porta de dono da sessão. | É a autoridade sobre o ciclo de vida e a autorização temporal do monitoramento. A assinatura da blacklist e a entrega ao cliente são da T15. |
 | `presets` | Catálogo de itens de blacklist e presets compartilhados (T12, B3): `GET /catalog` e as rotas `/presets`; autor registrado; cópia com origem ao editar o preset de outro autor (RN-20); exclusão lógica (PD-08 do Plano v5.6). Dono das tabelas `catalogo_itens_blacklist`, `presets_blacklist` e `itens_preset`. Publica em `presets :: api` os itens de um preset e os sinais gerais (`PresetBlacklistSource`, T13). | Não monta a blacklist da sessão nem a versão assinada: isso é da T13 e da T15. |
@@ -36,7 +38,7 @@ O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os fut
 
 ## Composição em application
 
-`br.edu.argos.ArgosApplication` inicializa o contexto e realiza o component scan de `br.edu.argos`. O projeto compõe os sete JARs funcionais, os starters MVC/Validation/Security/Actuator, profiles e configurações transversais em `br.edu.argos.config`. Não contém UseCases ou regras de negócio.
+`br.edu.argos.ArgosApplication` inicializa o contexto e realiza o component scan de `br.edu.argos`. O projeto compõe os nove JARs funcionais, os starters MVC/Validation/Security/Actuator, profiles e configurações transversais em `br.edu.argos.config`. Não contém UseCases ou regras de negócio.
 
 O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais verificam arquitetura e política HTTP. O profile `local` permite iniciar o artefato empacotado em loopback. O health permanece anônimo. As rotas `/api/**` exigem o token do Keycloak e seguem a matriz rota → regra da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md), aplicada em `br.edu.argos.config` junto com o tratamento de erros em ProblemDetail; as demais URLs continuam negadas.
 
@@ -53,7 +55,7 @@ continuam negadas até cada tarefa dona implementar a porta de propriedade (a da
 
 A T12 já moveu `catalog` e `preset` para o módulo `presets`, e a T13 moveu `session` para o módulo
 `sessions` e a T14 moveu `enrollment` e as rotas de `participation` para o módulo `participation`
-(só o `authorize` da troca de computador ficou no exemplo, até a T54). Os tipos que essas rotas compartilham com áreas ainda de exemplo (`UserRef`, `Page`,
+(só o `authorize` da troca de computador ficou no exemplo, até a T54). A T52 moveu `audit` e sua entidade da T06 para o módulo `audit`; o contrato HTTP de exemplo de relatório continua em `application` até a T27. Os tipos que essas rotas compartilham com áreas ainda de exemplo (`UserRef`, `Page`,
 `RecognitionRules` e os enums) foram copiados com as mesmas anotações em
 `presets.http.dto.SharedSchemas`, `sessions.http.dto.SharedSchemas` e
 `participation.http.dto.SharedSchemas`; o `openapi.json` só mudou nas descrições do 409 e do 422
@@ -100,6 +102,20 @@ Essa árvore é uma convenção, não uma lista de diretórios ou classes a cria
 - `config`: configuração interna do módulo.
 
 Um UseCase não depende de DTOs HTTP, controllers, adapters de infraestrutura nem de entidades JPA/repositories concretos de outro módulo. As operações não são agrupadas em serviços genéricos sem responsabilidade clara. Não se criam módulos compartilhados sem uma necessidade demonstrada.
+
+### Adequação da T52 à decisão B3
+
+O planejamento do backend (01/12/2026, B3, páginas 6–7; PDF externo disponibilizado em
+05/12) define entidade JPA como modelo, DTOs na borda HTTP e ports para sistemas externos.
+No novo módulo `audit`, `Auditoria` é esse modelo único; os ouvintes e `ListAuditUseCase`
+usam o repositório interno `AuditRepository`, sem interface de port para PostgreSQL nem
+cópia do modelo de auditoria. `AuditFilter` representa os critérios da consulta, e a
+paginação usa o tipo `Page` do Spring Data. Somente o controller monta DTOs de resposta.
+
+Essa adequação fica restrita à T52. As estruturas dos módulos anteriores, documentadas
+acima, não foram refatoradas. A renomeação de `events` para `monitoring`, também prevista
+em B3, permanece na T20; a externalização do pedido de relatório permanece na T27.
+B9 confirma os ouvintes do Modulith em vez de Envers, sem catálogo adicional de ações.
 
 ## Contratos e evolução
 

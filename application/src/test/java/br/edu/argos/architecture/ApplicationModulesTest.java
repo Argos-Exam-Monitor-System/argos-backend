@@ -12,12 +12,20 @@ import org.springframework.modulith.core.ApplicationModules;
 class ApplicationModulesTest {
 
   @Test
-  void verifiesSevenBusinessModulesAndTheirBoundaries() {
+  void verifiesNineBusinessModulesAndTheirBoundaries() {
     var modules = ApplicationModules.of(ArgosApplication.class);
 
     assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
         .containsExactlyInAnyOrder(
-            "auth", "sessions", "presets", "participation", "events", "evidence", "realtime");
+            "auth",
+            "sessions",
+            "presets",
+            "participation",
+            "events",
+            "evidence",
+            "realtime",
+            "audit",
+            "reports");
     modules.forEach(module -> assertThat(module.getNamedInterfaces().getByName("api")).isPresent());
 
     modules.verify();
@@ -27,6 +35,8 @@ class ApplicationModulesTest {
   void keepsTheAuthorizedDependencyMatrixRestrictedToPublicApis() throws Exception {
     var allowedDependencies =
         Map.of(
+            "reports", Set.<String>of(),
+            "audit", Set.of("sessions :: api", "participation :: api", "reports :: api"),
             "auth", Set.<String>of(),
             "sessions", Set.of("auth :: api", "presets :: api"),
             "presets", Set.of("auth :: api"),

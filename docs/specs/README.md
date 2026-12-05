@@ -13,6 +13,7 @@ não uma inferência feita por quem gerou código.
 | #8 | T49 — Migração para Spring Boot 4.x | [Issue #8](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/8) | [008](008-migracao-spring-boot-4.md) | APROVADA | #5 | Execução antecipada autorizada; CI, revisão e integração pendentes |
 | #9 | T06 — Migração V2 com o modelo relacional | [Issue #9](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/9) | [009](009-migracao-v2-modelo-relacional.md) | EM REVISÃO | #5 e #8 verificadas | `clean verify` local aprovado. Unicidade do código original (PD-18), correção do DER-008 no Plano de Testes, dbdiagram, Drive, CI e revisão pendentes. |
 | #10 | T12 · Catálogo e presets | [Issue #10](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/10) | [010](010-catalogo-e-presets.md) | EM REVISÃO | #9 (T06), #7 (T07), #6 (T05) | Implementada antes da spec, a pedido do responsável. `clean verify` local aprovado. Propostas Q-01 a Q-07 (composição do catálogo, formato do item livre, registro do usuário), ids das extensões de navegador, teste manual, CI e revisão pendentes. Sessão de CT-075/CT-076 na T13. |
+| #21 | T40-backend — JaCoCo e análise estática no CI | [SPEC-021](021-jacoco-analise-estatica-ci.md) | APROVADA | #5 |
 
 
 Não foi possível obter o backlog real nesta execução: a autenticação do GitHub CLI

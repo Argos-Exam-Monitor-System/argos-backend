@@ -27,6 +27,19 @@ spring:
     locations: classpath:db/migration
     validate-on-migrate: true
 
+argos:
+  signing:
+    # Chave privada EC P-256 da API em PEM PKCS#8 (SPEC-014, Q-11). Obrigatória fora dos profiles
+    # local e test; o valor fica só no ambiente.
+    private-key: ${ARGOS_SIGNING_KEY:}
+  participation:
+    # Segredo de onde a chave HMAC de cada entrega é derivada (SPEC-014, P-01), em base64 com
+    # pelo menos 32 bytes. Obrigatório fora dos profiles local e test.
+    hmac-secret: ${ARGOS_HMAC_SECRET:}
+  security:
+    # Sem a chave ou o segredo, gera valores efêmeros em vez de recusar a subida. Só local e test.
+    allow-ephemeral-secrets: false
+
 management:
   endpoints:
     web:

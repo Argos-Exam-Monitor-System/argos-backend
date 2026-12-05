@@ -1,4 +1,4 @@
-package br.edu.argos.events.domain.integrity;
+package br.edu.argos.sessions.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

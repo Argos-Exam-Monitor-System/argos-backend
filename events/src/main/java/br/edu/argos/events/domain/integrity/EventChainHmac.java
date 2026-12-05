@@ -1,5 +1,6 @@
 package br.edu.argos.events.domain.integrity;
 
+import br.edu.argos.sessions.api.CanonicalJson;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;

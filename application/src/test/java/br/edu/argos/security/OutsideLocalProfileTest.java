@@ -88,8 +88,11 @@ class OutsideLocalProfileTest {
   @Test
   void runsWithoutAnyExampleController() {
     assertThat(context.getEnvironment().getActiveProfiles()).isEmpty();
-    assertThat(context.getBeansWithAnnotation(RestController.class).values())
-        .noneMatch(bean -> bean.getClass().getName().startsWith(CONTRACT_PACKAGE + "."));
+    assertThat(
+            context.getBeansWithAnnotation(RestController.class).values().stream()
+                .map(bean -> bean.getClass().getName())
+                .filter(name -> name.startsWith(CONTRACT_PACKAGE + ".")))
+        .containsExactly(CONTRACT_PACKAGE + ".internal.InternalController");
   }
 
   @Test

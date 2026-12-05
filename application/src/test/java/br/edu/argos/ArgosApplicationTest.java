@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -27,6 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@TestPropertySource(properties = "ARGOS_REPORT_DATA_API_KEY=")
 @WithoutDatabase
 @Import(ArgosApplicationTest.ProtectedProbe.class)
 class ArgosApplicationTest {
@@ -42,8 +44,10 @@ class ArgosApplicationTest {
     assertThat(context.isActive()).isTrue();
     assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("test");
     assertThat(context.getBean(ArgosApplication.class)).isNotNull();
-    // Rotas fechadas, API e padrão; a da documentação só existe com o springdoc ligado.
-    assertThat(context.getBeansOfType(SecurityFilterChain.class)).hasSize(3);
+    assertThat(context.getBeansOfType(SecurityFilterChain.class))
+        .containsOnlyKeys(
+            "reportDataSecurityFilterChain", "closedRoutesSecurityFilterChain",
+            "apiSecurityFilterChain", "securityFilterChain");
     assertThat(context.getBean(Validator.class)).isNotNull();
     assertThat(context.getBeansOfType(UserDetailsService.class)).isEmpty();
   }
@@ -87,12 +91,21 @@ class ArgosApplicationTest {
         "/v3/api-docs/swagger-config",
         "/swagger-ui.html",
         "/swagger-ui/index.html",
-        // Fechadas até a T51 e a T15, com ou sem token (SPEC-007, seção 7.4).
-        "/api/v1/internal/sessions/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/report-data",
+        "/api/v1/internal/unimplemented",
         "/.well-known/jwks.json"
       })
   void deniesUnimplementedAndAdministrativeEndpoints(String path) throws Exception {
     assertThat(get(path).statusCode()).isEqualTo(403);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "/api/v1/internal/sessions/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/report-data",
+        "/api/v1/internal/sessions/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/participations/5a8f0c2e-1b3d-4e5a-8a9b-0c1d2e3f4a5b/report-data"
+      })
+  void disablesReportDataWhenItsKeyIsUnconfigured(String path) throws Exception {
+    assertThat(get(path).statusCode()).isEqualTo(503);
   }
 
   @ParameterizedTest

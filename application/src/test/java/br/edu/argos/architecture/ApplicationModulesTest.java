@@ -12,12 +12,19 @@ import org.springframework.modulith.core.ApplicationModules;
 class ApplicationModulesTest {
 
   @Test
-  void verifiesSevenBusinessModulesAndTheirBoundaries() {
+  void verifiesBusinessModulesAndTheirBoundaries() {
     var modules = ApplicationModules.of(ArgosApplication.class);
 
     assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
         .containsExactlyInAnyOrder(
-            "auth", "sessions", "presets", "participation", "events", "evidence", "realtime");
+            "auth",
+            "sessions",
+            "presets",
+            "participation",
+            "events",
+            "evidence",
+            "realtime",
+            "reports");
     modules.forEach(module -> assertThat(module.getNamedInterfaces().getByName("api")).isPresent());
 
     modules.verify();
@@ -33,6 +40,13 @@ class ApplicationModulesTest {
             "participation", Set.of("auth :: api", "sessions :: api"),
             "events", Set.of("sessions :: api", "participation :: api"),
             "evidence", Set.of("events :: api", "auth :: api"),
+            "reports",
+                Set.of(
+                    "auth :: api",
+                    "sessions :: api",
+                    "participation :: api",
+                    "events :: api",
+                    "evidence :: api"),
             "realtime",
                 Set.of(
                     "auth :: api",

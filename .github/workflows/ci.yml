@@ -25,3 +25,17 @@ jobs:
           cache-dependency-path: '**/pom.xml'
       - name: Compilação, estilo, testes e arquitetura
         run: ./mvnw -B clean verify
+      - name: Conferir relatório obrigatório
+        run: |
+          test -s application/target/site/jacoco-aggregate/index.html
+          test -s application/target/site/jacoco-aggregate/jacoco.xml
+      - name: Publicar cobertura disponível
+        if: ${{ !cancelled() && hashFiles('**/target/site/jacoco*/**', '**/target/*.exec') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: |
+            application/target/site/jacoco-aggregate/
+            */target/site/jacoco/
+            */target/*.exec
+          if-no-files-found: error

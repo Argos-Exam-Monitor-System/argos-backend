@@ -21,6 +21,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -135,7 +138,12 @@ public final class ConnectionDtos {
               description = "Id da chave pública no JWKS.",
               example = ExampleValues.KEY_ID,
               requiredMode = REQUIRED)
-          String kid) {}
+          String kid) {
+
+    public SignedBlacklist {
+      items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
+    }
+  }
 
   @Schema(description = "Item da blacklist entregue ao cliente (Proposta).")
   public record BlacklistItem(
@@ -167,7 +175,12 @@ public final class ConnectionDtos {
       @Schema(description = "Eventos em ordem de sequência. Proposta: até 100 por lote.")
           @NotEmpty
           @Size(max = 100)
-          List<@Valid ClientEvent> events) {}
+          List<@Valid ClientEvent> events) {
+
+    public EventBatchRequest {
+      events = events == null ? null : Collections.unmodifiableList(new ArrayList<>(events));
+    }
+  }
 
   @Schema(
       description =
@@ -248,9 +261,14 @@ public final class ConnectionDtos {
           String evidenceSha256)
       implements CrossFieldRules {
 
+    public ClientEvent {
+      data = data == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(data));
+    }
+
     /** {@code evidence_id} e {@code evidence_sha256} só existem juntos, no evento de print. */
     @Override
     public Map<String, String> crossFieldViolations() {
+
       if (evidenceId != null && evidenceSha256 == null) {
         return Map.of("evidenceSha256", "é obrigatório quando evidence_id é informado");
       }
@@ -326,7 +344,12 @@ public final class ConnectionDtos {
           UUID connectionId) {}
 
   @Schema(description = "Conjunto de chaves públicas (RFC 7517). Exemplo sintético.")
-  public record JwkSet(@Schema(requiredMode = REQUIRED) List<Jwk> keys) {}
+  public record JwkSet(@Schema(requiredMode = REQUIRED) List<Jwk> keys) {
+
+    public JwkSet {
+      keys = keys == null ? null : Collections.unmodifiableList(new ArrayList<>(keys));
+    }
+  }
 
   @Schema(description = "Chave pública. O algoritmo é definido na T15 (Q-07).")
   public record Jwk(

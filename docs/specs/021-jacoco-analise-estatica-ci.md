@@ -419,25 +419,25 @@ Registrar resultado esperado, resultado observado, comando utilizado, evidência
 
 ## 9. Plano de implementação
 
-- [ ] Ler AGENTS.md.
-- [ ] Conferir issue #21.
-- [ ] Confirmar dependência #5.
-- [ ] Inspecionar POMs e workflow atual.
-- [ ] Identificar configuração de testes.
-- [ ] Selecionar versões compatíveis dos plugins.
-- [ ] Configurar JaCoCo.
-- [ ] Configurar agregação da cobertura.
-- [ ] Configurar SpotBugs.
-- [ ] Preservar Checkstyle e Spotless.
-- [ ] Executar build inicial.
-- [ ] Tratar eventuais violações.
-- [ ] Adaptar workflow existente.
-- [ ] Configurar publicação do artefato.
-- [ ] Executar teste negativo local.
-- [ ] Remover defeito temporário.
-- [ ] Executar build final.
-- [ ] Atualizar README.
-- [ ] Registrar evidências para T42.
+- [x] Ler AGENTS.md.
+- [x] Conferir issue #21.
+- [x] Confirmar dependência #5.
+- [x] Inspecionar POMs e workflow atual.
+- [x] Identificar configuração de testes.
+- [x] Selecionar versões compatíveis dos plugins.
+- [x] Configurar JaCoCo.
+- [x] Configurar agregação da cobertura.
+- [x] Configurar SpotBugs.
+- [x] Preservar Checkstyle e Spotless.
+- [x] Executar build inicial.
+- [x] Tratar eventuais violações.
+- [x] Adaptar workflow existente.
+- [x] Configurar publicação do artefato.
+- [x] Executar teste negativo local.
+- [x] Remover defeito temporário.
+- [x] Executar build final.
+- [x] Atualizar README.
+- [x] Registrar evidências para T42.
 - [ ] Abrir PR.
 - [ ] Confirmar CI verde.
 - [ ] Conferir artefato remoto.
@@ -464,66 +464,316 @@ Não introduzir dependências desnecessárias de outras tarefas.
 
 | Item | Valor |
 |---|---|
-| Versão JaCoCo | A definir |
-| Versão SpotBugs Maven Plugin | A definir |
-| Estratégia de agregação | A definir |
-| Caminho do relatório HTML | A definir |
-| Caminho do relatório XML | A definir |
-| Nome do artefato | A confirmar |
-| Workflow modificado | A confirmar |
-| Threshold SpotBugs | A definir |
+| Versão JaCoCo | 0.8.16 |
+| Versão SpotBugs Maven Plugin | 4.10.5.0 (motor 4.10.5) |
+| Estratégia de agregação | `application:report-aggregate`, com `includeCurrentProject=true`; sem módulo adicional |
+| Caminho do relatório HTML | `application/target/site/jacoco-aggregate/index.html` |
+| Caminho do relatório XML | `application/target/site/jacoco-aggregate/jacoco.xml` |
+| Nome do artefato | `jacoco-coverage-report` |
+| Workflow modificado | `.github/workflows/ci.yml`, workflow `CI`, job `verify` |
+| Threshold SpotBugs | `Low`; esforço `Max`; `failOnError=true`; zero violações permitidas |
 
-### Resultados
+### Diagnóstico anterior e decisões técnicas (04/12/2026)
 
-Registrar individualmente os testes VT-001 a VT-018.
+- Início: branch `feature/jacoco-spotbugs-ci`, HEAD `156cdff`, árvore limpa.
+  Nenhuma outra branch/repositório foi modificada. SPEC em `APROVADA` (mantido).
+- Descrição original da issue #21 consultada por `gh issue view 21 --repo
+  Argos-Exam-Monitor-System/argos-backend --json title,body,state,url`: pede relatório
+  JaCoCo no CI/artefato, Checkstyle e SpotBugs, PR negativo, CI verde, revisão e merge.
+  Todos esses itens estão contemplados nesta spec; os passos remotos permanecem pendentes.
+- Dependência #5 consultada pelo mesmo comando: `CLOSED`, checklists de proteção
+  concluídos pelo responsável. CI presente desde `9df6e3a`. Não se tentou push direto
+  nem se alteraram proteções para revalidar o processo administrativo da T03.
+- T49/#8: `CLOSED`; PR #29 integrado em `f5fad07`. Diff inspecionado: Boot 4.1.2,
+  Modulith 2.1.2, starters MVC/Flyway, JPA, ADR 0002 e JUnit 6. Nenhuma versão dessas
+  dependências foi alterada nesta implementação.
+- Lidos integralmente AGENTS, SPEC-021 e os nove POMs, além do workflow existente,
+  Wrapper, Checkstyle, README, testes e referências locais de `argos-infra/docs/project`
+  (decisões, contratos, glossário e estratégia de testes). Pendências funcionais não
+  afetam esta configuração de qualidade.
+- Ambiente: OpenJDK Ubuntu 21.0.13.1; `./mvnw -version`: Maven 3.9.11. POM efetivo
+  por herança do Boot: JUnit Jupiter 6.0.3, Surefire/Failsafe 3.5.6. Failsafe só
+  gerenciado, sem ativação; testes unitários/integração `*Test` executados pelo Surefire
+  em `application`. Sem argumentos JVM prévios ou configuração local de forks.
+- Oito módulos Java: `auth`, `sessions`, `presets`, `participation`, `events`,
+  `evidence`, `realtime`, `application`. `application` depende dos sete; `presets`
+  depende de `auth`. Raiz é agregador POM. Sem JaCoCo/SpotBugs anteriores.
+- Preservados Checkstyle plugin 3.6.0/motor 10.21.4 e Spotless 2.46.1/Google Java
+  Format 1.25.2 em `validate`, testes JUnit, PostgreSQL 16.6-alpine/Testcontainers,
+  Spring Modulith e todas as dependências funcionais/migrations.
+- JaCoCo estável 0.8.16 e SpotBugs plugin estável 4.10.5.0 selecionados conforme
+  documentação oficial e confirmados pela resolução/execução Maven com Java 21.
+  Fontes: [releases JaCoCo](https://www.jacoco.org/jacoco/trunk/doc/changes.html),
+  [agregação](https://www.jacoco.org/jacoco/trunk/doc/report-aggregate-mojo.html),
+  [agente/argumentos JVM](https://www.jacoco.org/jacoco/trunk/doc/prepare-agent-mojo.html),
+  [SpotBugs check](https://spotbugs.github.io/spotbugs-maven-plugin/check-mojo.html) e
+  [ação oficial de artefatos](https://github.com/actions/upload-artifact).
+- Agente em `initialize`, `jacocoArgLine` separado de `argLine`, avaliação tardia
+  em Surefire/Failsafe e `append=true`: sem sobrescrever argumentos/dados entre fases.
+  Failsafe permanece inativo; caso ativado futuramente, usa o mesmo agente e preserva
+  dados. `clean` impede misturar builds distintos.
+- Reactor: raiz → auth → sessions → presets → participation → events → evidence →
+  realtime → application. Em cada JAR: validate (estilo), initialize (agente), compile,
+  test (Surefire), package, verify (relatório local e SpotBugs). Em application, o
+  agregado roda depois do relatório local e antes do SpotBugs, usando classes próprias
+  e dependências em escopo compile, com todos os `.exec` disponíveis. Não há média de
+  percentuais, exclusões, mínimo de cobertura nem novo módulo funcional/técnico.
+- Workflow preserva nome `CI`, check/job `verify`, eventos push/pull_request sem filtro,
+  Java 21, cache, permissões `contents: read`, runner e timeout de 15 minutos. Uma
+  checagem obrigatória exige HTML/XML não vazios após build verde. Upload v4 usa
+  `if: !cancelled()` combinado à existência de cobertura, sem `continue-on-error`.
+  Publica relatórios locais, agregado e `.exec` produzidos mesmo após falhas. Falhas
+  anteriores ao agregado deixam somente dados parciais; sem dados não há artefato.
+  O upload não transforma falha do Maven em sucesso nem fabrica relatórios.
+- Primeira tentativa restrita falhou antes da análise por cache `~/.m2` somente leitura.
+  Validações foram repetidas com permissão para Maven/cache/rede e Docker. Primeiro
+  build completo alcançou SpotBugs de `presets` e falhou por 20 avisos de exposição
+  de listas; registro dos ajustes abaixo. Falhas de diagnóstico não são PASS.
 
-Status permitidos:
+### Apontamentos existentes e correções
 
-- PASS
-- FAIL
-- BLOCKED
-- A EXECUTAR
+Foram encontrados 81 apontamentos: 20 em `presets` e 61 em `application`.
+Os demais módulos não apresentaram violações. Nenhum filtro ou supressão foi mantido.
 
-Não registrar PASS para execuções não realizadas.
+| Categoria | Local/método | Ocorrências | Tratamento |
+| --- | --- | ---: | --- |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `presets.http.dto.PresetDtos.Preset.items`, `PresetRequest.items` (construtores/acessores) | 4 | Cópias estruturais não modificáveis; preservar null e elementos null para Bean Validation. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `presets.http.dto.SharedSchemas.RecognitionRules`: processNames, originalNames, signers, commandLineContains, domains, urls, extensionIds, windowTitles (construtor/acessores) | 16 | Cópias das oito listas, sem alterar o JSON nem campos opcionais. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.common.CommonDtos.Page`: items (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.common.CommonDtos.RecognitionRules`: commandLineContains, domains, extensionIds, originalNames, processNames, signers, urls, windowTitles (construtor/acessores) | 16 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.connection.ConnectionDtos.ClientEvent`: data (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.connection.ConnectionDtos.EventBatchRequest`: events (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.connection.ConnectionDtos.JwkSet`: keys (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.connection.ConnectionDtos.SignedBlacklist`: items (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.enrollment.EnrollmentDtos.InitialState`: browserExtensions, monitors, programs, vscodeExtensions (construtor/acessores) | 8 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.enrollment.EnrollmentDtos.NetworkInfo`: interfaces (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.event.EventDtos.EventView`: data (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.internal.InternalDtos.ParticipantReportData`: alerts, timeline (construtor/acessores) | 4 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.internal.InternalDtos.ReportParticipant`: computers (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.internal.InternalDtos.SessionReportData`: alerts, participants (construtor/acessores) | 4 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.internal.InternalDtos.TimelineEntry`: data (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` | `contract.participation.ParticipationDtos.Participation`: connections (construtor/acessores) | 2 | Cópias estruturais não modificáveis, preservando null e ordem. |
+| `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` | `config.ApiExceptionHandler.isArgosType` e lambda de `handleErrorResponseException` | 2 | Referências locais estáveis para type/properties, sem repetir getters nullable. |
+| `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` | `config.SessionAccess.decide`, decisões professor/coordenador | 2 | Referências locais e negação explícita se a API de autorização retornar null. |
+| `THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION` | `config.HttpSecurityConfiguration`: apiDocumentationSecurityFilterChain, apiSecurityFilterChain, closedRoutesSecurityFilterChain, securityFilterChain | 4 | Remoção de throws Exception desnecessário. `javap` em Spring Security config 7.1.2 confirma `AbstractSecurityBuilder.build()` sem checked exception. |
+| `VA_FORMAT_STRING_USES_NEWLINE` | `contract.report.ReportController.blankPdf`, lambda dos offsets | 1 | LF literal fora de String.format; preserva os bytes e offsets do PDF, inclusive no Windows. |
 
-### Cobertura inicial
+As cópias de coleções são estruturais: os valores arbitrários em `Map<String,Object>`
+continuam sendo os próprios objetos recebidos; não há conversão recursiva de JSON.
+A mudança impede alterar a coleção por alias ou pelo acessor; não introduz novas regras
+funcionais nem rejeita valores anteriormente aceitos pela desserialização/validação.
+Cinco testes de regressão adicionais verificam isolamento das listas/mapas, recusa de
+mutação por acessores e preservação de null/Bean Validation. A suíte existente cobre
+contrato OpenAPI, matriz de autorização e integrações PostgreSQL após as correções.
+
+### Resultados (execução local de 04/12/2026)
+
+Resultado esperado, observado e evidência são registrados por cenário abaixo. Os IDs
+VT pertencem exclusivamente a esta spec, sem criação de casos oficiais do Plano.
+`final` = `/tmp/argos-spec021-final.log`; `negativo` =
+`/tmp/argos-spec021-negative.log`. Comando de ambos: `./mvnw clean verify`.
+
+| ID | Esperado | Observado / evidência | Status |
+| --- | --- | --- | --- |
+| VT-001 | Compilar todos os módulos | Reactor completo SUCCESS no log final; oito JARs e agregador. | PASS |
+| VT-002 | Testes existentes aprovados | 673 existentes + 5 novos = 678; zero falhas, erros e ignorados; XML Surefire. | PASS |
+| VT-003 | Dados reais JaCoCo | `application/target/jacoco.exec` não vazio; log de carregamento no agregado. | PASS |
+| VT-004 | HTML disponível | `application/target/site/jacoco-aggregate/index.html` não vazio e recursos locais presentes. | PASS |
+| VT-005 | XML disponível | `application/target/site/jacoco-aggregate/jacoco.xml` parseado; contadores reais abaixo. | PASS |
+| VT-006 | Módulos contabilizados | Oito grupos no XML; sete com instruções e realtime somente com package-info, sem código executável. | PASS |
+| VT-007 | Execução entre módulos contabilizada | `presets.persistence.JpaPresetStore.save`: 61/61 instruções e 12/12 linhas; somente application possui dados de teste. | PASS |
+| VT-008 | Checkstyle aprovado | Zero violações em validate no reactor completo, log final. | PASS |
+| VT-009 | Spotless aprovado | Todos os checks de validate aprovados no log final. | PASS |
+| VT-010 | SpotBugs válido aprovado | Zero BugInstance nos oito XML de análise; check aprovado em verify. | PASS |
+| VT-011 | Defeito temporário detectado | Fixture compila; `NP_ALWAYS_NULL` (High) e `NP_LOAD_OF_KNOWN_NULL_VALUE` (Low), log negativo/XML. | PASS |
+| VT-012 | Build negativo não zero | Código 1; falha específica no goal spotbugs:check de application; 678 testes sem falhas. | PASS |
+| VT-013 | Remoção e novo build verde | Fonte, classe, JAR e XML finais sem fixture; clean verify final com código 0. | PASS |
+| VT-014 | CI remoto verde | Não executado: sem commit/push nesta entrega. | A EXECUTAR |
+| VT-015 | Artefato remoto baixável | Upload configurado; download no GitHub ainda não realizado. | A EXECUTAR |
+| VT-016 | PR negativo remoto vermelho | Instruções exatas no README; PR de teste não publicado. | A EXECUTAR |
+| VT-017 | Regressão preservada | 678 testes, incluindo 2 testes de arquitetura, 34 testes PostgreSQL/Testcontainers e contrato OpenAPI. | PASS |
+| VT-018 | Sem credenciais adicionadas | Diff/fontes revisados; sem .env ou migrations alterados; varredura por JWT literal, token GitHub e chave privada nos logs/diff sem ocorrências. | PASS |
+
+### Resultado real por módulo
+
+Todos compilaram, passaram por Spotless/Checkstyle e tiveram zero violações SpotBugs.
+Os testes atuais residem em application; zeros nos demais significam ausência de suíte
+própria, não testes ignorados. Cobertura abaixo vem do agregado, incluindo execução
+por testes de outro módulo. Raiz (`packaging=pom`) também concluiu com SUCCESS.
+
+| Módulo | Testes | Falhas | Erros | Ignorados | Bugs | Classes cobertas/total | Linhas cobertas/total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| auth | 0 | 0 | 0 | 0 | 0 | 10/10 | 121/128 |
+| sessions | 0 | 0 | 0 | 0 | 0 | 2/4 | 7/9 |
+| presets | 0 | 0 | 0 | 0 | 0 | 53/53 | 494/499 |
+| participation | 0 | 0 | 0 | 0 | 0 | 2/5 | 9/12 |
+| events | 0 | 0 | 0 | 0 | 0 | 3/3 | 19/20 |
+| evidence | 0 | 0 | 0 | 0 | 0 | 1/2 | 6/7 |
+| realtime | 0 | 0 | 0 | 0 | 0 | — (sem código executável) | — (sem código executável) |
+| application | 678 | 0 | 0 | 0 | 0 | 90/94 | 803/839 |
+
+`ApplicationModulesTest`: 2 testes aprovados; `PostgreSQLMigrationIntegrationTest`: 7;
+`PostgreSQLDerConstraintsTest`: 13; `PresetsApiIntegrationTest`: 14. O método de
+persistência save é executado pelos testes reais de API com PostgreSQL. Nenhum dos
+sete módulos de dependência tem arquivo próprio de execução JaCoCo nesta suíte:
+a cobertura dessas classes é proveniente de `application/target/jacoco.exec`.
+`application` está explicitamente presente no XML com suas próprias classes.
+
+### Teste negativo e proteção dos relatórios
+
+A fixture temporária documentada no README foi criada somente para a execução local,
+sem commit, push ou publicação. Ela não é componente Spring nem é chamada pelos testes.
+O log negativo mostra Checkstyle/Spotless aprovados, compilação concluída, 678 testes
+sem falhas/erros/ignorados, geração do agregado e, somente depois, a falha do SpotBugs:
+
+```text
+High: Null pointer dereference of value in br.edu.argos.config.SpotBugsFailureProbe.length()
+NP_ALWAYS_NULL
+Low: Load of known null value in br.edu.argos.config.SpotBugsFailureProbe.length()
+NP_LOAD_OF_KNOWN_NULL_VALUE
+Failed to execute goal com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check
+(bug-check) on project application: failed with 2 bugs and 0 errors
+BUILD FAILURE
+```
+
+Código de saída observado: **1**. A classe compilada existia e HTML/XML agregados
+não vazios permaneceram disponíveis após a falha. O resumo foi preservado em
+`/tmp/argos-spec021-negative-evidence.json` antes do clean final. A fixture foi
+removida e o build completo repetido, com **código 0** e nenhuma classe/entrada da
+fixture no JAR, target ou relatório final.
+
+YAML do workflow parseado localmente; nomes/eventos preservados. O script real da
+etapa `Conferir relatório obrigatório` foi extraído e executado com bash -e:
+relatórios presentes → 0; nenhum relatório → 1; somente HTML, XML ausente → 1.
+Evidência: `/tmp/argos-spec021-workflow-check.log`. A condição de upload e o serviço
+remoto de artefatos ainda dependem da execução no GitHub; não há PASS remoto.
+
+### Cobertura observada após implementação
+
+Contadores do XML agregado final; não se trata de média dos módulos nem de um gate.
 
 | Métrica | Cobertos | Total | Percentual |
-|---|---:|---:|---:|
-| Instruções | — | — | — |
-| Linhas | — | — | — |
-| Branches | — | — | — |
-| Métodos | — | — | — |
-| Classes | — | — | — |
-
-Preencher exclusivamente com os resultados reais do relatório agregado.
+| --- | ---: | ---: | ---: |
+| Instruções | 7437 | 7813 | 95.19% |
+| Linhas | 1459 | 1514 | 96.37% |
+| Branches | 298 | 390 | 76.41% |
+| Métodos | 433 | 455 | 95.16% |
+| Classes | 161 | 171 | 94.15% |
 
 ### Arquivos modificados
 
-A preencher durante a implementação.
+18 modificados e 2 testes novos; nenhum arquivo gerado em target é versionado.
+
+- `.github/workflows/ci.yml`
+- `README.md`
+- `application/pom.xml`
+- `application/src/main/java/br/edu/argos/config/ApiExceptionHandler.java`
+- `application/src/main/java/br/edu/argos/config/HttpSecurityConfiguration.java`
+- `application/src/main/java/br/edu/argos/config/SessionAccess.java`
+- `application/src/main/java/br/edu/argos/contract/common/CommonDtos.java`
+- `application/src/main/java/br/edu/argos/contract/connection/ConnectionDtos.java`
+- `application/src/main/java/br/edu/argos/contract/enrollment/EnrollmentDtos.java`
+- `application/src/main/java/br/edu/argos/contract/event/EventDtos.java`
+- `application/src/main/java/br/edu/argos/contract/internal/InternalDtos.java`
+- `application/src/main/java/br/edu/argos/contract/participation/ParticipationDtos.java`
+- `application/src/main/java/br/edu/argos/contract/report/ReportController.java`
+- `application/src/test/java/br/edu/argos/contract/ContractCollectionSnapshotsTest.java`
+- `application/src/test/java/br/edu/argos/presets/http/dto/PresetDtoCollectionsTest.java`
+- `docs/specs/021-jacoco-analise-estatica-ci.md`
+- `docs/specs/README.md`
+- `pom.xml`
+- `presets/src/main/java/br/edu/argos/presets/http/dto/PresetDtos.java`
+- `presets/src/main/java/br/edu/argos/presets/http/dto/SharedSchemas.java`
+
+### Evidências para T42 e comparação com a issue original
+
+Execuções locais sobre HEAD inicial `156cdff` mais o diff desta implementação,
+branch `feature/jacoco-spotbugs-ci`, sem commit. Logs locais completos (temporários,
+não versionados) e resumos persistidos nesta spec:
+
+| Execução | Comando | Resultado | Duração |
+| --- | --- | --- | --- |
+| `/tmp/argos-spec021-positive.log` | `./mvnw clean verify` | Código 0; 678 testes e qualidade aprovados | 01:58 min |
+| `/tmp/argos-spec021-negative.log` | `./mvnw clean verify` | Código 1; 678 testes aprovados; SpotBugs reprovou a fixture | 01:57 min |
+| `/tmp/argos-spec021-final.log` | `./mvnw clean verify` | Código 0; 678 testes e qualidade aprovados | 01:50 min |
+
+Os relatórios e logs em target/ e /tmp não são evidências hospedadas. Antes de limpar
+ou encerrar o ambiente, o responsável por T42 pode arquivá-los. A spec preserva os
+resultados observados; o CI futuro publicará HTML/XML e dados brutos como artefato.
+Nenhuma execução remota, aprovação ou merge foi inventado.
+
+| Item da issue #21 | Implementação / resultado | Pendência |
+| --- | --- | --- |
+| JaCoCo gerado no CI e guardado como artefato | Configurado no workflow existente; HTML/XML locais reais; guard obrigatório testado. | Executar CI e baixar artefato remoto. |
+| Análise estática: Checkstyle existente e SpotBugs | Preservados Checkstyle/Spotless; SpotBugs Max/Low sem filtros; build local verde. | Confirmar execução remota verde. |
+| PR com bug óbvio deve falhar | Teste local com 2 categorias, código 1; instruções exatas para branch/PR separado no README. | Publicar PR negativo controlado e registrar execução/SHA. |
+| Fora do escopo: mutação/T41 | Nenhum PIT, mutação, SonarQube, gate de cobertura ou serviço externo acrescentado. | Nenhuma. |
+| Relatório disponível em cada execução | Obrigatório quando build passa; após falhas publica o que existir, sem ocultar falha. | Falha antecipada/cancelamento pode impedir geração; verificar upload remoto. |
+| Testes e análise verdes no CI | Local: 678/0/0/0 e qualidade aprovada. | CI remoto ainda não executado. |
+| PR revisado por outra pessoa e integrado à develop | Diff revisável deixado na branch solicitada, sem operações remotas. | Abrir PR válido, revisão independente e merge pelo responsável. |
+| Dependência #5 | Issue fechada e CI existente confirmado; T49/#8 integrada e preservada. | Nenhuma mudança administrativa nesta tarefa. |
+
+CA-01, CA-02, CA-03, CA-05, CA-06 e CA-08: PASS local.
+CA-04, CA-07 e CA-09: A EXECUTAR no GitHub. RT-01 a RT-10 e RT-14 atendidos
+localmente; RT-11/RT-12 configurados e parcialmente verificados localmente, faltando
+execução/upload remotos; RT-13 comprovado localmente, faltando o PR de teste remoto.
 
 ### Pendências
 
-A preencher durante a implementação.
+- CI válido no GitHub, download do artefato e inspeção do HTML/XML extraídos.
+- PR negativo separado, sem merge, com evidência real de falha específica do SpotBugs.
+- PR válido, revisão por outro integrante e integração à develop pelo responsável.
+- Limitação: falhas antes de verify podem deixar somente .exec/relatórios parciais;
+  sem dados produzidos não há artefato. Cancelamento pode impedir upload.
+- Nenhum bloqueador local permanece. A implementação local não conclui a issue.
+
+### Instruções manuais e proposta de entrega
+
+Na raiz: `./mvnw clean verify`; abrir
+`application/target/site/jacoco-aggregate/index.html`, conferir os oito grupos e o XML.
+No GitHub: Actions → CI → execução → Artifacts → jacoco-coverage-report; extrair o ZIP
+inteiro e abrir `application/target/site/jacoco-aggregate/index.html`. Os passos exatos,
+fixture e comandos de branch/commit/PR negativo estão em
+[README — teste negativo](../../README.md#teste-negativo-controlado-do-spotbugs).
+As instruções remotas são para execução manual posterior, não foram executadas aqui.
+
+Commit sugerido: `feat: integrar JaCoCo e SpotBugs ao CI`.
+
+Título de PR sugerido: `feat: adicionar cobertura agregada e SpotBugs no CI (#21)`.
+
+Descrição sugerida:
+
+> Integra JaCoCo 0.8.16 e SpotBugs 4.10.5.0 ao clean verify, preservando Checkstyle,
+> Spotless e os testes existentes. O relatório agregado inclui application e os sete
+> módulos e é publicado como jacoco-coverage-report; ausência de HTML/XML após build
+> verde reprova o job e relatórios disponíveis são preservados após falhas.
+>
+> Corrige 81 apontamentos existentes sem filtros, alterações dos contratos HTTP ou migrations.
+> Validação local: 678 testes, zero falhas/erros/ignorados; qualidade aprovada. Fixture
+> temporária compilável reprovou exclusivamente no SpotBugs com NP_ALWAYS_NULL e
+> NP_LOAD_OF_KNOWN_NULL_VALUE (exit 1); removida, seguida de clean verify verde.
+>
+> Refs #21 / SPEC-021. Confirmar CI remoto, artefato e teste negativo remoto; revisão
+> independente e integração à develop continuam sob responsabilidade da equipe.
 
 ## 12. Definition of Done
 
-- [ ] JaCoCo integrado ao Maven.
-- [ ] Dados reais de cobertura gerados.
-- [ ] Cobertura multimódulo validada.
-- [ ] Relatório HTML disponível.
-- [ ] Relatório XML disponível.
+- [x] JaCoCo integrado ao Maven.
+- [x] Dados reais de cobertura gerados.
+- [x] Cobertura multimódulo validada.
+- [x] Relatório HTML disponível.
+- [x] Relatório XML disponível.
 - [ ] Relatório publicado como artefato do CI.
-- [ ] SpotBugs integrado ao build.
-- [ ] SpotBugs reprova defeitos detectados.
-- [ ] Checkstyle preservado e aprovado.
-- [ ] Spotless preservado e aprovado.
-- [ ] Testes existentes aprovados.
-- [ ] Teste negativo local aprovado.
+- [x] SpotBugs integrado ao build.
+- [x] SpotBugs reprova defeitos detectados.
+- [x] Checkstyle preservado e aprovado.
+- [x] Spotless preservado e aprovado.
+- [x] Testes existentes aprovados.
+- [x] Teste negativo local aprovado.
 - [ ] PR de teste com defeito reprova especificamente no SpotBugs.
-- [ ] Nenhum defeito proposital permanece na implementação.
-- [ ] Documentação atualizada.
-- [ ] Evidências registradas para T42.
+- [x] Nenhum defeito proposital permanece na implementação.
+- [x] Documentação atualizada.
+- [x] Evidências registradas para T42.
 - [ ] Workflow verde no GitHub.
 - [ ] PR revisado por outra pessoa.
 - [ ] PR integrado à develop.

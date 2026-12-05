@@ -42,6 +42,12 @@ public interface ParticipationStore {
   /** Conexões ainda não encerradas da participação, na ordem de ingresso. */
   List<Connection> findOpenConnections(UUID participationId);
 
+  /** Conexão pelo id, com bloqueio de escrita até o fim da transação (SPEC-014, Q-06). */
+  Optional<Connection> findConnectionForUpdate(UUID id);
+
+  /** Conexões abertas e {@code online} das participações (SPEC-014, seção 7.6). */
+  List<Connection> findOnlineConnections(Collection<UUID> participationIds);
+
   /** Grava a conexão nova ou o novo estado da existente. */
   void saveConnection(Connection connection);
 

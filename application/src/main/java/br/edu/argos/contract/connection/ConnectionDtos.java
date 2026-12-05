@@ -2,11 +2,7 @@ package br.edu.argos.contract.connection;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
-import br.edu.argos.contract.common.CommonDtos.RecognitionRules;
-import br.edu.argos.contract.common.ContractEnums.BlacklistCategory;
 import br.edu.argos.contract.common.ContractEnums.EventClassification;
-import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
-import br.edu.argos.contract.common.ContractEnums.SessionStatus;
 import br.edu.argos.contract.common.CrossFieldRules;
 import br.edu.argos.contract.common.CrossFieldValid;
 import br.edu.argos.contract.common.ExampleValues;
@@ -25,142 +21,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** DTOs do heartbeat (T15), do lote de eventos (T20) e da chave pública (T15). */
+/**
+ * DTOs do lote de eventos (T20) e o payload do token da prova. O heartbeat e o JWKS saíram para os
+ * módulos {@code participation} e {@code auth} na T15 (SPEC-014).
+ */
 public final class ConnectionDtos {
 
   static final String SHA256_HEX = "[0-9a-f]{64}";
 
   private ConnectionDtos() {}
-
-  @Schema(description = "Sinal de presença do cliente (Proposta).")
-  public record HeartbeatRequest(
-      @JsonProperty("last_sequence")
-          @Schema(
-              description = "Última sequência de evento gerada pelo cliente nesta conexão.",
-              example = "42")
-          @NotNull
-          @PositiveOrZero
-          Long lastSequence,
-      @JsonProperty("blacklist_version")
-          @Schema(
-              description = "Versão da blacklist que o cliente tem; 0 quando não tem nenhuma.",
-              example = "1")
-          @NotNull
-          @PositiveOrZero
-          Integer blacklistVersion,
-      @JsonProperty("has_credentials")
-          @Schema(
-              description = "O cliente já tem em memória o token da prova e a chave HMAC.",
-              example = "false")
-          @NotNull
-          Boolean hasCredentials) {}
-
-  @Schema(
-      description =
-          "Estado que o cliente precisa para monitorar (T15). `blacklist` vem só quando a versão"
-              + " muda; `proof_token` e `hmac_key` vêm só quando o cliente ainda não os tem.")
-  public record HeartbeatResponse(
-      @JsonProperty("session_status")
-          @Schema(
-              description = "Estado da sessão.",
-              example = "in_progress",
-              requiredMode = REQUIRED)
-          SessionStatus sessionStatus,
-      @JsonProperty("participation_status")
-          @Schema(
-              description = "Estado da participação.",
-              example = "approved",
-              requiredMode = REQUIRED)
-          ParticipationStatus participationStatus,
-      @Schema(
-              description =
-                  "Horário-limite vigente. O cliente encerra a coleta nele, mesmo sem rede"
-                      + " (RNF-24).",
-              example = ExampleValues.DEADLINE,
-              requiredMode = REQUIRED)
-          Instant deadline,
-      @JsonProperty("server_time")
-          @Schema(
-              description =
-                  "Horário da API. O cliente calcula `occurred_at` a partir dele, sem depender do"
-                      + " relógio local (RNF-08).",
-              example = ExampleValues.SERVER_TIME,
-              requiredMode = REQUIRED)
-          Instant serverTime,
-      @JsonProperty("blacklist_version")
-          @Schema(
-              description = "Versão vigente da blacklist da sessão.",
-              example = "2",
-              requiredMode = REQUIRED)
-          int blacklistVersion,
-      @Schema(description = "Blacklist completa, só quando a versão muda (RF-25, RNF-29).")
-          SignedBlacklist blacklist,
-      @JsonProperty("proof_token")
-          @Schema(
-              description =
-                  "Token da prova: JWT com chave assimétrica (B6) que o cliente apresenta ao"
-                      + " Serviço de Evidências no envio do print. O `kid` do cabeçalho aponta para"
-                      + " o JWKS. O payload segue o schema `ProofTokenClaims`: `iss`, `aud`, `jti`,"
-                      + " `iat`, `exp`, `session_id`, `participation_id` e `connection_id`; o"
-                      + " serviço monta a chave do print com essas claims. `exp` é o horário-limite"
-                      + " vigente mais 10 minutos (RN-18). Vem no primeiro heartbeat depois da"
-                      + " aprovação ou de um reinício, e de novo quando o horário-limite muda ou a"
-                      + " sessão é encerrada (Proposta).",
-              example = ExampleValues.PROOF_TOKEN)
-          String proofToken,
-      @JsonProperty("hmac_key")
-          @Schema(
-              description =
-                  "Chave HMAC em base64, mantida só em memória pelo cliente (RNF-21). Cada entrega"
-                      + " é uma chave nova, usada a partir de `last_sequence` + 1 (Revisão de"
-                      + " 01/12; PD-06 do Plano v5.6).",
-              example = ExampleValues.HMAC_KEY)
-          String hmacKey) {}
-
-  @Schema(description = "Blacklist da sessão, versionada e assinada pela API (RNF-29).")
-  public record SignedBlacklist(
-      @Schema(description = "Versão da blacklist.", example = "2", requiredMode = REQUIRED)
-          int version,
-      @Schema(
-              description = "Itens do preset mais os sinais gerais, sempre ativos (RN-19).",
-              requiredMode = REQUIRED)
-          List<BlacklistItem> items,
-      @Schema(
-              description =
-                  "Assinatura da API em base64url. Conteúdo assinado e algoritmo: T15 (Q-07).",
-              example = ExampleValues.BLACKLIST_SIGNATURE,
-              requiredMode = REQUIRED)
-          String signature,
-      @Schema(
-              description = "Id da chave pública no JWKS.",
-              example = ExampleValues.KEY_ID,
-              requiredMode = REQUIRED)
-          String kid) {}
-
-  @Schema(description = "Item da blacklist entregue ao cliente (Proposta).")
-  public record BlacklistItem(
-      @Schema(
-              description = "Id do item.",
-              example = ExampleValues.CATALOG_ITEM_ID,
-              requiredMode = REQUIRED)
-          UUID id,
-      @Schema(
-              description = "Nome exibido.",
-              example = "Programa de IA Exemplo",
-              requiredMode = REQUIRED)
-          String name,
-      @Schema(description = "Categoria.", example = "program", requiredMode = REQUIRED)
-          BlacklistCategory category,
-      @Schema(description = "Origem do item.", example = "catalog", requiredMode = REQUIRED)
-          BlacklistItemSource source,
-      @Schema(requiredMode = REQUIRED) RecognitionRules rules) {}
-
-  /** Origem do item da blacklist. */
-  @Schema(enumAsRef = true, description = "Origem do item: catálogo ou item livre do preset.")
-  public enum BlacklistItemSource {
-    catalog,
-    free
-  }
 
   @Schema(description = "Lote de eventos do cliente (T20).")
   public record EventBatchRequest(
@@ -279,8 +148,8 @@ public final class ConnectionDtos {
 
   @Schema(
       description =
-          "Payload do token da prova (JWT). Proposta da revisão de 01/12; o algoritmo de"
-              + " assinatura segue em aberto (Q-07). O Serviço de Evidências valida a assinatura"
+          "Payload do token da prova (JWT ES256, emitido pela T15; API-Q-07). Claims da revisão"
+              + " de 01/12. O Serviço de Evidências valida a assinatura"
               + " pelo JWKS, confere `aud` e `exp` e monta a chave do print com `session_id`,"
               + " `participation_id` e o `evidence_id` da rota de envio.")
   public record ProofTokenClaims(
@@ -300,10 +169,10 @@ public final class ConnectionDtos {
       @Schema(
               description =
                   "Expiração, em segundos desde 1970-01-01T00:00:00Z: horário-limite vigente mais"
-                      + " 10 minutos (RN-18). Se a sessão terminar antes, o heartbeat entrega um"
-                      + " token com o fim real mais 10 minutos, e a API ainda confere o prazo ao"
-                      + " consumir `api.evidencias.recebidas`, porque um token antigo continua"
-                      + " válido até o próprio `exp`.",
+                      + " 10 minutos (RN-18). Depois do fim, a API não emite token novo (SPEC-014,"
+                      + " Q-08): o último continua válido até o próprio `exp`, que nunca é anterior"
+                      + " ao fim mais 10 minutos, e a API confere o prazo de 10 minutos depois do"
+                      + " fim ao consumir `api.evidencias.recebidas` (T23).",
               example = ExampleValues.PROOF_TOKEN_EXP,
               requiredMode = REQUIRED)
           long exp,
@@ -326,17 +195,4 @@ public final class ConnectionDtos {
               example = ExampleValues.CONNECTION_ID,
               requiredMode = REQUIRED)
           UUID connectionId) {}
-
-  @Schema(description = "Conjunto de chaves públicas (RFC 7517). Exemplo sintético.")
-  public record JwkSet(@Schema(requiredMode = REQUIRED) List<Jwk> keys) {}
-
-  @Schema(description = "Chave pública. O algoritmo é definido na T15 (Q-07).")
-  public record Jwk(
-      @Schema(example = "EC", requiredMode = REQUIRED) String kty,
-      @Schema(example = "P-256") String crv,
-      @Schema(example = ExampleValues.KEY_ID, requiredMode = REQUIRED) String kid,
-      @Schema(example = "sig") String use,
-      @Schema(example = "ES256") String alg,
-      @Schema(example = ExampleValues.JWK_X) String x,
-      @Schema(example = ExampleValues.JWK_Y) String y) {}
 }

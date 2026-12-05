@@ -183,9 +183,9 @@ consumir.
 | --- | --- | --- | --- |
 | `POST /enrollments` | `PARTICIPANT` | 201, `EnrollmentResponse` | 400; 401; 403 (outro papel ou sem matrícula, Q-12); 409 (participação já aprovada); 422 (código) |
 | `GET /sessions/{id}/participations` | `SESSION_READ` (sessão) | 200, lista de `Participation` | 403; 404 |
-| `POST /participations/{id}/approve` | `SESSION_CONDUCT` (participação) | 200, `Participation` | 403; 404; 409 (não pendente ou sessão finalizada) |
-| `POST /participations/{id}/reject` | `SESSION_CONDUCT` (participação) | 200, `Participation` | 403; 404; 409 (não pendente ou sessão finalizada) |
-| `POST /participations/{id}/leave` | `PARTICIPANT` + dono da participação | 200, `Participation` em `ended` | 403 (de outro participante); 404; 409 (não aprovada, já encerrada ou sessão finalizada) |
+| `POST /participations/{id}/approve` | `SESSION_CONDUCT` (participação) | 200, `Participation` | 403; 404; 409 (não pendente, sessão finalizada ou sem conexão aberta) |
+| `POST /participations/{id}/reject` | `SESSION_CONDUCT` (participação) | 200, `Participation` | 403; 404; 409 (não pendente, sessão finalizada ou sem conexão aberta) |
+| `POST /participations/{id}/leave` | `PARTICIPANT` + dono da participação | 200, `Participation` em `ended` | 403 (de outro participante); 404; 409 (não aprovada, já encerrada, sessão finalizada ou sem conexão aberta) |
 
 - Escritas registram o usuário com `UserDirectory.registerCurrentUser()`, como na T12 e na T13,
   porque `participante_id` e `verificado_por_id` são FK para `usuarios`.
@@ -250,6 +250,8 @@ Fluxo de `POST /enrollments`, numa transação:
   `ParticipanteAprovado` com `lateEntry`. O início do monitoramento no cliente é da T15.
 - Recusar: `rejeitado`, `verificado_por_id`, `verificado_em`; **Proposta (Q-07):** a conexão
   passa a `encerrada` com `encerrado_em`; publica `ParticipanteRecusado`.
+- Sem conexão aberta (quando a T15 ou a T54 passarem a encerrar conexões), 409 e nada é gravado:
+  os eventos da transição exigem a conexão (revisão do PR #40, R-01).
 - Concorrência: a participação é carregada com bloqueio pessimista (`SELECT … FOR UPDATE`), como
   a sessão na T13, para que aprovação, recusa, novo pedido e saída simultâneos não se atropelem.
 
@@ -258,6 +260,10 @@ Fluxo de `POST /enrollments`, numa transação:
 - Só o participante dono da participação (403 para outro participante), com a participação
   `confirmado` e a sessão não finalizada; senão 409.
 - Participação `encerrado` com `encerrado_em`; conexões abertas `encerrada` com `encerrado_em`.
+- Sem conexão aberta, 409 e nada é gravado: `participant_left` precisa de `conexao_id`
+  (`eventos.conexao_id NOT NULL`; revisão do PR #40, R-01).
+- **Pendente (P-04):** a participação `pendente` não sai (409). A `PT-PD-05` não cobre o caso;
+  aguarda decisão do time (seção 11).
 - Nenhum `participant_disconnected` é gerado (é da T15 e não se aplica a conexão encerrada).
 - Publica `ParticipanteSaiu`; o módulo `events` grava `participant_left` (**Proposta Q-16:**
   `classificacao = registro`, `dados_evento = {}`).
@@ -425,6 +431,7 @@ e situação inicial inventada. Relatório:
 | P-01 · Fim da sessão | Ao receber `SessaoEncerrada`, quem encerra as participações e conexões abertas? A issue não cita; a SPEC-011 deixou para "T14/T15". | Decidido em 04/12: nesta tarefa (seção 7.9). | APROVADA |
 | P-02 · Ouvinte dos eventos do servidor | Síncrono na mesma transação (Q-04) ou `@ApplicationModuleListener` assíncrono? | Síncrono, aprovado em 04/12. Os ouvintes da T15, T21 e T52 podem ser assíncronos. | APROVADA |
 | P-03 · Branch empilhada | A T14 depende do PR #38 (T13). | Aprovado em 04/12: branch a partir de `origin/feat/sessoes-ciclo-de-vida`, rebase `--onto origin/develop` depois da integração do #38. | APROVADA |
+| P-04 · Pendente sai? | O participante com pedido `pendente` pode chamar `leave`? Hoje recebe 409 e o pedido abandonado fica pendente na Sala de espera (T17) até o professor recusar; afeta a bandeja (T24). A `PT-PD-05` só fala de quem participa. Apontado na revisão do PR #40 (R-02). | Decisão do time, a registrar no `decisoes.md` do argos-infra. Até lá, mantém o 409. | PENDENTE |
 
 ### Propostas
 
@@ -464,6 +471,7 @@ e situação inicial inventada. Relatório:
 | Ambiente | OpenJDK 21, Maven Wrapper 3.9.11, Docker local, PostgreSQL 16.6-alpine (Testcontainers) |
 | Testes executados | 04/12/2026: `BUILD SUCCESS` nos nove projetos do reactor. 700 testes, 0 falhas, 0 erros, 0 ignorados. Checkstyle sem violações nos nove projetos; Spotless aprovado |
 | Resultados observados | `ParticipationApiIntegrationTest` 16, `ParticipationTest` 6, `WindowsUserTest` 9, `ApiAuthorizationMatrixTest` 510 (ingresso 201, `approve`/`reject`/`leave` 200 com as portas reais sobre mocks), `SecurityTestJwtTest` 17, `SessionOwnershipFailClosedTest` 9 (sessão e participação com porta; 4 rotas fechadas), `SessionsApiIntegrationTest` 15 (com o novo ouvinte de `SessaoEncerrada`), `OpenApiDocumentTest` 10, `ApplicationModulesTest` 2 (arestas reais `participation → auth, sessions` e `events → participation`), `PostgreSQLMigrationIntegrationTest` 7. Diferença do `openapi.json`: só as descrições do 409 e do 422 de `POST /enrollments` (Q-15). **Mutações**: sem a publicação de `UsuarioWindowsDivergente`, o CT-006 falhou; sem a chamada do ouvinte de `SessaoEncerrada`, os dois casos da P-01 falharam; restaurados, passaram |
+| Revisão do PR #40 (05/12/2026) | R-01: aprovar, recusar e sair sem conexão aberta davam 500 (`IllegalStateException` em `ParticipationTransitions.openConnection`); agora 409 (`ParticipationConflictException`) e a transição é desfeita. Novo teste `transicoesSemConexaoAberta` falhou antes da correção (500) e passou depois; `ParticipationApiIntegrationTest` 17. `./mvnw -B clean verify`: `BUILD SUCCESS`, 701 testes, 0 falhas, 0 erros. R-02: saída de participação pendente registrada como P-04 (seção 11) e na seção "Em aberto" do `decisoes.md` do argos-infra; o comportamento (409) não mudou |
 | Evidências disponíveis | `application/target/surefire-reports/`, em especial `TEST-br.edu.argos.participation.ParticipationApiIntegrationTest.xml` |
 | Defeitos encontrados | Na primeira execução dos testes sem banco, o contexto não subiu: o exemplo da T05 que ficou com o `authorize` tinha o mesmo nome de bean do controller novo (`participationController`); o exemplo foi renomeado para `ComputerSwitchController` |
 | Teste manual | 04/12/2026, profile `local`, banco novo `argos_t14_manual` (V1 a V3; o banco de desenvolvimento tem a V3 antiga, de antes do commit `5beb0eb` da T12, e o Flyway recusa o checksum), Keycloak `argos-dev` com tokens reais (authorization code + PKCE) de `professor-a`, `professor-b`, `coordenador` e `participante-1` a `3`. Roteiro com 34 verificações, todas PASS: ingresso sem token 401 e com token de professor 403; código inexistente 422 com `errors[0].field = code`; código digitado em minúsculas e com espaços 201 `pending`; repetição no mesmo computador mantém a conexão; lista do dono com matrícula do token, computador e situação inicial (`ChatGPT.exe`); divergência do usuário do Windows só no `participante-2` (`LAB\\<matrícula>@lab.local` não diverge); coordenador lista 200 e professor B 403; `approve`/`reject` por professor B e coordenador 403; aprovar 200 e de novo 409; aprovado pedindo de novo 409; recusar 200 com conexão `closed`; recusado pede de novo: mesma participação `pending`; ingresso depois do início com `late_entry: true` na aprovação; outro participante não sai pela participação alheia (403); saída 200 `ended` e de novo 409; encerramento da sessão: as três participações `ended` e todas as conexões encerradas; `approve` depois do fim 409; código da sessão finalizada 422. No banco: um `windows_user_mismatch` (servidor, alerta, sem sequência e sem HMAC, `{"windows_user":"LAB\\\\outro.aluno"}`) e um `participant_left` (servidor, registro); `event_publication` sem entrega pendente. Swagger UI 200 e `/v3/api-docs` igual ao `openapi.json`. O log não contém o código de ingresso, matrícula, usuário do Windows nem token. **Achado:** a primeira execução leu a lista logo depois do `end` e viu as participações ainda abertas: no runtime real o Modulith liga `@EnableAsync` e o ouvinte de `SessaoEncerrada` roda em outra thread (no registro, `COMPLETED` 73 ms depois). Não é defeito: as transições e o ingresso recusam sessão finalizada (409 e 422), e a entrega fica no registro de publicações. O roteiro passou a esperar o ouvinte |

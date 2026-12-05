@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 class ParticipationTransitions {
 
   static final String SESSION_FINISHED = "A sessão já está finalizada.";
+  static final String NO_OPEN_CONNECTION = "A participação não tem conexão aberta.";
 
   private final ParticipationStore store;
   private final SessionDirectory sessions;
@@ -45,11 +46,15 @@ class ParticipationTransitions {
     return next;
   }
 
-  /** Conexão aberta do pedido; a última quando houver mais de uma. */
+  /**
+   * Conexão aberta do pedido; a última quando houver mais de uma. Sem conexão aberta (encerrada
+   * pela T15 ou pela T54), 409: os eventos da transição e o {@code participant_left} precisam de
+   * uma conexão, e a exceção desfaz a transição já aplicada.
+   */
   Connection openConnection(UUID participationId) {
     var open = store.findOpenConnections(participationId);
     if (open.isEmpty()) {
-      throw new IllegalStateException("Participação sem conexão aberta.");
+      throw new ParticipationConflictException(NO_OPEN_CONNECTION);
     }
     return open.getLast();
   }

@@ -627,6 +627,41 @@ class ParticipationApiIntegrationTest {
     assertThat(participationRow(id).get("encerrado_em")).isNull();
   }
 
+  // ---------------------------------------------------------------- sem conexão aberta
+
+  @Test
+  @DisplayName("Aprovar, recusar e sair sem conexão aberta: 409 e nada é gravado")
+  void transicoesSemConexaoAberta() throws Exception {
+    var session = createSession();
+    var pending = enroll(session, Participant.next());
+    var pendingId = pending.path("participation_id").asString();
+    var participant = Participant.next();
+    var approved = enroll(session, participant);
+    var approvedId = approved.path("participation_id").asString();
+    assertThat(
+            send("POST", "/api/v1/participations/" + approvedId + "/approve", professorA(), null)
+                .statusCode())
+        .isEqualTo(200);
+    // Como a T15 e a T54 farão ao encerrar conexões.
+    closeConnection(pending.path("connection_id").asString());
+    closeConnection(approved.path("connection_id").asString());
+
+    for (var action : List.of("/approve", "/reject")) {
+      var response =
+          send("POST", "/api/v1/participations/" + pendingId + action, professorA(), null);
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(409);
+    }
+    var leave =
+        send("POST", "/api/v1/participations/" + approvedId + "/leave", participant.token(), null);
+
+    assertThat(leave.statusCode()).as(leave.body()).isEqualTo(409);
+    assertThat(participationRow(pendingId).get("status_participacao")).isEqualTo("pendente");
+    assertThat(participationRow(approvedId).get("status_participacao")).isEqualTo("confirmado");
+    assertThat(published.of(ParticipanteAprovado.class, pendingId)).isEmpty();
+    assertThat(published.of(ParticipanteRecusado.class, pendingId)).isEmpty();
+    assertThat(published.of(ParticipanteSaiu.class, approvedId)).isEmpty();
+  }
+
   // ---------------------------------------------------------------- TRN-03, DER-002, DER-004
 
   @Test
@@ -848,6 +883,13 @@ class ParticipationApiIntegrationTest {
     return jdbc.queryForMap(
         "SELECT participacao_id, computador_id, status_conexao::text AS status_conexao,"
             + " conta_so_divergente, encerrado_em FROM conexoes WHERE id = ?::uuid",
+        id);
+  }
+
+  private void closeConnection(String id) {
+    jdbc.update(
+        "UPDATE conexoes SET status_conexao = 'encerrada', encerrado_em = now()"
+            + " WHERE id = ?::uuid",
         id);
   }
 

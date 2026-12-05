@@ -1,7 +1,7 @@
 package br.edu.argos.support;
 
 import br.edu.argos.auth.api.UserDirectory;
-import br.edu.argos.events.ports.ServerEventStore;
+import br.edu.argos.monitoring.ports.ServerEventStore;
 import br.edu.argos.participation.ports.ParticipationStore;
 import br.edu.argos.presets.ports.CatalogStore;
 import br.edu.argos.presets.ports.PresetStore;

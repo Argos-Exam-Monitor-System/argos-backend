@@ -31,7 +31,7 @@
     </dependency>
     <dependency>
       <groupId>br.edu.argos</groupId>
-      <artifactId>events</artifactId>
+      <artifactId>monitoring</artifactId>
     </dependency>
     <dependency>
       <groupId>br.edu.argos</groupId>

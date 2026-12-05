@@ -4,9 +4,9 @@ import static br.edu.argos.persistence.RelationalFixtures.HASH;
 import static br.edu.argos.persistence.RelationalFixtures.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.edu.argos.events.persistence.entities.Evento;
-import br.edu.argos.events.persistence.entities.TipoClassificacaoEvento;
-import br.edu.argos.events.persistence.entities.TipoOrigemEvento;
+import br.edu.argos.monitoring.persistence.entities.Evento;
+import br.edu.argos.monitoring.persistence.entities.TipoClassificacaoEvento;
+import br.edu.argos.monitoring.persistence.entities.TipoOrigemEvento;
 import br.edu.argos.persistence.audit.Auditoria;
 import br.edu.argos.support.ApiHttpTest;
 import jakarta.persistence.EntityManager;

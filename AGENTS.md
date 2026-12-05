@@ -65,11 +65,11 @@ O agregador Maven possui os módulos `application`, `auth`, `sessions`, `presets
 | Local | Responsabilidade atual |
 | --- | --- |
 | `application/` | Bootstrap Spring Boot, composição dos módulos, profiles, segurança HTTP e migration. |
-| `auth/` | Limite de identidade e autorização; ainda sem fluxo institucional implementado. |
+| `auth/` | Limite de identidade e autorização; validação do token do Keycloak, chave ES256 da API, token da prova e JWKS (T15). |
 | `sessions/` | Ciclo de vida da sessão, código de ingresso, horário-limite e versões da blacklist (T13). |
 | `presets/` | Catálogo de itens de blacklist e presets compartilhados (T12). |
-| `participation/` | Ingresso, aprovação, recusa, ingresso tardio, saída voluntária e fim das participações com a sessão (T14). |
-| `events/` | Limite para eventos e alertas. |
+| `participation/` | Ingresso, aprovação, recusa, ingresso tardio, saída voluntária e fim das participações com a sessão (T14); heartbeat, chave HMAC e presença (T15). |
+| `events/` | Limite para eventos e alertas; grava os eventos do servidor da participação e da presença. |
 | `evidence/` | Limite para metadados e acesso autorizado a evidências. |
 | `realtime/` | Limite para atualizações da dashboard; SSE é futuro. |
 

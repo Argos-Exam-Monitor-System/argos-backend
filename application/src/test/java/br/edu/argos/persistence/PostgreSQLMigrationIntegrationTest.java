@@ -49,6 +49,7 @@ class PostgreSQLMigrationIntegrationTest {
     registry.add("spring.datasource.password", POSTGRES::getPassword);
     registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
     registry.add(ApiHttpTest.EPHEMERAL_SECRETS_PROPERTY, () -> "true");
+    registry.add(ApiHttpTest.EVENT_CONSUMER_STARTUP_PROPERTY, () -> "false");
     // Sem profile, KEYCLOAK_ISSUER_URI é obrigatória (SPEC-007, revisão 1.1.0). O emissor nunca é
     // consultado aqui: a descoberta só acontece quando chega um token.
     registry.add(
@@ -75,13 +76,13 @@ class PostgreSQLMigrationIntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2", "3");
+        .containsExactly("1", "2", "3", "4");
     assertThat(
             jdbcTemplate.queryForObject(
                 "SELECT metadata_value FROM application_metadata WHERE metadata_key = 'schema_version'",
                 String.class))
         .isEqualTo("1");
-    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
+    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("4");
     flyway.validate();
   }
 
@@ -102,8 +103,8 @@ class PostgreSQLMigrationIntegrationTest {
     upgradeJdbc.update("INSERT INTO application_metadata VALUES ('v1_fixture', 'preservado')");
 
     Flyway upgraded = Flyway.configure().dataSource(upgradeDataSource).load();
-    assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(2);
-    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("3");
+    assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(3);
+    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("4");
     upgraded.validate();
 
     assertThat(upgradeJdbc.queryForMap("SELECT * FROM flyway_schema_history WHERE version = '1'"))
@@ -125,7 +126,7 @@ class PostgreSQLMigrationIntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2", "3");
+        .containsExactly("1", "2", "3", "4");
   }
 
   @Test

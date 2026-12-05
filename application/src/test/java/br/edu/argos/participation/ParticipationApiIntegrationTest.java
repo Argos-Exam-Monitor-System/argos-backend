@@ -100,6 +100,7 @@ class ParticipationApiIntegrationTest {
     registry.add(ApiHttpTest.ISSUER_PROPERTY, () -> FakeIssuer.shared().issuer());
     registry.add("argos.sessions.deadline-check-interval", () -> "PT1H");
     registry.add(ApiHttpTest.EPHEMERAL_SECRETS_PROPERTY, () -> "true");
+    registry.add(ApiHttpTest.EVENT_CONSUMER_STARTUP_PROPERTY, () -> "false");
     registry.add("argos.participation.presence-initial-delay", () -> "PT1H");
   }
 

@@ -27,7 +27,11 @@ class ContractValidationTest {
    * T13 moveu a sessão para {@code sessions}.
    */
   static final List<String> API_PACKAGES =
-      List.of("br.edu.argos.contract", "br.edu.argos.presets.http", "br.edu.argos.sessions.http");
+      List.of(
+          "br.edu.argos.contract",
+          "br.edu.argos.presets.http",
+          "br.edu.argos.sessions.http",
+          "br.edu.argos.participation.http");
 
   @Test
   void everyRequestBodyIsValidated() throws Exception {

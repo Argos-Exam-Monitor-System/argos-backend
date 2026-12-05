@@ -85,6 +85,8 @@ public final class ExampleRequests {
           "reports", ExampleValues.REPORT_ID,
           "evidence", ExampleValues.EVIDENCE_ID);
 
+  private static final String LEAVE = "/api/v1/participations/{id}/leave";
+
   private ExampleRequests() {}
 
   /** Corpo da operação {@code "MÉTODO /caminho"}, ou {@code null} quando ela não tem corpo. */
@@ -96,8 +98,14 @@ public final class ExampleRequests {
     return BODIES.containsKey(operation);
   }
 
-  /** Troca {@code {id}} pelo id de exemplo da coleção anterior, e os demais pelo nome. */
+  /**
+   * Troca {@code {id}} pelo id de exemplo da coleção anterior, e os demais pelo nome. A saída usa a
+   * participação aprovada de {@link ExampleParticipations}, porque só ela pode sair (SPEC-013).
+   */
   public static String path(String template) {
+    if (template.equals(LEAVE)) {
+      return template.replace("{id}", ExampleParticipations.APPROVED.toString());
+    }
     var segments = template.split("/");
     for (var index = 0; index < segments.length; index++) {
       segments[index] =

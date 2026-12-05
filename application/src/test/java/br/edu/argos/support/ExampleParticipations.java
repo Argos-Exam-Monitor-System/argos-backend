@@ -1,0 +1,115 @@
+package br.edu.argos.support;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+
+import br.edu.argos.auth.api.UserDirectory;
+import br.edu.argos.auth.api.UserProfile;
+import br.edu.argos.contract.common.ExampleValues;
+import br.edu.argos.participation.domain.Computer;
+import br.edu.argos.participation.domain.Connection;
+import br.edu.argos.participation.domain.ConnectionStatus;
+import br.edu.argos.participation.domain.Participation;
+import br.edu.argos.participation.domain.ParticipationStatus;
+import br.edu.argos.participation.ports.ParticipationStore;
+import br.edu.argos.sessions.ports.SessionStore;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Participações de exemplo nos mocks de {@link WithoutDatabase}, na sessão de exemplo do professor
+ * A ({@link ExampleSessions}). A participação da T05 está pendente, então aprovar e recusar são
+ * aceitos; a de {@link #APPROVED} está aprovada e pertence ao usuário atual dos mocks, então a
+ * saída é aceita. O código de exemplo encontra a sessão. As regras da participação são verificadas
+ * com PostgreSQL em {@code ParticipationApiIntegrationTest} (SPEC-013).
+ */
+public final class ExampleParticipations {
+
+  /** Participação aprovada usada na rota de saída ({@link ExampleRequests#path}). */
+  public static final UUID APPROVED = UUID.fromString("5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a6c");
+
+  private ExampleParticipations() {}
+
+  /** Configura os mocks; chamadas que o teste não faz não geram erro. */
+  public static void stub(ParticipationStore store, SessionStore sessions, UserDirectory users) {
+    var now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    var pending =
+        new Participation(
+            ExampleValues.PARTICIPATION,
+            ExampleValues.SESSION,
+            ExampleValues.PARTICIPANT,
+            ParticipationStatus.PENDING,
+            now,
+            false,
+            null,
+            null,
+            now,
+            null);
+    var approved =
+        new Participation(
+            APPROVED,
+            ExampleValues.SESSION,
+            ExampleSessions.TEACHER.id(),
+            ParticipationStatus.APPROVED,
+            now,
+            false,
+            ExampleSessions.TEACHER.id(),
+            now,
+            now,
+            null);
+    var computer =
+        new Computer(
+            ExampleValues.COMPUTER, ExampleValues.COMPUTER_ID_HASH, ExampleValues.HOSTNAME, now);
+    var connection =
+        new Connection(
+            ExampleValues.CONNECTION,
+            ExampleValues.PARTICIPATION,
+            computer.id(),
+            "Windows 11",
+            "aluno.exemplo",
+            true,
+            "{}",
+            ConnectionStatus.ONLINE,
+            null,
+            now,
+            now,
+            0,
+            null);
+
+    for (var participation : List.of(pending, approved)) {
+      lenient().when(store.find(participation.id())).thenReturn(Optional.of(participation));
+      lenient()
+          .when(store.findForUpdate(participation.id()))
+          .thenReturn(Optional.of(participation));
+    }
+    lenient().when(store.findBySession(ExampleValues.SESSION)).thenReturn(List.of(pending));
+    lenient().when(store.findOpenConnections(any())).thenReturn(List.of(connection));
+    lenient().when(store.findConnections(any())).thenReturn(List.of(connection));
+    lenient().when(store.findComputers(any())).thenReturn(Map.of(computer.id(), computer));
+    lenient().when(store.lockOrCreate(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    lenient()
+        .when(store.identifyComputer(any()))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    lenient()
+        .when(sessions.findOpenByCodeHash(any()))
+        .thenReturn(Optional.of(ExampleValues.SESSION));
+    lenient().when(users.registerCurrentUser()).thenReturn(Optional.of(ExampleSessions.TEACHER));
+    lenient()
+        .when(users.findProfilesByIds(any()))
+        .thenAnswer(
+            invocation ->
+                invocation.<Collection<UUID>>getArgument(0).stream()
+                    .map(
+                        id ->
+                            new UserProfile(
+                                id, ExampleValues.REGISTRATION, ExampleValues.PARTICIPANT_NAME))
+                    .collect(Collectors.toMap(UserProfile::id, Function.identity())));
+  }
+}

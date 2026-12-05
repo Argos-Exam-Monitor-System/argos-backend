@@ -40,6 +40,10 @@ public class Usuario {
     return identitySubject;
   }
 
+  public String getMatricula() {
+    return matricula;
+  }
+
   public String getNomeCompleto() {
     return nomeCompleto;
   }

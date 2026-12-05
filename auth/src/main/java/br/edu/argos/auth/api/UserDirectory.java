@@ -29,4 +29,10 @@ public interface UserDirectory {
 
   /** Usuários encontrados entre os ids pedidos; os ids inexistentes ficam de fora. */
   Map<UUID, UserSummary> findByIds(Collection<UUID> ids);
+
+  /**
+   * Usuários encontrados entre os ids pedidos, com a matrícula (SPEC-013); os ids inexistentes
+   * ficam de fora.
+   */
+  Map<UUID, UserProfile> findProfilesByIds(Collection<UUID> ids);
 }

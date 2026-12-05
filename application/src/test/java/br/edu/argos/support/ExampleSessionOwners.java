@@ -11,16 +11,12 @@ import org.springframework.context.annotation.Bean;
 /**
  * Implementação falsa da porta de propriedade (SPEC-007, seção 7.6): os recursos de exemplo da T05
  * pertencem ao professor A. Qualquer outro id é um recurso inexistente. A implementação real é das
- * tarefas donas (T14, T21, T23 e T27). A sessão já tem a implementação real da T13 (SPEC-011), que
- * nos contextos sem banco lê o {@code SessionStore} mockado por {@code WithoutDatabase}.
+ * tarefas donas (T21, T23 e T27). A sessão e a participação já têm a implementação real da T13
+ * (SPEC-011) e da T14 (SPEC-013), que nos contextos sem banco leem os mocks de {@code
+ * WithoutDatabase}.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class ExampleSessionOwners {
-
-  @Bean
-  SessionOwnerLookup exampleParticipationOwner() {
-    return owner(SessionResource.PARTICIPATION, ExampleValues.PARTICIPATION);
-  }
 
   @Bean
   SessionOwnerLookup exampleEventOwner() {

@@ -224,7 +224,9 @@ public final class ConnectionDtos {
           @NotNull
           Map<String, Object> data,
       @Schema(
-              description = "HMAC encadeado em hex (RNF-21). A forma canônica é da T16 (#12).",
+              description =
+                  "HMAC encadeado em hex (RNF-21), na forma canônica do contrato de eventos e"
+                      + " integridade do argos-infra (decisões T16 e 0412-HMAC).",
               example = ExampleValues.HMAC)
           @NotNull
           @Pattern(regexp = SHA256_HEX)

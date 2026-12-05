@@ -7,6 +7,7 @@ import br.edu.argos.sessions.persistence.entities.SessaoAvaliacao;
 import br.edu.argos.sessions.persistence.entities.StatusSessaoAvaliacao;
 import br.edu.argos.sessions.persistence.mappers.SessionEntityMapper;
 import br.edu.argos.sessions.persistence.repositories.SessaoAvaliacaoRepository;
+import br.edu.argos.sessions.persistence.repositories.VersaoBlacklistSessaoRepository;
 import br.edu.argos.sessions.ports.SessionPage;
 import br.edu.argos.sessions.ports.SessionStore;
 import jakarta.persistence.EntityManager;
@@ -26,10 +27,15 @@ class JpaSessionStore implements SessionStore {
       Sort.by(Sort.Order.desc("criadoEm"), Sort.Order.desc("id"));
 
   private final SessaoAvaliacaoRepository sessions;
+  private final VersaoBlacklistSessaoRepository versions;
   private final EntityManager entityManager;
 
-  JpaSessionStore(SessaoAvaliacaoRepository sessions, EntityManager entityManager) {
+  JpaSessionStore(
+      SessaoAvaliacaoRepository sessions,
+      VersaoBlacklistSessaoRepository versions,
+      EntityManager entityManager) {
     this.sessions = sessions;
+    this.versions = versions;
     this.entityManager = entityManager;
   }
 
@@ -60,6 +66,26 @@ class JpaSessionStore implements SessionStore {
   @Override
   public void saveBlacklistVersion(BlacklistVersion version) {
     entityManager.persist(SessionEntityMapper.toEntity(version));
+  }
+
+  @Override
+  public Optional<BlacklistVersion> findBlacklistVersion(UUID sessionId, int version) {
+    return versions.findBySessaoIdAndVersao(sessionId, version).map(SessionEntityMapper::toDomain);
+  }
+
+  @Override
+  public void saveBlacklistSignature(UUID versionId, String signature) {
+    versions
+        .findById(versionId)
+        .orElseThrow(() -> new IllegalStateException("Versão da blacklist inexistente."))
+        .setAssinatura(signature);
+  }
+
+  @Override
+  public List<Session> findInProgress() {
+    return sessions.findAllByStatus(StatusSessaoAvaliacao.em_andamento).stream()
+        .map(SessionEntityMapper::toDomain)
+        .toList();
   }
 
   @Override

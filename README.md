@@ -167,15 +167,16 @@ Testes em `application`:
 - `ApplicationModulesTest`: descoberta exata dos sete módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
 - `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case.
 - `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
-- `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak) e uma porta de propriedade falsa em que as sessões de exemplo são do professor A.
+- `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak), a porta real da sessão sobre um `SessionStore` mockado (`ExampleSessions`) e portas falsas para os demais recursos, todos do professor A.
 - `SecurityTestJwtTest`: os papéis da issue #7 com o `jwt()` do `spring-security-test` (sem assinatura) e as authorities do conversor real: CT-002, CT-069, CT-091, CT-092, CT-093, NFR-02, TRN-11 e TRN-12 em rotas de exemplo.
-- `SessionOwnershipFailClosedTest`: sem `SessionOwnerLookup`, as 18 rotas de sessão negam a todos.
+- `SessionOwnershipFailClosedTest`: só a sessão tem `SessionOwnerLookup` (T13); as 7 rotas de participação, evento, relatório e evidência negam a todos.
 - `IdentityProviderUnavailableTest`: com o emissor fora do ar, a aplicação sobe, o health responde e o token recebe 503; quando o emissor volta, o token é aceito.
 - `CurrentUserTest`: usuário autenticado de `auth :: api` (sub, matrícula e papéis efetivos).
 - `ApiErrorHandlingTest`: 400 por validação (campos em snake_case e mensagens em português), corpo ilegível, parâmetros inválidos, e 404, 409, 422 e 500 de um controller de teste, comparados com os exemplos do `openapi.json`.
 - `ContractValidationTest`: todo `@RequestBody` tem `@Valid`, e os nomes publicados são os nomes dos componentes em snake_case.
 - `PostgreSQLMigrationIntegrationTest`: inicia PostgreSQL 16 isolado com Testcontainers, aplica as migrations V1 a V3, consulta o banco, confirma o histórico do Flyway e verifica que uma nova instância do Flyway não reaplica as migrations.
 - `PresetsApiIntegrationTest`: casos da T12 (CT-008 a CT-011, CT-075, CT-076, CT-109, CT-110, DER-010 e TRN-20) com PostgreSQL via Testcontainers, servidor HTTP real e o emissor OIDC falso ([SPEC-010](docs/specs/010-catalogo-e-presets.md)). `PresetTest` e `FreeItemValueTest` cobrem o domínio e o formato dos itens livres.
+- `SessionsApiIntegrationTest`: casos da T13 (CT-012 a CT-016, CT-018, CT-019, DER-003, DER-009, TRN-07 e TRN-19, além do dono real da sessão) com PostgreSQL via Testcontainers, servidor HTTP real e o emissor OIDC falso ([SPEC-011](docs/specs/011-sessoes-ciclo-de-vida.md)). `SessionTest` e `AccessCodeTest` cobrem os estados, o limite de 4 h e o código.
 - `WithoutDatabase` (suporte): nos contextos do profile `test`, que sobem sem banco, troca as portas que dependem do banco por mocks.
 
 Execute o teste de integração (e todos os módulos necessários do reactor) com Docker disponível:
@@ -197,14 +198,14 @@ O POM raiz é pai/agregador (`packaging=pom`) e **não é um nono submódulo**. 
 | --- | --- |
 | `application` | Bootstrap `br.edu.argos.ArgosApplication`, composição, segurança HTTP, profiles, Actuator e testes globais. Único JAR executável. |
 | `auth` | Identidade institucional, usuário autenticado, perfis, permissões e contratos de identidade. |
-| `sessions` | Ciclo de vida das sessões, códigos temporários e políticas de monitoramento/bloqueio. |
+| `sessions` | Ciclo de vida das sessões: criação com código e versão 1 da blacklist, troca de código e de preset, início, horário-limite, encerramento pelo professor e automático, e o evento `SessaoEncerrada` (T13, [SPEC-011](docs/specs/011-sessoes-ciclo-de-vida.md)). |
 | `presets` | Catálogo de itens de blacklist (carregado pela migração V3) e presets compartilhados, com cópia ao editar o preset de outro autor e exclusão lógica (T12, [SPEC-010](docs/specs/010-catalogo-e-presets.md)). |
 | `participation` | Ingresso, participantes, computadores, aprovação e estado de participação/conexão. |
 | `events` | Recepção/validação de eventos autorizados, idempotência, histórico, regras e alertas. |
 | `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
 | `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
 
-Os sete módulos funcionais são JARs comuns. A única dependência Maven entre eles é `presets → auth`, para usar `auth :: api` (SPEC-010). `application` depende dos sete e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
+Os sete módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), sempre pelo `api` do fornecedor. `application` depende dos sete e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
 
 O package base é `br.edu.argos`. Cada módulo expõe exclusivamente `<modulo>.api`, marcado com `@NamedInterface("api")`. Os packages raiz possuem `@ApplicationModule` fechado e `allowedDependencies` limitado a `outroModulo :: api`. A descoberta `explicitly-annotated`, configurada no YAML, evita que `br.edu.argos.config` seja considerado um sétimo módulo funcional.
 

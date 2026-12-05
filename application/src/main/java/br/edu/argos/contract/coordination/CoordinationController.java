@@ -1,10 +1,11 @@
 package br.edu.argos.contract.coordination;
 
 import br.edu.argos.contract.common.CommonDtos.Page;
+import br.edu.argos.contract.common.CommonDtos.UserRef;
 import br.edu.argos.contract.common.ContractEnums.SessionStatus;
 import br.edu.argos.contract.common.ContractRoles;
 import br.edu.argos.contract.common.ExampleContract;
-import br.edu.argos.contract.session.SessionController;
+import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.session.SessionDtos.Session;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,6 +30,24 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Coordination")
 @SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
 class CoordinationController {
+
+  /** Sessão de exemplo da T05; a visão institucional real é da T28. */
+  static final Session SESSION =
+      new Session(
+          ExampleValues.SESSION,
+          ExampleValues.SESSION_TITLE,
+          ExampleValues.CLASS_GROUP,
+          "Avaliação prática de laços e funções.",
+          ExampleValues.at(ExampleValues.DEADLINE),
+          ExampleValues.PRESET,
+          SessionStatus.in_progress,
+          null,
+          1,
+          new UserRef(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME),
+          ExampleValues.at(ExampleValues.CREATED_AT),
+          ExampleValues.at(ExampleValues.CODE_GENERATED_AT),
+          ExampleValues.at(ExampleValues.STARTED_AT),
+          null);
 
   @GetMapping("/api/v1/coordination/sessions")
   @Operation(
@@ -70,6 +89,6 @@ class CoordinationController {
           @Min(1)
           @Max(200)
           int size) {
-    return Page.single(SessionController.SESSION);
+    return Page.single(SESSION);
   }
 }

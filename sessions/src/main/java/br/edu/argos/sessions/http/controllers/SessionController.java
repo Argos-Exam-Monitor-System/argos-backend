@@ -1,17 +1,24 @@
-package br.edu.argos.contract.session;
+package br.edu.argos.sessions.http.controllers;
 
-import br.edu.argos.contract.common.CommonDtos.Page;
-import br.edu.argos.contract.common.CommonDtos.UserRef;
-import br.edu.argos.contract.common.ContractEnums.SessionStatus;
-import br.edu.argos.contract.common.ContractRoles;
-import br.edu.argos.contract.common.ExampleContract;
-import br.edu.argos.contract.common.ExampleValues;
-import br.edu.argos.contract.session.SessionDtos.AccessCode;
-import br.edu.argos.contract.session.SessionDtos.DeadlineUpdateRequest;
-import br.edu.argos.contract.session.SessionDtos.Session;
-import br.edu.argos.contract.session.SessionDtos.SessionCreateRequest;
-import br.edu.argos.contract.session.SessionDtos.SessionCreated;
-import br.edu.argos.contract.session.SessionDtos.SessionUpdateRequest;
+import br.edu.argos.sessions.domain.exceptions.SessionException;
+import br.edu.argos.sessions.http.dto.Examples;
+import br.edu.argos.sessions.http.dto.SessionDtos.AccessCode;
+import br.edu.argos.sessions.http.dto.SessionDtos.DeadlineUpdateRequest;
+import br.edu.argos.sessions.http.dto.SessionDtos.Session;
+import br.edu.argos.sessions.http.dto.SessionDtos.SessionCreateRequest;
+import br.edu.argos.sessions.http.dto.SessionDtos.SessionCreated;
+import br.edu.argos.sessions.http.dto.SessionDtos.SessionUpdateRequest;
+import br.edu.argos.sessions.http.dto.SharedSchemas.Page;
+import br.edu.argos.sessions.http.dto.SharedSchemas.SessionStatus;
+import br.edu.argos.sessions.http.mappers.SessionHttpMapper;
+import br.edu.argos.sessions.usecases.ChangeDeadlineUseCase;
+import br.edu.argos.sessions.usecases.ChangePresetUseCase;
+import br.edu.argos.sessions.usecases.CreateSessionUseCase;
+import br.edu.argos.sessions.usecases.EndSessionUseCase;
+import br.edu.argos.sessions.usecases.GetSessionUseCase;
+import br.edu.argos.sessions.usecases.ListSessionsUseCase;
+import br.edu.argos.sessions.usecases.RegenerateCodeUseCase;
+import br.edu.argos.sessions.usecases.StartSessionUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.extensions.Extension;
@@ -24,8 +31,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.net.URI;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,52 +46,45 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Contrato de exemplo do ciclo de vida da sessão (T13) (SPEC-006). */
+/**
+ * Ciclo de vida da sessão de avaliação (T13; SPEC-011). As anotações do contrato são as da T05
+ * (SPEC-006), para que o {@code openapi.json} não mude. O acesso por papel e dono é da SPEC-007.
+ */
 @RestController
-@ExampleContract
-@RequestMapping("/api/v1/sessions")
+@RequestMapping(SessionController.BASE_PATH)
 @Tag(name = "Sessions")
-@SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
-public class SessionController {
+@SecurityRequirement(name = ContractDocs.BEARER_SCHEME)
+class SessionController {
 
-  public static final UserRef TEACHER =
-      new UserRef(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME);
+  static final String BASE_PATH = "/api/v1/sessions";
 
-  /** Sessão de exemplo, também usada pela coordenação. */
-  public static final Session SESSION =
-      new Session(
-          ExampleValues.SESSION,
-          ExampleValues.SESSION_TITLE,
-          ExampleValues.CLASS_GROUP,
-          "Avaliação prática de laços e funções.",
-          ExampleValues.at(ExampleValues.DEADLINE),
-          ExampleValues.PRESET,
-          SessionStatus.in_progress,
-          null,
-          1,
-          TEACHER,
-          ExampleValues.at(ExampleValues.CREATED_AT),
-          ExampleValues.at(ExampleValues.CODE_GENERATED_AT),
-          ExampleValues.at(ExampleValues.STARTED_AT),
-          null);
+  private final ListSessionsUseCase listSessions;
+  private final CreateSessionUseCase createSession;
+  private final GetSessionUseCase getSession;
+  private final ChangePresetUseCase changePreset;
+  private final RegenerateCodeUseCase regenerateCode;
+  private final StartSessionUseCase startSession;
+  private final EndSessionUseCase endSession;
+  private final ChangeDeadlineUseCase changeDeadline;
 
-  static final SessionCreated CREATED =
-      new SessionCreated(
-          ExampleValues.SESSION,
-          ExampleValues.SESSION_TITLE,
-          ExampleValues.CLASS_GROUP,
-          "Avaliação prática de laços e funções.",
-          ExampleValues.at(ExampleValues.DEADLINE),
-          ExampleValues.PRESET,
-          SessionStatus.created,
-          1,
-          TEACHER,
-          ExampleValues.at(ExampleValues.CREATED_AT),
-          ExampleValues.at(ExampleValues.CREATED_AT),
-          ExampleValues.ACCESS_CODE);
-
-  static final AccessCode CODE =
-      new AccessCode(ExampleValues.ACCESS_CODE, ExampleValues.at(ExampleValues.CODE_GENERATED_AT));
+  SessionController(
+      ListSessionsUseCase listSessions,
+      CreateSessionUseCase createSession,
+      GetSessionUseCase getSession,
+      ChangePresetUseCase changePreset,
+      RegenerateCodeUseCase regenerateCode,
+      StartSessionUseCase startSession,
+      EndSessionUseCase endSession,
+      ChangeDeadlineUseCase changeDeadline) {
+    this.listSessions = listSessions;
+    this.createSession = createSession;
+    this.getSession = getSession;
+    this.changePreset = changePreset;
+    this.regenerateCode = regenerateCode;
+    this.startSession = startSession;
+    this.endSession = endSession;
+    this.changeDeadline = changeDeadline;
+  }
 
   @GetMapping
   @Operation(
@@ -93,8 +96,8 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Página de sessões.")
   @ApiResponse(responseCode = "400", description = "Filtro ou paginação inválidos.")
@@ -108,7 +111,8 @@ public class SessionController {
           @Min(1)
           @Max(200)
           int size) {
-    return Page.single(SESSION);
+    var result = listSessions.execute(SessionHttpMapper.toStatus(status), page, size);
+    return SessionHttpMapper.toPage(result);
   }
 
   @PostMapping
@@ -123,8 +127,8 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(
       responseCode = "201",
@@ -136,8 +140,10 @@ public class SessionController {
               schema = @Schema(type = "string")))
   @ApiResponse(responseCode = "400", description = "Corpo inválido ou campo obrigatório ausente.")
   @ApiResponse(responseCode = "422", description = "Proposta: preset inexistente ou excluído.")
-  SessionCreated createSession(@Valid @RequestBody SessionCreateRequest request) {
-    return CREATED;
+  ResponseEntity<SessionCreated> createSession(@Valid @RequestBody SessionCreateRequest request) {
+    var created = handle(() -> createSession.execute(SessionHttpMapper.toDraft(request)));
+    var body = SessionHttpMapper.toCreated(created);
+    return ResponseEntity.created(URI.create(BASE_PATH + "/" + body.id())).body(body);
   }
 
   @GetMapping("/{id}")
@@ -148,15 +154,15 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Sessão.")
   @ApiResponse(responseCode = "404", description = "Sessão inexistente.")
   Session getSession(
-      @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
+      @Parameter(description = "Id da sessão.", example = Examples.SESSION_ID) @PathVariable
           UUID id) {
-    return SESSION;
+    return SessionHttpMapper.toResponse(handle(() -> getSession.execute(id)));
   }
 
   @PatchMapping("/{id}")
@@ -167,8 +173,8 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Sessão atualizada.")
   @ApiResponse(responseCode = "400", description = "Corpo inválido.")
@@ -176,10 +182,10 @@ public class SessionController {
   @ApiResponse(responseCode = "409", description = "Sessão já iniciada.")
   @ApiResponse(responseCode = "422", description = "Proposta: preset inexistente ou excluído.")
   Session updateSession(
-      @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
+      @Parameter(description = "Id da sessão.", example = Examples.SESSION_ID) @PathVariable
           UUID id,
       @Valid @RequestBody SessionUpdateRequest request) {
-    return SESSION;
+    return SessionHttpMapper.toResponse(handle(() -> changePreset.execute(id, request.presetId())));
   }
 
   @PostMapping("/{id}/code")
@@ -192,16 +198,16 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Novo código em texto.")
   @ApiResponse(responseCode = "404", description = "Sessão inexistente.")
   @ApiResponse(responseCode = "409", description = "Sessão finalizada.")
   AccessCode regenerateCode(
-      @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
+      @Parameter(description = "Id da sessão.", example = Examples.SESSION_ID) @PathVariable
           UUID id) {
-    return CODE;
+    return SessionHttpMapper.toAccessCode(handle(() -> regenerateCode.execute(id)));
   }
 
   @PostMapping("/{id}/start")
@@ -212,16 +218,16 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Sessão iniciada.")
   @ApiResponse(responseCode = "404", description = "Sessão inexistente.")
   @ApiResponse(responseCode = "409", description = "A sessão não está no estado `created`.")
   Session startSession(
-      @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
+      @Parameter(description = "Id da sessão.", example = Examples.SESSION_ID) @PathVariable
           UUID id) {
-    return SESSION;
+    return SessionHttpMapper.toResponse(handle(() -> startSession.execute(id)));
   }
 
   @PostMapping("/{id}/end")
@@ -234,16 +240,16 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Sessão finalizada.")
   @ApiResponse(responseCode = "404", description = "Sessão inexistente.")
   @ApiResponse(responseCode = "409", description = "Sessão já finalizada.")
   Session endSession(
-      @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
+      @Parameter(description = "Id da sessão.", example = Examples.SESSION_ID) @PathVariable
           UUID id) {
-    return SESSION;
+    return SessionHttpMapper.toResponse(handle(() -> endSession.execute(id)));
   }
 
   @PatchMapping("/{id}/deadline")
@@ -256,17 +262,26 @@ public class SessionController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.DASHBOARD,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Sessão com o novo horário-limite.")
   @ApiResponse(responseCode = "400", description = "Corpo inválido ou horário no passado.")
   @ApiResponse(responseCode = "404", description = "Sessão inexistente.")
   @ApiResponse(responseCode = "409", description = "Sessão finalizada.")
   Session updateDeadline(
-      @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
+      @Parameter(description = "Id da sessão.", example = Examples.SESSION_ID) @PathVariable
           UUID id,
       @Valid @RequestBody DeadlineUpdateRequest request) {
-    return SESSION;
+    return SessionHttpMapper.toResponse(
+        handle(() -> changeDeadline.execute(id, request.deadline())));
+  }
+
+  private static <T> T handle(Supplier<T> action) {
+    try {
+      return action.get();
+    } catch (SessionException exception) {
+      throw SessionProblems.translate(exception);
+    }
   }
 }

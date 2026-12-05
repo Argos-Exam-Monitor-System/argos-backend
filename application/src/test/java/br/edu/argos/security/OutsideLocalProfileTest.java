@@ -68,9 +68,11 @@ class OutsideLocalProfileTest {
   private static final String CONTRACT_PACKAGE = "br.edu.argos.contract";
 
   /**
-   * Rotas GET ainda servidas por um controller de exemplo e abertas a professor e coordenador sem
-   * verificação de dono, em ordem estável. A regra {@link Rule#DASHBOARD} evita que a resposta pare
-   * num 403 antes de chegar ao 404 e dispensa um recurso existente no banco.
+   * Rotas GET ainda servidas por um controller de exemplo e abertas ao coordenador sem verificação
+   * de dono, em ordem estável. As regras {@link Rule#DASHBOARD} e {@link Rule#COORDINATION} evitam
+   * que a resposta pare num 403 antes de chegar ao 404 e dispensam um recurso existente no banco.
+   * Desde a T13 não sobra rota {@code DASHBOARD} de exemplo, e as de coordenação (T28, T52) mantêm
+   * o caso.
    */
   private static final List<String> EXAMPLE_ROUTES = exampleDashboardRoutes();
 
@@ -95,7 +97,7 @@ class OutsideLocalProfileTest {
     var route = anExampleRoute();
     var token =
         FakeIssuer.shared()
-            .accessToken(TestUsers.PROFESSOR_A, TestUsers.PROFESSOR_A_REGISTRATION, "professor");
+            .accessToken(TestUsers.COORDINATOR, TestUsers.COORDINATOR_REGISTRATION, "coordenador");
 
     var response = get(route, token);
 
@@ -121,6 +123,8 @@ class OutsideLocalProfileTest {
                 + CONTRACT_PACKAGE
                 + " ainda é de exemplo e aberta pela regra "
                 + Rule.DASHBOARD
+                + " ou "
+                + Rule.COORDINATION
                 + ", então o 404 fora dos profiles local e test não é observável por uma chamada."
                 + " Quando a última tarefa trocar o exemplo pela regra real, apague estes dois"
                 + " casos e deixe runsWithoutAnyExampleController como a garantia da regra.");
@@ -128,7 +132,8 @@ class OutsideLocalProfileTest {
   }
 
   private static List<String> exampleDashboardRoutes() {
-    Set<String> dashboard = Set.copyOf(ApiAuthorizationMatrixTest.operationsWith(Rule.DASHBOARD));
+    Set<String> dashboard =
+        Set.copyOf(ApiAuthorizationMatrixTest.operationsWith(Rule.DASHBOARD, Rule.COORDINATION));
     var routes = new TreeSet<String>();
     for (var candidate : exampleControllers()) {
       var prefix = prefixOf(candidate);

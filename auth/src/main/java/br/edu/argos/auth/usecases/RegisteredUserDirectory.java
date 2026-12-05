@@ -49,6 +49,21 @@ class RegisteredUserDirectory implements UserDirectory {
 
   @Override
   @Transactional(readOnly = true)
+  public Optional<UserSummary> findCurrentUser() {
+    return currentUser
+        .get()
+        .flatMap(user -> usuarios.findByIdentitySubject(user.subject()))
+        .map(RegisteredUserDirectory::summary);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<String> findSubject(UUID id) {
+    return usuarios.findById(id).map(Usuario::getIdentitySubject);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public Map<UUID, UserSummary> findByIds(Collection<UUID> ids) {
     if (ids.isEmpty()) {
       return Map.of();

@@ -34,4 +34,38 @@ public class VersaoBlacklistSessao {
   private Instant criadoEm;
 
   protected VersaoBlacklistSessao() {}
+
+  public VersaoBlacklistSessao(
+      UUID id, UUID sessaoId, int versao, String conteudo, String assinatura, Instant criadoEm) {
+    this.id = id;
+    this.sessaoId = sessaoId;
+    this.versao = versao;
+    this.conteudo = conteudo;
+    this.assinatura = assinatura;
+    this.criadoEm = criadoEm;
+  }
+
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getSessaoId() {
+    return sessaoId;
+  }
+
+  public int getVersao() {
+    return versao;
+  }
+
+  public String getConteudo() {
+    return conteudo;
+  }
+
+  public String getAssinatura() {
+    return assinatura;
+  }
+
+  public Instant getCriadoEm() {
+    return criadoEm;
+  }
 }

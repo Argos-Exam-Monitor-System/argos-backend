@@ -24,12 +24,16 @@ import javax.crypto.spec.SecretKeySpec;
  * evidence_id} e {@code evidence_sha256}. O resultado é o HMAC-SHA256 da mensagem em UTF-8, com a
  * chave decodificada do base64, em hexadecimal minúsculo.
  *
- * <p>Só calcula: a conferência da cadeia na recepção é da T20. A chave, a mensagem e o {@code data}
- * não são registrados em log nem em mensagens de erro.
+ * <p>Só calcula: a conferência da cadeia na recepção fica em {@link ChainVerification} (T20,
+ * SPEC-015). A chave, a mensagem e o {@code data} não são registrados em log nem em mensagens de
+ * erro.
  */
 public final class EventChainHmac {
 
-  /** {@code hmac_anterior} do primeiro evento da conexão ({@code sequence} 1). */
+  /**
+   * {@code hmac_anterior} do primeiro evento da conexão ({@code sequence} 1) e do primeiro evento
+   * de cada chave nova (SPEC-015, P-01).
+   */
   public static final String GENESIS = "0".repeat(64);
 
   private static final String ALGORITHM = "HmacSHA256";

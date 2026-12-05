@@ -63,6 +63,13 @@ public class Evento {
   @Column(name = "divergencia_classificacao", nullable = false)
   private boolean divergenciaClassificacao;
 
+  @Column(name = "evidencia_id")
+  private UUID evidenciaId;
+
+  @JdbcTypeCode(SqlTypes.CHAR)
+  @Column(name = "evidencia_sha256", length = 64)
+  private String evidenciaSha256;
+
   @Column(name = "analisado_em")
   private Instant analisadoEm;
 

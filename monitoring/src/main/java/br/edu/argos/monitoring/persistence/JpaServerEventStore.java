@@ -19,9 +19,13 @@ class JpaServerEventStore implements ServerEventStore {
     this.eventos = eventos;
   }
 
+  /**
+   * Grava já no banco ({@code saveAndFlush}): no consumo dos lotes, as consultas por SQL da mesma
+   * transação precisam enxergar o evento (SPEC-015).
+   */
   @Override
   public void save(ServerEvent event) {
-    eventos.save(
+    eventos.saveAndFlush(
         new Evento(
             event.id(),
             event.connectionId(),
@@ -31,7 +35,7 @@ class JpaServerEventStore implements ServerEventStore {
             classification(event.classification()),
             event.data(),
             event.occurredAt(),
-            event.occurredAt(),
+            event.receivedAt(),
             null,
             false));
   }

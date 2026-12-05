@@ -1,0 +1,108 @@
+package br.edu.argos.participation.domain;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Ligação de uma participação a um computador (glossário; DER rev. 3, {@code Conexoes}). A
+ * identidade do participante e a do computador são separadas (RN-03).
+ *
+ * @param windowsUserMismatch usuário do Windows diferente da matrícula do SUAP (RN-05A)
+ * @param initialState situação inicial do ambiente em JSON (RF-19)
+ * @param swapAuthorizedBy professor que autorizou a troca de computador (T54)
+ */
+public record Connection(
+    UUID id,
+    UUID participationId,
+    UUID computerId,
+    String os,
+    String windowsUser,
+    boolean windowsUserMismatch,
+    String initialState,
+    ConnectionStatus status,
+    UUID swapAuthorizedBy,
+    Instant joinedAt,
+    Instant lastSeenAt,
+    long lastSequence,
+    Instant endedAt) {
+
+  public Connection {
+    Objects.requireNonNull(id, "id");
+    Objects.requireNonNull(participationId, "participationId");
+    Objects.requireNonNull(computerId, "computerId");
+    Objects.requireNonNull(os, "os");
+    Objects.requireNonNull(windowsUser, "windowsUser");
+    Objects.requireNonNull(status, "status");
+    Objects.requireNonNull(joinedAt, "joinedAt");
+  }
+
+  /**
+   * Conexão do pedido de ingresso: nasce {@code online}, vista no instante do pedido e sem eventos
+   * (SPEC-013, Q-07). A T15 passa para {@code offline} sem heartbeat.
+   */
+  public static Connection open(
+      UUID participationId,
+      UUID computerId,
+      EnvironmentReport report,
+      boolean windowsUserMismatch,
+      Instant now) {
+    return new Connection(
+        UUID.randomUUID(),
+        participationId,
+        computerId,
+        report.os(),
+        report.windowsUser(),
+        windowsUserMismatch,
+        report.initialState(),
+        ConnectionStatus.ONLINE,
+        null,
+        now,
+        now,
+        0,
+        null);
+  }
+
+  /** Repetição do pedido no mesmo computador: dados novos na mesma conexão (SPEC-013, Q-06). */
+  public Connection refresh(EnvironmentReport report, boolean windowsUserMismatch, Instant now) {
+    return new Connection(
+        id,
+        participationId,
+        computerId,
+        report.os(),
+        report.windowsUser(),
+        windowsUserMismatch,
+        report.initialState(),
+        ConnectionStatus.ONLINE,
+        swapAuthorizedBy,
+        joinedAt,
+        now,
+        lastSequence,
+        endedAt);
+  }
+
+  /** Encerramento na recusa, na saída, na troca antes da aprovação ou no fim da sessão. */
+  public Connection close(Instant at) {
+    if (!isOpen()) {
+      return this;
+    }
+    return new Connection(
+        id,
+        participationId,
+        computerId,
+        os,
+        windowsUser,
+        windowsUserMismatch,
+        initialState,
+        ConnectionStatus.CLOSED,
+        swapAuthorizedBy,
+        joinedAt,
+        lastSeenAt,
+        lastSequence,
+        at);
+  }
+
+  public boolean isOpen() {
+    return endedAt == null;
+  }
+}

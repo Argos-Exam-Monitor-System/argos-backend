@@ -52,4 +52,68 @@ public class Participacao {
   private Instant encerradoEm;
 
   protected Participacao() {}
+
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getSessaoId() {
+    return sessaoId;
+  }
+
+  public UUID getParticipanteId() {
+    return participanteId;
+  }
+
+  public TipoStatusParticipacao getStatusParticipacao() {
+    return statusParticipacao;
+  }
+
+  public void setStatusParticipacao(TipoStatusParticipacao statusParticipacao) {
+    this.statusParticipacao = statusParticipacao;
+  }
+
+  public Instant getAvisoAceitoEm() {
+    return avisoAceitoEm;
+  }
+
+  public void setAvisoAceitoEm(Instant avisoAceitoEm) {
+    this.avisoAceitoEm = avisoAceitoEm;
+  }
+
+  public boolean isIngressoTardio() {
+    return ingressoTardio;
+  }
+
+  public void setIngressoTardio(boolean ingressoTardio) {
+    this.ingressoTardio = ingressoTardio;
+  }
+
+  public UUID getVerificadoPorId() {
+    return verificadoPorId;
+  }
+
+  public void setVerificadoPorId(UUID verificadoPorId) {
+    this.verificadoPorId = verificadoPorId;
+  }
+
+  public Instant getVerificadoEm() {
+    return verificadoEm;
+  }
+
+  public void setVerificadoEm(Instant verificadoEm) {
+    this.verificadoEm = verificadoEm;
+  }
+
+  public Instant getCriadoEm() {
+    return criadoEm;
+  }
+
+  public Instant getEncerradoEm() {
+    return encerradoEm;
+  }
+
+  public void setEncerradoEm(Instant encerradoEm) {
+    this.encerradoEm = encerradoEm;
+  }
 }

@@ -1,11 +1,9 @@
-package br.edu.argos.contract.enrollment;
+package br.edu.argos.participation.http.controllers;
 
-import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
-import br.edu.argos.contract.common.ContractRoles;
-import br.edu.argos.contract.common.ExampleContract;
-import br.edu.argos.contract.common.ExampleValues;
-import br.edu.argos.contract.enrollment.EnrollmentDtos.EnrollmentRequest;
-import br.edu.argos.contract.enrollment.EnrollmentDtos.EnrollmentResponse;
+import br.edu.argos.participation.http.dto.EnrollmentDtos.EnrollmentRequest;
+import br.edu.argos.participation.http.dto.EnrollmentDtos.EnrollmentResponse;
+import br.edu.argos.participation.http.mappers.ParticipationHttpMapper;
+import br.edu.argos.participation.usecases.EnrollUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.extensions.Extension;
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty;
@@ -20,17 +18,23 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Contrato de exemplo do ingresso (SPEC-006). A regra é da T14. */
+/**
+ * Pedido de ingresso do participante (T14; SPEC-013). As anotações do contrato são as da T05
+ * (SPEC-006); o acesso por papel é da SPEC-007.
+ */
 @RestController
-@ExampleContract
 @RequestMapping("/api/v1/enrollments")
 @Tag(name = "Enrollments")
-@SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
+@SecurityRequirement(name = ContractDocs.BEARER_SCHEME)
 class EnrollmentController {
 
-  static final EnrollmentResponse ENROLLMENT =
-      new EnrollmentResponse(
-          ExampleValues.PARTICIPATION, ExampleValues.CONNECTION, ParticipationStatus.pending);
+  private final EnrollUseCase enroll;
+  private final ParticipationHttpMapper mapper;
+
+  EnrollmentController(EnrollUseCase enroll, ParticipationHttpMapper mapper) {
+    this.enroll = enroll;
+    this.mapper = mapper;
+  }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -45,18 +49,22 @@ class EnrollmentController {
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.PARTICIPANT,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.PARTICIPANT,
                       parseValue = true)))
   @ApiResponse(responseCode = "201", description = "Pedido registrado como pendente.")
   @ApiResponse(responseCode = "400", description = "Corpo inválido.")
   @ApiResponse(
       responseCode = "409",
-      description = "Proposta: participação já aprovada nesta sessão.")
+      description =
+          "Participação já aprovada nesta sessão; a troca de computador é da T54 (SPEC-013).")
   @ApiResponse(
       responseCode = "422",
-      description = "Proposta: código inexistente ou de sessão finalizada (RN-02).")
+      description =
+          "Código inexistente ou de sessão finalizada, com a mesma mensagem nos dois casos (RN-02,"
+              + " API-Q-05).")
   EnrollmentResponse enroll(@Valid @RequestBody EnrollmentRequest request) {
-    return ENROLLMENT;
+    return mapper.toResponse(
+        ParticipationProblems.handle(() -> enroll.execute(mapper.toCommand(request))));
   }
 }

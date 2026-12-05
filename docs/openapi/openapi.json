@@ -4478,7 +4478,7 @@
           "hmac" : {
             "pattern" : "[0-9a-f]{64}",
             "type" : "string",
-            "description" : "HMAC encadeado em hex (RNF-21). A forma canônica é da T16 (#12).",
+            "description" : "HMAC encadeado em hex (RNF-21), na forma canônica do contrato de eventos e integridade do argos-infra (decisões T16 e 0412-HMAC).",
             "example" : "9b8a7f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a"
           },
           "id" : {

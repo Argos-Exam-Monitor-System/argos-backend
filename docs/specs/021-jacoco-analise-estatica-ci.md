@@ -756,6 +756,55 @@ Descrição sugerida:
 > Refs #21 / SPEC-021. Confirmar CI remoto, artefato e teste negativo remoto; revisão
 > independente e integração à develop continuam sob responsabilidade da equipe.
 
+### Compatibilização com origin/develop (05/12/2026)
+
+Resolução do merge já iniciado na branch `feature/jacoco-spotbugs-ci`, entre HEAD
+`2070485` e `origin/develop`/MERGE_HEAD `730c7c2`, com base comum `941d421`.
+Não foi executado outro merge, commit ou operação remota.
+
+- Conflitos explícitos: `application/.../contract/enrollment/EnrollmentDtos.java`,
+  `application/.../contract/participation/ParticipationDtos.java` e o índice de specs.
+- Mantida a movimentação de ingresso e participação para o módulo `participation`
+  (SPEC-013, seção 7.1), sem restaurar endpoints ou DTOs de exemplo substituídos.
+  `application` mantém os tipos usados pelo exemplo da troca de computador (T54).
+- Preservadas as cópias defensivas de `InitialState` e `NetworkInfo` no exemplo e
+  transferidas para os DTOs efetivos de `participation`, inclusive `Participation.connections`.
+  A paginação copiada para `sessions.http.dto.SharedSchemas.Page` recebeu a mesma
+  proteção de `contract.common.CommonDtos.Page`, preservando ordem, null e elementos null.
+- Índice reúne #11, #12, #13 e #21; specs e registros das demais tarefas preservados.
+  README combina as funcionalidades de develop com as instruções de qualidade da branch.
+- POM raiz, POM de application e workflow mantidos como na branch; POMs de sessions,
+  participation e events mantidos como em develop. Sem atualização de dependências,
+  versões, filtros ou redução das verificações. Migrations V1, V2 e V3 conferidas
+  byte a byte: idênticas a HEAD e MERGE_HEAD.
+- Primeiro `./mvnw clean verify`: exit 1 em `sessions`, por `EI_EXPOSE_REP` e
+  `EI_EXPOSE_REP2` em `ListSessionsUseCase.Result.items`. Aplicada cópia defensiva
+  estrutural, sem alterar o conteúdo da página. Log: `/tmp/argos-merge-verify.log`.
+- Segunda execução: sessions e participation aprovados; exit 1 em `events`, por
+  exposição de `EventHmacInput.data` (duas ocorrências) e `FE_FLOATING_POINT_EQUALITY`
+  em `EcmaScriptNumber.shortestDecimal`. O mapa recebeu cópia estrutural não modificável,
+  preservando null e seus valores. A comparação usa `Double.compare`, conservando a
+  igualdade exata dos doubles positivos e finitos exigida pelo algoritmo, sem tolerância
+  numérica ou alteração da forma canônica. Log: `/tmp/argos-merge-verify-2.log`.
+- Terceira execução: análise estática dos módulos funcionais aprovada; exit 1 nos
+  testes de application por restrições do sandbox (`Operation not permitted` nos
+  sockets locais e falha de self-attach do agente Mockito). Log:
+  `/tmp/argos-merge-verify-3.log`. Repetição do mesmo comando autorizada fora do sandbox,
+  sem alterar POMs, profiles ou habilitação de testes.
+- Validação final: `./mvnw clean verify`, exit **0**, **BUILD SUCCESS**, reactor
+  completo aprovado em **03:01 min**. Log: `/tmp/argos-merge-verify-final.log`.
+  XMLs Surefire conferidos: **760 testes, 0 falhas, 0 erros e 0 ignorados**,
+  incluindo arquitetura (2), matriz de autorização (510), OpenAPI (10), HMAC/JSON
+  canônico (54), APIs de presets (14), participação (17) e sessões (15), constraints
+  PostgreSQL (13) e migrations Flyway (7). Integrações executadas com Docker/Testcontainers.
+- Spotless e Checkstyle aprovados; oito XMLs SpotBugs conferidos com zero
+  `BugInstance`. HTML e XML agregados JaCoCo presentes e não vazios, com os oito
+  grupos esperados: 13747/14366 instruções (95,69%), 2865/2975 linhas (96,30%) e
+  600/746 branches (80,43%). Sem gate de cobertura ou exclusões adicionais.
+- `git diff --check` e `git diff --cached --check` aprovados. Nenhum caminho
+  não mesclado permanece; resoluções preparadas no índice, com o merge original
+  aguardando commit pelo responsável. CI remoto e publicação de artefato não executados.
+
 ## 12. Definition of Done
 
 - [x] JaCoCo integrado ao Maven.

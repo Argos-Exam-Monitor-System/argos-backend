@@ -3,6 +3,7 @@ package br.edu.argos.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.edu.argos.auth.api.SessionOwnerLookup;
+import br.edu.argos.auth.api.SessionResource;
 import br.edu.argos.security.ApiAuthorizationMatrixTest.Caller;
 import br.edu.argos.security.ApiAuthorizationMatrixTest.Rule;
 import br.edu.argos.support.ApiHttpTest;
@@ -16,23 +17,30 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 
 /**
- * Sem nenhuma {@link SessionOwnerLookup}, que é o estado em produção até a T13, as rotas de sessão
- * negam o acesso a todos, inclusive ao coordenador (SPEC-007, seção 7.6; CA-09).
+ * Sem a {@link SessionOwnerLookup} do tipo de recurso, as rotas que dependem dele negam o acesso a
+ * todos, inclusive ao coordenador (SPEC-007, seção 7.6; CA-09). A sessão tem implementação desde a
+ * T13 (SPEC-011) e a participação desde a T14 (SPEC-013); evento, relatório e evidência continuam
+ * fechados até a T21, a T27 e a T23.
  */
 class SessionOwnershipFailClosedTest extends ApiHttpTest {
 
   @Autowired private ApplicationContext context;
 
   @Test
-  void runsWithoutAnySessionOwnerLookup() {
-    assertThat(context.getBeansOfType(SessionOwnerLookup.class)).isEmpty();
+  void runsOnlyWithTheSessionAndParticipationLookups() {
+    assertThat(context.getBeansOfType(SessionOwnerLookup.class).values())
+        .extracting(SessionOwnerLookup::resource)
+        .containsExactlyInAnyOrder(SessionResource.SESSION, SessionResource.PARTICIPATION);
   }
 
   @TestFactory
-  Stream<DynamicTest> deniesEverySessionRouteToEveryone() {
+  Stream<DynamicTest> deniesEveryRouteWhoseResourceHasNoLookup() {
     var operations =
-        ApiAuthorizationMatrixTest.operationsWith(Rule.SESSION_READ, Rule.SESSION_CONDUCT);
-    assertThat(operations).hasSize(18);
+        ApiAuthorizationMatrixTest.operationsWith(Rule.SESSION_READ, Rule.SESSION_CONDUCT).stream()
+            .filter(operation -> !operation.contains(" /api/v1/sessions/{id}"))
+            .filter(operation -> !operation.contains(" /api/v1/participations/{id}"))
+            .toList();
+    assertThat(operations).hasSize(4);
     var tests = new ArrayList<DynamicTest>();
     for (var operation : operations) {
       for (var caller : new Caller[] {Caller.PROFESSOR_A, Caller.COORDINATOR}) {

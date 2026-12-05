@@ -1,6 +1,9 @@
 package br.edu.argos.support;
 
 import br.edu.argos.contract.common.ExampleValues;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
 /**
@@ -9,8 +12,12 @@ import java.util.Map;
  */
 public final class ExampleRequests {
 
-  /** Horário-limite futuro, por causa do {@code @Future}. */
-  public static final String FUTURE_DEADLINE = "2099-12-03T15:00:00Z";
+  /**
+   * Horário-limite futuro e dentro das 4 h depois do início (PT-PD-14; SPEC-011), calculado quando
+   * a classe é carregada.
+   */
+  public static final String FUTURE_DEADLINE =
+      Instant.now().plus(Duration.ofHours(2)).truncatedTo(ChronoUnit.SECONDS).toString();
 
   private static final Map<String, String> BODIES =
       Map.of(
@@ -78,6 +85,8 @@ public final class ExampleRequests {
           "reports", ExampleValues.REPORT_ID,
           "evidence", ExampleValues.EVIDENCE_ID);
 
+  private static final String LEAVE = "/api/v1/participations/{id}/leave";
+
   private ExampleRequests() {}
 
   /** Corpo da operação {@code "MÉTODO /caminho"}, ou {@code null} quando ela não tem corpo. */
@@ -89,8 +98,14 @@ public final class ExampleRequests {
     return BODIES.containsKey(operation);
   }
 
-  /** Troca {@code {id}} pelo id de exemplo da coleção anterior, e os demais pelo nome. */
+  /**
+   * Troca {@code {id}} pelo id de exemplo da coleção anterior, e os demais pelo nome. A saída usa a
+   * participação aprovada de {@link ExampleParticipations}, porque só ela pode sair (SPEC-013).
+   */
   public static String path(String template) {
+    if (template.equals(LEAVE)) {
+      return template.replace("{id}", ExampleParticipations.APPROVED.toString());
+    }
     var segments = template.split("/");
     for (var index = 0; index < segments.length; index++) {
       segments[index] =

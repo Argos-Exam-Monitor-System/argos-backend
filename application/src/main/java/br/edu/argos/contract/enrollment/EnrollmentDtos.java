@@ -1,71 +1,21 @@
 package br.edu.argos.contract.enrollment;
 
-import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
-
-import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
-import br.edu.argos.contract.common.ExampleValues;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 
-/** DTOs do ingresso do participante (T14). */
+/**
+ * Situação inicial do ambiente usada pelo exemplo da troca de computador (T54). Igual à do módulo
+ * {@code participation} (SPEC-013), para que o schema publicado seja o mesmo.
+ */
 public final class EnrollmentDtos {
 
   private EnrollmentDtos() {}
-
-  @Schema(description = "Pedido de ingresso. A identidade do participante vem do JWT (RF-04).")
-  public record EnrollmentRequest(
-      @Schema(
-              description = "Código de ingresso informado pelo professor.",
-              example = ExampleValues.ACCESS_CODE)
-          @NotBlank
-          @Size(max = 32)
-          String code,
-      @JsonProperty("notice_accepted_at")
-          @Schema(
-              description = "Data e hora do aceite do aviso de monitoramento (RF-17, RN-21).",
-              example = ExampleValues.NOTICE_ACCEPTED_AT)
-          @NotNull
-          Instant noticeAcceptedAt,
-      @JsonProperty("computer_id_hash")
-          @Schema(
-              description =
-                  "Hash do identificador do computador (RF-06). Proposta: SHA-256 em hex de um"
-                      + " identificador da máquina escolhido pelo cliente.",
-              example = ExampleValues.COMPUTER_ID_HASH)
-          @NotBlank
-          @Size(max = 100)
-          String computerIdHash,
-      @Schema(description = "Nome do host.", example = ExampleValues.HOSTNAME)
-          @NotBlank
-          @Size(max = 100)
-          String hostname,
-      @JsonProperty("windows_user")
-          @Schema(
-              description =
-                  "Usuário do Windows. A divergência com a matrícula do SUAP vira alerta"
-                      + " gerado pelo servidor (RF-05, RN-05A).",
-              example = ExampleValues.REGISTRATION)
-          @NotBlank
-          @Size(max = 100)
-          String windowsUser,
-      @Schema(description = "Sistema operacional.", example = "Windows 11 Pro 23H2")
-          @NotBlank
-          @Size(max = 50)
-          String os,
-      @JsonProperty("initial_state")
-          @Schema(description = "Situação inicial do ambiente (RF-19).")
-          @NotNull
-          @Valid
-          InitialState initialState) {}
 
   @Schema(
       description =
@@ -165,21 +115,4 @@ public final class EnrollmentDtos {
               description = "URL de configuração automática, quando houver.",
               example = "http://proxy.exemplo.invalid/proxy.pac")
           String autoConfigUrl) {}
-
-  @Schema(description = "Pedido de ingresso registrado.")
-  public record EnrollmentResponse(
-      @JsonProperty("participation_id")
-          @Schema(
-              description = "Participação criada ou reaberta (PD-09 do Plano v5.6).",
-              example = ExampleValues.PARTICIPATION_ID,
-              requiredMode = REQUIRED)
-          UUID participationId,
-      @JsonProperty("connection_id")
-          @Schema(
-              description = "Conexão deste computador; usada no heartbeat e no envio de eventos.",
-              example = ExampleValues.CONNECTION_ID,
-              requiredMode = REQUIRED)
-          UUID connectionId,
-      @Schema(description = "Estado da participação.", example = "pending", requiredMode = REQUIRED)
-          ParticipationStatus status) {}
 }

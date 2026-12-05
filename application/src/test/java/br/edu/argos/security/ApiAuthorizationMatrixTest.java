@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.auth.api.UserSummary;
 import br.edu.argos.contract.common.ExampleValues;
+import br.edu.argos.participation.ports.ParticipationStore;
 import br.edu.argos.presets.domain.AuthorType;
 import br.edu.argos.presets.domain.CatalogCategory;
 import br.edu.argos.presets.domain.CatalogItem;
@@ -15,9 +16,12 @@ import br.edu.argos.presets.domain.Preset;
 import br.edu.argos.presets.domain.PresetItem;
 import br.edu.argos.presets.ports.CatalogStore;
 import br.edu.argos.presets.ports.PresetStore;
+import br.edu.argos.sessions.ports.SessionStore;
 import br.edu.argos.support.ApiHttpTest;
+import br.edu.argos.support.ExampleParticipations;
 import br.edu.argos.support.ExampleRequests;
 import br.edu.argos.support.ExampleSessionOwners;
+import br.edu.argos.support.ExampleSessions;
 import br.edu.argos.support.FakeIssuer;
 import br.edu.argos.support.TestUsers;
 import java.net.http.HttpResponse;
@@ -48,8 +52,10 @@ import tools.jackson.databind.node.ObjectNode;
  * faz {@link #everyDocumentedOperationHasARule()} falhar. A tabela é uma cópia independente da
  * spec, e não a tabela de produção, para que um erro de configuração apareça aqui.
  *
- * <p>Com {@link ExampleSessionOwners}, as sessões de exemplo pertencem ao professor A: CT-069,
- * CT-092 e CT-093 verificam a regra com um dono falso; o caso completo é da T13, T14 e T21.
+ * <p>Com {@link ExampleSessionOwners} e {@link ExampleSessions}, os recursos de exemplo pertencem
+ * ao professor A: CT-069, CT-092 e CT-093 verificam a regra de rota. A sessão usa a porta real da
+ * T13 sobre o {@code SessionStore} mockado; o caso completo com banco está no {@code
+ * SessionsApiIntegrationTest} (SPEC-011).
  *
  * <p>As rotas de catálogo e presets já têm a implementação da T12, que depende do banco. Aqui as
  * portas com banco são mocks ({@code WithoutDatabase}) que devolvem o preset de exemplo, de que
@@ -161,6 +167,8 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
   @Autowired private UserDirectory users;
   @Autowired private PresetStore presets;
   @Autowired private CatalogStore catalog;
+  @Autowired private SessionStore sessions;
+  @Autowired private ParticipationStore participations;
 
   @BeforeEach
   void examplePresets() {
@@ -186,6 +194,8 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     when(catalog.findByIds(any())).thenReturn(Map.of(item.id(), item));
     when(presets.findAllAvailable()).thenReturn(List.of(preset));
     when(presets.findAvailable(ExampleValues.PRESET)).thenReturn(Optional.of(preset));
+    ExampleSessions.stub(sessions, users);
+    ExampleParticipations.stub(participations, sessions, users);
   }
 
   @Test
@@ -211,11 +221,11 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
 
   @Test
   void unknownSessionResourceReachesTheHandler() throws Exception {
-    // Q-04: a porta responde vazio, e o handler da tarefa dona responde 404 (aqui, o exemplo).
+    // Q-04: a porta responde vazio, e o handler da T13 responde 404 (SPEC-011).
     var response =
         send("GET", "/api/v1/sessions/" + UUID.randomUUID(), token(Caller.PROFESSOR_B), null);
 
-    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.statusCode()).isEqualTo(404);
   }
 
   @Test

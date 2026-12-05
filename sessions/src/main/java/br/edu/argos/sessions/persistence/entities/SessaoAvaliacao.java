@@ -66,4 +66,98 @@ public class SessaoAvaliacao {
   private Instant finalizadoEm;
 
   protected SessaoAvaliacao() {}
+
+  public SessaoAvaliacao(UUID id, UUID professorId, Instant criadoEm) {
+    this.id = id;
+    this.professorId = professorId;
+    this.criadoEm = criadoEm;
+  }
+
+  /** Copia o estado mutável da sessão; id, professor e criação não mudam. */
+  public void update(
+      UUID presetId,
+      String tituloAvaliacao,
+      String turma,
+      String descricao,
+      StatusSessaoAvaliacao status,
+      Instant horarioLimite,
+      TipoEncerramentoSessao tipoEncerramento,
+      String codigoAcessoHash,
+      Instant codigoAcessoGeradoEm,
+      int blacklistVersaoAtual,
+      Instant iniciadoEm,
+      Instant finalizadoEm) {
+    this.presetId = presetId;
+    this.tituloAvaliacao = tituloAvaliacao;
+    this.turma = turma;
+    this.descricao = descricao;
+    this.status = status;
+    this.horarioLimite = horarioLimite;
+    this.tipoEncerramento = tipoEncerramento;
+    this.codigoAcessoHash = codigoAcessoHash;
+    this.codigoAcessoGeradoEm = codigoAcessoGeradoEm;
+    this.blacklistVersaoAtual = blacklistVersaoAtual;
+    this.iniciadoEm = iniciadoEm;
+    this.finalizadoEm = finalizadoEm;
+  }
+
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getProfessorId() {
+    return professorId;
+  }
+
+  public UUID getPresetId() {
+    return presetId;
+  }
+
+  public String getTituloAvaliacao() {
+    return tituloAvaliacao;
+  }
+
+  public String getTurma() {
+    return turma;
+  }
+
+  public String getDescricao() {
+    return descricao;
+  }
+
+  public StatusSessaoAvaliacao getStatus() {
+    return status;
+  }
+
+  public Instant getHorarioLimite() {
+    return horarioLimite;
+  }
+
+  public TipoEncerramentoSessao getTipoEncerramento() {
+    return tipoEncerramento;
+  }
+
+  public String getCodigoAcessoHash() {
+    return codigoAcessoHash;
+  }
+
+  public Instant getCodigoAcessoGeradoEm() {
+    return codigoAcessoGeradoEm;
+  }
+
+  public int getBlacklistVersaoAtual() {
+    return blacklistVersaoAtual;
+  }
+
+  public Instant getCriadoEm() {
+    return criadoEm;
+  }
+
+  public Instant getIniciadoEm() {
+    return iniciadoEm;
+  }
+
+  public Instant getFinalizadoEm() {
+    return finalizadoEm;
+  }
 }

@@ -25,4 +25,24 @@ public class Computador {
   private Instant criadoEm;
 
   protected Computador() {}
+
+  public UUID getId() {
+    return id;
+  }
+
+  public String getIdentificadorHash() {
+    return identificadorHash;
+  }
+
+  public String getNomeHost() {
+    return nomeHost;
+  }
+
+  public void setNomeHost(String nomeHost) {
+    this.nomeHost = nomeHost;
+  }
+
+  public Instant getCriadoEm() {
+    return criadoEm;
+  }
 }

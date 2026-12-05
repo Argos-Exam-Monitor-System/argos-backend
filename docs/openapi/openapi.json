@@ -897,7 +897,7 @@
                 }
               }
             },
-            "description" : "Proposta: participação já aprovada nesta sessão."
+            "description" : "Participação já aprovada nesta sessão; a troca de computador é da T54 (SPEC-013)."
           },
           "422" : {
             "content" : {
@@ -918,7 +918,7 @@
                 }
               }
             },
-            "description" : "Proposta: código inexistente ou de sessão finalizada (RN-02)."
+            "description" : "Código inexistente ou de sessão finalizada, com a mesma mensagem nos dois casos (RN-02, API-Q-05)."
           }
         },
         "security" : [ {

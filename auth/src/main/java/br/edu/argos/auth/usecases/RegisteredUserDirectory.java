@@ -3,6 +3,7 @@ package br.edu.argos.auth.usecases;
 import br.edu.argos.auth.api.AuthenticatedUser;
 import br.edu.argos.auth.api.CurrentUser;
 import br.edu.argos.auth.api.UserDirectory;
+import br.edu.argos.auth.api.UserProfile;
 import br.edu.argos.auth.api.UserSummary;
 import br.edu.argos.auth.persistence.entities.Usuario;
 import br.edu.argos.auth.persistence.repositories.UsuarioRepository;
@@ -71,6 +72,19 @@ class RegisteredUserDirectory implements UserDirectory {
     return usuarios.findAllById(Set.copyOf(ids)).stream()
         .map(RegisteredUserDirectory::summary)
         .collect(Collectors.toUnmodifiableMap(UserSummary::id, Function.identity()));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, UserProfile> findProfilesByIds(Collection<UUID> ids) {
+    if (ids.isEmpty()) {
+      return Map.of();
+    }
+    return usuarios.findAllById(Set.copyOf(ids)).stream()
+        .map(
+            usuario ->
+                new UserProfile(usuario.getId(), usuario.getMatricula(), usuario.getNomeCompleto()))
+        .collect(Collectors.toUnmodifiableMap(UserProfile::id, Function.identity()));
   }
 
   private Optional<UserSummary> register(AuthenticatedUser user) {

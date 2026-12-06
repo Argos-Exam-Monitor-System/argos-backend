@@ -42,9 +42,14 @@ class ArgosApplicationTest {
     assertThat(context.isActive()).isTrue();
     assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("test");
     assertThat(context.getBean(ArgosApplication.class)).isNotNull();
-    // Chave pública, rotas fechadas, API e padrão; a da documentação só existe com o springdoc
-    // ligado.
-    assertThat(context.getBeansOfType(SecurityFilterChain.class)).hasSize(4);
+    // A cadeia da documentação só existe com o springdoc ligado.
+    assertThat(context.getBeansOfType(SecurityFilterChain.class))
+        .containsOnlyKeys(
+            "reportReservationSecurityFilterChain",
+            "publicKeysSecurityFilterChain",
+            "closedRoutesSecurityFilterChain",
+            "apiSecurityFilterChain",
+            "securityFilterChain");
     assertThat(context.getBean(Validator.class)).isNotNull();
     assertThat(context.getBeansOfType(UserDetailsService.class)).isEmpty();
   }

@@ -298,7 +298,7 @@ class PostgreSQLDerConstraintsTest {
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace
         """,
                 String.class))
-        .hasSize(21)
+        .hasSize(22)
         .allMatch(action -> action.equals("a") || action.equals("r"));
     assertThat(
             jdbc.queryForObject(

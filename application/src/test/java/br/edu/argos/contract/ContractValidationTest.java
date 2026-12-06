@@ -52,7 +52,7 @@ class ContractValidationTest {
       }
     }
 
-    assertThat(bodies).isEqualTo(9);
+    assertThat(bodies).isEqualTo(15);
     assertThat(missing).isEmpty();
   }
 

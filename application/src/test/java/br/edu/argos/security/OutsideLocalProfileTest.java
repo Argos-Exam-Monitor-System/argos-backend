@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import br.edu.argos.contract.common.ExampleContract;
+import br.edu.argos.contract.internal.ReportReservationController;
 import br.edu.argos.security.ApiAuthorizationMatrixTest.Rule;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
@@ -91,8 +92,11 @@ class OutsideLocalProfileTest {
   @Test
   void runsWithoutAnyExampleController() {
     assertThat(context.getEnvironment().getActiveProfiles()).isEmpty();
-    assertThat(context.getBeansWithAnnotation(RestController.class).values())
-        .noneMatch(bean -> bean.getClass().getName().startsWith(CONTRACT_PACKAGE + "."));
+    assertThat(
+            context.getBeansWithAnnotation(RestController.class).values().stream()
+                .map(bean -> bean.getClass().getName())
+                .filter(name -> name.startsWith(CONTRACT_PACKAGE + ".")))
+        .containsExactly(ReportReservationController.class.getName());
   }
 
   @Test

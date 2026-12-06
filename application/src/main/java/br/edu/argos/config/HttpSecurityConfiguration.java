@@ -21,8 +21,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 /**
- * Cadeias de segurança HTTP (SPEC-007, seção 7.4), em ordem: documentação, chave pública
- * (SPEC-014), rotas fechadas, API e padrão.
+ * Cadeias de segurança HTTP (SPEC-007, seção 7.4), em ordem: documentação, reserva de relatório
+ * (T48, em {@code ReportReservationSecurityConfiguration}), chave pública (SPEC-014), rotas
+ * fechadas, API e padrão.
  */
 @Configuration(proxyBeanMethods = false)
 class HttpSecurityConfiguration {
@@ -52,7 +53,7 @@ class HttpSecurityConfiguration {
    * leitura do header Authorization. Qualquer outro método na rota é negado.
    */
   @Bean
-  @Order(2)
+  @Order(3)
   SecurityFilterChain publicKeysSecurityFilterChain(HttpSecurity http, ProblemResponses problems)
       throws Exception {
     http.securityMatcher(JWKS_PATH)
@@ -74,7 +75,7 @@ class HttpSecurityConfiguration {
    * header Authorization não é lido, então o JWT nunca vale nelas (Q-01 da SPEC-007).
    */
   @Bean
-  @Order(3)
+  @Order(4)
   SecurityFilterChain closedRoutesSecurityFilterChain(HttpSecurity http, ProblemResponses problems)
       throws Exception {
     http.securityMatcher("/api/v1/internal/**", "/.well-known/**")
@@ -95,7 +96,7 @@ class HttpSecurityConfiguration {
    * porque o token vai no header e não em cookie (Q-05 da SPEC-007).
    */
   @Bean
-  @Order(4)
+  @Order(5)
   SecurityFilterChain apiSecurityFilterChain(
       HttpSecurity http,
       JwtAuthenticationConverter jwtAuthenticationConverter,

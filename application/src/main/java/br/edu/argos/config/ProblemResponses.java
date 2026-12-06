@@ -4,12 +4,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -57,6 +61,22 @@ class ProblemResponses
   void forbidden(HttpServletRequest request, HttpServletResponse response, Exception ignored)
       throws IOException {
     handle(request, response, new AccessDeniedException(CLOSED_ROUTE));
+  }
+
+  void reportReservationKeyRequired(
+      HttpServletRequest request, HttpServletResponse response, boolean configured)
+      throws IOException {
+    var status = configured ? HttpStatus.UNAUTHORIZED : HttpStatus.SERVICE_UNAVAILABLE;
+    var problem =
+        ProblemDetail.forStatusAndDetail(
+            status,
+            configured
+                ? "Uma chave válida de reserva de relatórios é obrigatória."
+                : "A API interna de reserva de relatórios está indisponível.");
+    if (configured) {
+      response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "ApiKey");
+    }
+    resolve(request, response, new ErrorResponseException(status, problem, null), status.value());
   }
 
   private void resolve(

@@ -5,6 +5,7 @@ import br.edu.argos.monitoring.ports.ClientEventStore;
 import br.edu.argos.monitoring.ports.EventBatchPublisher;
 import br.edu.argos.monitoring.ports.ServerEventStore;
 import br.edu.argos.participation.ports.ParticipationStore;
+import br.edu.argos.persistence.report.ReportGenerationReservations;
 import br.edu.argos.presets.ports.CatalogStore;
 import br.edu.argos.presets.ports.PresetStore;
 import br.edu.argos.sessions.ports.SessionStore;
@@ -39,6 +40,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       ParticipationStore.class,
       ServerEventStore.class,
       ClientEventStore.class,
-      EventBatchPublisher.class
+      EventBatchPublisher.class,
+      ReportGenerationReservations.class
     })
 public @interface WithoutDatabase {}

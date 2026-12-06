@@ -2,6 +2,7 @@ package br.edu.argos.monitoring.usecases;
 
 import br.edu.argos.monitoring.api.AlertaGerado;
 import br.edu.argos.monitoring.api.PrintRegistrado;
+import br.edu.argos.monitoring.api.RegistroGravado;
 import br.edu.argos.monitoring.domain.ClientEvent;
 import br.edu.argos.monitoring.domain.ServerEvent;
 import java.time.Instant;
@@ -27,6 +28,39 @@ public final class MonitoringAlerts {
         null,
         event.occurredAt(),
         event.receivedAt());
+  }
+
+  /**
+   * Evento gravado pela API: {@link AlertaGerado} se for alerta, senão {@link RegistroGravado}
+   * (SPEC-018, Q-08).
+   */
+  public static Object stored(ServerEvent event, UUID sessionId, UUID participationId) {
+    if (event.isAlert()) {
+      return of(event, sessionId, participationId);
+    }
+    return new RegistroGravado(
+        event.id(),
+        sessionId,
+        participationId,
+        event.connectionId(),
+        AlertaGerado.Origin.SERVER,
+        event.type(),
+        event.occurredAt(),
+        event.receivedAt());
+  }
+
+  /** Evento do cliente que não conta como alerta (SPEC-018, Q-08). */
+  static RegistroGravado record(
+      ClientEvent event, UUID sessionId, UUID participationId, Instant receivedAt) {
+    return new RegistroGravado(
+        event.id(),
+        sessionId,
+        participationId,
+        event.connectionId(),
+        AlertaGerado.Origin.CLIENT,
+        event.type(),
+        event.occurredAt(),
+        receivedAt);
   }
 
   /** Evento do cliente que conta como alerta: alerta do cliente ou divergência (P-06). */

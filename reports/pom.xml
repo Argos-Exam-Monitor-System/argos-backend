@@ -9,11 +9,39 @@
     <version>0.0.1-SNAPSHOT</version>
   </parent>
   <artifactId>reports</artifactId>
-  <name>ARGOS reports API</name>
+  <name>ARGOS reports</name>
   <dependencies>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>auth</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>sessions</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>participation</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>monitoring</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>evidence</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-tx</artifactId>
     </dependency>
   </dependencies>
 </project>

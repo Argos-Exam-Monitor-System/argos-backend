@@ -1,7 +1,6 @@
 package br.edu.argos.participation.persistence.repositories;
 
 import br.edu.argos.participation.persistence.entities.Conexao;
-import br.edu.argos.participation.persistence.entities.TipoStatusConexao;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
@@ -23,13 +22,6 @@ public interface ConexaoRepository extends JpaRepository<Conexao, UUID> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select c from Conexao c where c.id = :id")
   Optional<Conexao> findForUpdate(@Param("id") UUID id);
-
-  @Query(
-      "select c from Conexao c where c.participacaoId in :participationIds"
-          + " and c.encerradoEm is null and c.statusConexao = :online order by c.ingressadoEm, c.id")
-  List<Conexao> findOnlineByParticipations(
-      @Param("participationIds") Collection<UUID> participationIds,
-      @Param("online") TipoStatusConexao online);
 
   @Query(
       "select c from Conexao c where c.participacaoId = :participationId"

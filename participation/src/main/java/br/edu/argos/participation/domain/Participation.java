@@ -26,9 +26,6 @@ public record Participation(
     Instant endedAt) {
 
   static final String NOT_PENDING = "A participação não está pendente.";
-  static final String ALREADY_APPROVED =
-      "A participação já está aprovada nesta sessão; a troca de computador é autorizada pelo"
-          + " professor.";
   static final String NOT_APPROVED = "A participação não está aprovada ou já está encerrada.";
 
   public Participation {
@@ -63,7 +60,8 @@ public record Participation(
   /**
    * Novo pedido sobre a participação existente (SPEC-013, Q-06). Pendente continua pendente, com o
    * aceite mais recente; recusada ou encerrada volta a pendente na mesma linha (PT-PD-09,
-   * PT-PD-05); aprovada é conflito, porque a troca de computador é da T54 (API-Q-04).
+   * PT-PD-05); aprovada continua aprovada, só com o aceite mais recente: é a volta no mesmo
+   * computador ou o pedido de troca (API-Q-04; SPEC-028, seção 7.3, Q-02).
    */
   public Participation requestAgain(Instant noticeAcceptedAt, boolean lateEntry) {
     return switch (status) {
@@ -91,7 +89,18 @@ public record Participation(
               null,
               createdAt,
               null);
-      case APPROVED -> throw new ParticipationConflictException(ALREADY_APPROVED);
+      case APPROVED ->
+          new Participation(
+              id,
+              sessionId,
+              participantId,
+              status,
+              noticeAcceptedAt,
+              this.lateEntry,
+              verifiedBy,
+              verifiedAt,
+              createdAt,
+              endedAt);
     };
   }
 

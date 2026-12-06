@@ -5,7 +5,6 @@ import br.edu.argos.participation.domain.Connection;
 import br.edu.argos.participation.domain.Participation;
 import br.edu.argos.participation.domain.ParticipationStatus;
 import br.edu.argos.participation.persistence.entities.Conexao;
-import br.edu.argos.participation.persistence.entities.TipoStatusConexao;
 import br.edu.argos.participation.persistence.entities.TipoStatusParticipacao;
 import br.edu.argos.participation.persistence.mappers.ParticipationEntityMapper;
 import br.edu.argos.participation.persistence.repositories.ComputadorRepository;
@@ -121,18 +120,6 @@ class JpaParticipationStore implements ParticipationStore {
   @Override
   public Optional<Connection> findConnectionForUpdate(UUID id) {
     return connections.findForUpdate(id).map(ParticipationEntityMapper::toDomain);
-  }
-
-  @Override
-  public List<Connection> findOnlineConnections(Collection<UUID> participationIds) {
-    if (participationIds.isEmpty()) {
-      return List.of();
-    }
-    return connections
-        .findOnlineByParticipations(Set.copyOf(participationIds), TipoStatusConexao.online)
-        .stream()
-        .map(ParticipationEntityMapper::toDomain)
-        .toList();
   }
 
   @Override

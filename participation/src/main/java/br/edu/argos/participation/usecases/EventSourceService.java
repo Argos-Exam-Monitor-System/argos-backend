@@ -9,6 +9,7 @@ import br.edu.argos.participation.api.EventSourceRejected;
 import br.edu.argos.participation.api.EventSourceRejected.Reason;
 import br.edu.argos.participation.domain.Connection;
 import br.edu.argos.participation.domain.HmacKeyDerivation;
+import br.edu.argos.participation.domain.OpenConnections;
 import br.edu.argos.participation.domain.Participation;
 import br.edu.argos.participation.domain.ParticipationStatus;
 import br.edu.argos.participation.ports.ParticipationStore;
@@ -55,8 +56,11 @@ class EventSourceService
     if (!participation.participantId().equals(participant.id()) || !wasApproved(participation)) {
       throw reject(Reason.FORBIDDEN);
     }
-    if (!connection.isOpen() && !ConnectionHistory.isLatest(store, connection)) {
+    if (ConnectionHistory.isReplaced(store, connection)) {
       throw reject(Reason.REPLACED);
+    }
+    if (awaitsAuthorization(participation, connection)) {
+      throw reject(Reason.FORBIDDEN);
     }
     var session =
         sessions
@@ -87,6 +91,17 @@ class EventSourceService
   @Override
   public String keyFor(UUID connectionId, UUID deliveryId) {
     return Base64.getEncoder().encodeToString(hmacKeys.keyFor(connectionId, deliveryId));
+  }
+
+  /**
+   * A conexão aguarda a autorização da troca de computador e ainda não é monitorada: o lote é
+   * recusado como o de participação não aprovada (RN-22; SPEC-028, seção 7.6, Q-05).
+   */
+  private boolean awaitsAuthorization(Participation participation, Connection connection) {
+    return participation.status() == ParticipationStatus.APPROVED
+        && connection.isOpen()
+        && OpenConnections.of(participation, store.findOpenConnections(participation.id()))
+            .isAwaiting(connection.id());
   }
 
   /**

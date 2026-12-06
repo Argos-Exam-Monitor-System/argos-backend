@@ -176,6 +176,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
   @Autowired private CatalogStore catalog;
   @Autowired private SessionStore sessions;
   @Autowired private ParticipationStore participations;
+  @Autowired private br.edu.argos.audit.persistence.AuditRepository audit;
 
   @DynamicPropertySource
   static void reportDataKey(DynamicPropertyRegistry registry) {
@@ -185,6 +186,11 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
 
   @BeforeEach
   void examplePresets() {
+    when(audit.find(
+            any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+        .thenReturn(
+            org.springframework.data.domain.Page.empty(
+                org.springframework.data.domain.PageRequest.of(0, 50)));
     var author = new UserSummary(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME);
     var item =
         new CatalogItem(

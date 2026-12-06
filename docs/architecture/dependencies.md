@@ -12,6 +12,7 @@
 | `evidence` | `monitoring`, `auth` | `monitoring :: api`, `auth :: api` |
 | `realtime` | APIs dos módulos necessários | `auth :: api`, `sessions :: api`, `participation :: api`, `monitoring :: api`, `evidence :: api` |
 | `reports` | `auth`, `sessions`, `participation`, `monitoring`, `evidence` | `auth :: api`, `sessions :: api`, `participation :: api`, `monitoring :: api`, `evidence :: api` |
+| `audit` | `sessions`, `participation`, `reports` | `sessions :: api`, `participation :: api`, `reports :: api` |
 | `application` | Todos os módulos funcionais | Composição/boot, fora dos módulos funcionais |
 
 O módulo `monitoring` se chamava `events` até a T20 (B3, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md)); a renomeação não mudou a matriz. A lista de `realtime` é um teto; não autoriza dependências reversas dos módulos de negócio para ele. Em `auth`, a lista vazia é intencional: omitir `allowedDependencies` usaria o padrão permissivo do Modulith.
@@ -22,6 +23,10 @@ Setas significam **consumidor → fornecedor**. As arestas tracejadas são permi
 
 ```mermaid
 flowchart TD
+    application --> audit
+    audit --> reports
+    audit --> sessions
+    audit --> participation
     application --> auth
     application --> sessions
     application --> presets
@@ -51,7 +56,7 @@ flowchart TD
     realtime -. "api permitida" .-> evidence
 ```
 
-O grafo é acíclico. `reports` compõe as consultas da T51 pelas interfaces nomeadas dos donos.
+O grafo é acíclico. `reports` compõe as consultas da T51 pelas interfaces nomeadas dos donos e contém o evento oficial da issue #22 (`RelatorioSolicitado`), consumido pela T52; não implementa o fluxo da T27. Não há dependências bidirecionais nem módulo compartilhado genérico.
 
 ## Dependências Maven nesta entrega
 
@@ -63,6 +68,7 @@ O grafo é acíclico. `reports` compõe as consultas da T51 pelas interfaces nom
 - Exceção da [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md): `auth` declara `spring-web` e `swagger-annotations-jakarta` para a rota pública `GET /.well-known/jwks.json` e usa o `nimbus-jose-jwt` que já vem de `spring-security-oauth2-jose` (sem versão gerenciada pelo Boot 4) para o token da prova em ES256; o contrato `auth :: api` (`ApiSigner`, `ApiSignature`, `ProofTokenIssuer`, `ProofTokenRequest`) continua sem tipos do Spring ou do nimbus. `sessions` declara `jackson-databind` para ler e canonicalizar o conteúdo da versão da blacklist. `events` (hoje `monitoring`) declara `sessions` porque o JSON canônico (`CanonicalJson`, RFC 8785) passou de `events.domain.integrity` para `sessions :: api` (P-02): a blacklist e a cadeia de HMAC usam a mesma canonicalização, e `events → sessions` já era permitido. `participation` consome `auth :: api` (assinatura e token) e `sessions :: api` (`SessionMonitoring`).
 - Exceção da [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md): `monitoring` declara `spring-rabbit` (publicação e consumo de `api.eventos.processar`), `spring-jdbc` (gravação com `ON CONFLICT DO NOTHING` e `pg_advisory_xact_lock`), `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `jackson-databind`, `swagger-annotations-jakarta` e `slf4j-api`, sem starters, para a rota do lote. Consome `participation :: api` (`EventSourceAuthorization`, `EventSourceDirectory`, `ConnectionHmacKeys`, `SequenciaRegredida`) e `sessions :: api` (`SessionMonitoring.findBlacklistVersion`); o dono da conexão é conferido em `participation`, então `monitoring` continua sem `auth` (P-05). `application` declara `spring-boot-starter-amqp` e, nos testes, `testcontainers-rabbitmq`.
 - Exceção da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md): `auth` declara também `spring-security-oauth2-resource-server` e `spring-security-oauth2-jose`, sem starter, para validar o token do Keycloak e converter os papéis em `auth.security.oidc`. O contrato `auth :: api` continua sem tipos do Spring.
+- A [SPEC-027](../specs/027-modulo-auditoria.md) acrescenta `audit → sessions`, `audit → participation` e `audit → reports`, exclusivamente `:: api`. `audit` declara JPA/Hibernate, `spring-modulith-events-api`, Spring Web, Validation, Jackson e Swagger, sem starters.
 - `application` declara os JARs funcionais, Web MVC, Validation, Security, OAuth2 Resource Server e Actuator. O controller e os DTOs da T51 ficam na composição HTTP em `application`.
 - Somente os testes de `application` recebem `spring-boot-starter-test` e `spring-modulith-core` (incluindo ArchUnit).
 - Somente `application` aplica `spring-boot-maven-plugin`. O pai não executa repackage nos filhos funcionais.
@@ -71,11 +77,11 @@ Adicione uma aresta Maven apenas quando um contrato real for utilizado. Não int
 
 ## Como o Spring Modulith verifica
 
-1. `ArgosApplication` fornece o package base `br.edu.argos`. Os oito JARs funcionais estão no classpath de testes de `application`.
+1. `ArgosApplication` fornece o package base `br.edu.argos`. Os nove JARs funcionais estão no classpath de testes de `application`.
 2. `spring.modulith.detection-strategy: explicitly-annotated`, no `application.yml`, seleciona os packages com `@ApplicationModule`; a versão escolhida também carrega esse arquivo na análise estática sem iniciar um contexto. `br.edu.argos.config` não é um módulo funcional.
 3. Cada módulo é fechado. `@NamedInterface("api")` torna o subpackage `api` um contrato reconhecido.
 4. As declarações `allowedDependencies = "<modulo> :: api"` restringem o fornecedor e a interface acessível. Acesso ao package raiz do fornecedor também não é liberado por essa declaração.
-5. `ApplicationModulesTest` exige os oito nomes e interfaces `api`, preserva a matriz nas anotações e executa `ApplicationModules.of(ArgosApplication.class).verify()`.
+5. `ApplicationModulesTest` exige exatamente os nove nomes esperados e as nove interfaces `api`, preserva a matriz nas anotações e executa `ApplicationModules.of(ArgosApplication.class).verify()`.
 6. A API oficial analisa dependências no bytecode, rejeita ciclos, acesso a internos e relações fora de `allowedDependencies`. Exceções da verificação falham o teste e o CI; nenhuma violação é filtrada ou ignorada.
 
 O package raiz de um módulo é público por convenção padrão do Modulith, mas os consumidores nesta arquitetura ficam limitados a `:: api`. Novos contratos devem ser criados dentro de `api`; não se deve usar a raiz como alternativa para expor implementação.

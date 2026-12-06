@@ -208,7 +208,7 @@ O Spotless formata fontes Java de produção e testes com Google Java Format e r
 Testes em `application`:
 
 - `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos; 401 sem token em `/api/**`.
-- `ApplicationModulesTest`: descoberta exata dos sete módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
+- `ApplicationModulesTest`: descoberta exata dos nove módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
 - `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case.
 - `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
 - `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak), as portas reais da sessão e da participação sobre mocks (`ExampleSessions` e `ExampleParticipations`) e portas falsas para os demais recursos, todos do professor A.
@@ -235,9 +235,12 @@ só existem em `src/test` e não entram no JAR distribuído.
 
 O workflow [CI](.github/workflows/ci.yml) executa `./mvnw -B clean verify` em push e pull request com Java 21 e cache Maven. Falhas de compilação, testes, arquitetura, formatação ou estilo reprovam o job.
 
+Teste manual da T52: [guia do Insomnia desde a obtenção dos tokens](docs/testing/027-auditoria-insomnia.md)
+e [coleção pronta para importar](docs/testing/027-auditoria-insomnia.json).
+
 ## Organização do projeto
 
-O POM raiz é pai/agregador (`packaging=pom`) e **não é um nono submódulo**. Há exatamente oito projetos filhos:
+O POM raiz é pai/agregador (`packaging=pom`). Há dez projetos filhos:
 
 | Projeto | Responsabilidade |
 | --- | --- |
@@ -249,8 +252,10 @@ O POM raiz é pai/agregador (`packaging=pom`) e **não é um nono submódulo**. 
 | `monitoring` | Lote de eventos do cliente (`POST /api/v1/connections/{id}/events`), publicação confirmada e consumo de `api.eventos.processar`, gravação idempotente, cadeia de HMAC, lacunas de sequência, reaplicação da blacklist, eventos do servidor (`event_chain_broken`, `client_restarted_offline`) e os eventos internos `AlertaGerado` e `PrintRegistrado` (T20, [SPEC-015](docs/specs/015-eventos-recepcao-fila-e-alertas.md)). Grava também os eventos do servidor da participação e da presença (T14, T15). Era `events` até a T20 (B3). |
 | `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
 | `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
+| `audit` | Ouvintes transacionais, tabela `auditoria` e `GET /api/v1/audit` restrito ao coordenador ([SPEC-027](docs/specs/027-modulo-auditoria.md)). |
+| `reports` | Apenas o contrato `RelatorioSolicitado` da T27 para consumo pela auditoria; produtor e geração pendentes. |
 
-Os sete módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor. `application` depende dos sete e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
+Os nove módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor. `reports` consome as APIs de `auth`, `sessions`, `participation`, `monitoring` e `evidence` (SPEC-016), e `audit` consome `sessions :: api`, `participation :: api` e `reports :: api` (SPEC-027). `application` depende dos nove e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
 
 O package base é `br.edu.argos`. Cada módulo expõe exclusivamente `<modulo>.api`, marcado com `@NamedInterface("api")`. Os packages raiz possuem `@ApplicationModule` fechado e `allowedDependencies` limitado a `outroModulo :: api`. A descoberta `explicitly-annotated`, configurada no YAML, evita que `br.edu.argos.config` seja considerado um sétimo módulo funcional.
 

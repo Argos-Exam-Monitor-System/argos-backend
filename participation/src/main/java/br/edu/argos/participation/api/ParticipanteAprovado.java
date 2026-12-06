@@ -21,7 +21,28 @@ public record ParticipanteAprovado(
     UUID connectionId,
     boolean lateEntry,
     UUID approvedBy,
-    Instant approvedAt) {
+    Instant approvedAt,
+    UUID eventId) {
+
+  /** Identidade criada na origem. Eventos legados desserializados podem não ter eventId. */
+  public ParticipanteAprovado(
+      UUID participationId,
+      UUID sessionId,
+      UUID participantId,
+      UUID connectionId,
+      boolean lateEntry,
+      UUID approvedBy,
+      Instant approvedAt) {
+    this(
+        participationId,
+        sessionId,
+        participantId,
+        connectionId,
+        lateEntry,
+        approvedBy,
+        approvedAt,
+        UUID.randomUUID());
+  }
 
   public ParticipanteAprovado {
     Objects.requireNonNull(participationId, "participationId");

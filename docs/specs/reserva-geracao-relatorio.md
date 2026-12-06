@@ -166,7 +166,7 @@ exemplo, uma nova aquisição recebe
 
 ## Registro de implementação e validação
 
-- Migration Flyway V4 e adaptador JDBC no pacote de persistência de relatórios
+- Migration Flyway V5 e adaptador JDBC no pacote de persistência de relatórios
   da aplicação.
 - Testes PostgreSQL de aquisição concorrente, relógio após bloqueio,
   retomada, substituição de titular, imutabilidade e disputa com `failed`.

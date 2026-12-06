@@ -1,3 +1,9 @@
-/** Contrato de evento da T27 consumido pela T52; produtor e fluxo de relatórios pendentes. */
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {})
+@org.springframework.modulith.ApplicationModule(
+    allowedDependencies = {
+      "auth :: api",
+      "sessions :: api",
+      "participation :: api",
+      "monitoring :: api",
+      "evidence :: api"
+    })
 package br.edu.argos.reports;

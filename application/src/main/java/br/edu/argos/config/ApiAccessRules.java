@@ -12,8 +12,8 @@ import org.springframework.http.HttpMethod;
 
 /**
  * Matriz rota → regra das operações {@code /api/**} (SPEC-007, seção 7.5). Uma operação sem linha
- * cai em {@code denyAll}. As rotas internas e o JWKS ficam na cadeia de rotas fechadas e não
- * aparecem aqui.
+ * cai em {@code denyAll}. As rotas internas ficam na cadeia de rotas fechadas, e o JWKS público na
+ * cadeia própria (SPEC-014); nenhum dos dois aparece aqui.
  */
 final class ApiAccessRules {
 

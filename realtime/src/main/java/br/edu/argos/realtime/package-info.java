@@ -4,7 +4,7 @@
       "auth :: api",
       "sessions :: api",
       "participation :: api",
-      "events :: api",
+      "monitoring :: api",
       "evidence :: api"
     })
 package br.edu.argos.realtime;

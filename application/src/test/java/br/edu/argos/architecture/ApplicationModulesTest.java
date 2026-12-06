@@ -12,7 +12,7 @@ import org.springframework.modulith.core.ApplicationModules;
 class ApplicationModulesTest {
 
   @Test
-  void verifiesNineBusinessModulesAndTheirBoundaries() {
+  void verifiesBusinessModulesAndTheirBoundaries() {
     var modules = ApplicationModules.of(ArgosApplication.class);
 
     assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
@@ -21,7 +21,7 @@ class ApplicationModulesTest {
             "sessions",
             "presets",
             "participation",
-            "events",
+            "monitoring",
             "evidence",
             "realtime",
             "audit",
@@ -35,20 +35,26 @@ class ApplicationModulesTest {
   void keepsTheAuthorizedDependencyMatrixRestrictedToPublicApis() throws Exception {
     var allowedDependencies =
         Map.of(
-            "reports", Set.<String>of(),
             "audit", Set.of("sessions :: api", "participation :: api", "reports :: api"),
             "auth", Set.<String>of(),
             "sessions", Set.of("auth :: api", "presets :: api"),
             "presets", Set.of("auth :: api"),
             "participation", Set.of("auth :: api", "sessions :: api"),
-            "events", Set.of("sessions :: api", "participation :: api"),
-            "evidence", Set.of("events :: api", "auth :: api"),
+            "monitoring", Set.of("sessions :: api", "participation :: api"),
+            "evidence", Set.of("monitoring :: api", "auth :: api"),
+            "reports",
+                Set.of(
+                    "auth :: api",
+                    "sessions :: api",
+                    "participation :: api",
+                    "monitoring :: api",
+                    "evidence :: api"),
             "realtime",
                 Set.of(
                     "auth :: api",
                     "sessions :: api",
                     "participation :: api",
-                    "events :: api",
+                    "monitoring :: api",
                     "evidence :: api"));
 
     for (var entry : allowedDependencies.entrySet()) {

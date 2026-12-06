@@ -23,15 +23,17 @@ import org.springframework.web.bind.annotation.RestController;
 class ContractValidationTest {
 
   /**
-   * Pacotes com controllers e DTOs da API. A T12 moveu catálogo e presets para {@code presets}, e a
-   * T13 moveu a sessão para {@code sessions}.
+   * Pacotes com controllers e DTOs da API. A T12 moveu catálogo e presets para {@code presets}, a
+   * T13 moveu a sessão para {@code sessions}, a T14 e a T15 moveram a participação e o heartbeat
+   * para {@code participation}, e a T20 moveu o lote de eventos para {@code monitoring}.
    */
   static final List<String> API_PACKAGES =
       List.of(
           "br.edu.argos.contract",
           "br.edu.argos.presets.http",
           "br.edu.argos.sessions.http",
-          "br.edu.argos.participation.http");
+          "br.edu.argos.participation.http",
+          "br.edu.argos.monitoring.http");
 
   @Test
   void everyRequestBodyIsValidated() throws Exception {
@@ -50,7 +52,7 @@ class ContractValidationTest {
       }
     }
 
-    assertThat(bodies).isEqualTo(9);
+    assertThat(bodies).isEqualTo(15);
     assertThat(missing).isEmpty();
   }
 

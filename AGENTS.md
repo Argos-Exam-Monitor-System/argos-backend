@@ -37,8 +37,9 @@ o que o produto deve ser; em conflito, vale `docs/project`.
 | Linguagem | Java 21; o Enforcer exige JDK >= 21 e < 22. |
 | Build | Maven Wrapper 3.9.11, via `./mvnw`. |
 | Framework | Spring Boot 4.1.2 e Spring Modulith 2.1.2. |
-| Testes | JUnit Jupiter, Spring Boot Test, Spring Modulith e Testcontainers PostgreSQL. |
+| Testes | JUnit Jupiter, Spring Boot Test, Spring Modulith e Testcontainers PostgreSQL e RabbitMQ. |
 | Persistência | PostgreSQL, Spring Data JPA e Flyway. |
+| Mensageria | RabbitMQ via Spring AMQP; a API não declara filas, só as confere (T20). |
 | Qualidade | Spotless/Google Java Format e Checkstyle. |
 | Pipeline | GitHub Actions executa `./mvnw -B clean verify`. |
 
@@ -53,23 +54,23 @@ Execute os comandos a partir da raiz deste repositório:
 java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 `
 
-O teste de integração PostgreSQL usa Testcontainers e requer Docker disponível. O
-profile local recebe as variáveis de banco descritas no README; não crie arquivos com
-credenciais nem use valores reais em documentação ou testes.
+Os testes de integração com PostgreSQL e RabbitMQ usam Testcontainers e requerem Docker
+disponível. O profile local recebe as variáveis de banco e do RabbitMQ descritas no README;
+não crie arquivos com credenciais nem use valores reais em documentação ou testes.
 
 ## Organização e responsabilidades
 
 O agregador Maven possui os módulos `application`, `auth`, `sessions`, `presets`,
-`participation`, `events`, `evidence` e `realtime`.
+`participation`, `monitoring`, `evidence` e `realtime`.
 
 | Local | Responsabilidade atual |
 | --- | --- |
 | `application/` | Bootstrap Spring Boot, composição dos módulos, profiles, segurança HTTP e migration. |
-| `auth/` | Limite de identidade e autorização; ainda sem fluxo institucional implementado. |
+| `auth/` | Limite de identidade e autorização; validação do token do Keycloak, chave ES256 da API, token da prova e JWKS (T15). |
 | `sessions/` | Ciclo de vida da sessão, código de ingresso, horário-limite e versões da blacklist (T13). |
 | `presets/` | Catálogo de itens de blacklist e presets compartilhados (T12). |
-| `participation/` | Ingresso, aprovação, recusa, ingresso tardio, saída voluntária e fim das participações com a sessão (T14). |
-| `events/` | Limite para eventos e alertas. |
+| `participation/` | Ingresso, aprovação, recusa, ingresso tardio, saída voluntária e fim das participações com a sessão (T14); heartbeat, chave HMAC e presença (T15). |
+| `monitoring/` | Lote de eventos do cliente, fila `api.eventos.processar`, cadeia de HMAC, reaplicação da blacklist, eventos do servidor e alertas (T20); grava também os eventos do servidor da participação e da presença. |
 | `evidence/` | Limite para metadados e acesso autorizado a evidências. |
 | `realtime/` | Limite para atualizações da dashboard; SSE é futuro. |
 

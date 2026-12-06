@@ -1,8 +1,13 @@
 package br.edu.argos.support;
 
 import br.edu.argos.auth.api.UserDirectory;
-import br.edu.argos.events.ports.ServerEventStore;
+import br.edu.argos.evidence.api.ReportEvidenceReader;
+import br.edu.argos.monitoring.api.ReportEventReader;
+import br.edu.argos.monitoring.ports.ClientEventStore;
+import br.edu.argos.monitoring.ports.EventBatchPublisher;
+import br.edu.argos.monitoring.ports.ServerEventStore;
 import br.edu.argos.participation.ports.ParticipationStore;
+import br.edu.argos.persistence.report.ReportGenerationReservations;
 import br.edu.argos.presets.ports.CatalogStore;
 import br.edu.argos.presets.ports.PresetStore;
 import br.edu.argos.sessions.ports.SessionStore;
@@ -19,9 +24,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * portas que dependem do banco viram mocks, para que o contexto HTTP suba; sem configuração, elas
  * respondem vazio. O comportamento real dessas portas é verificado com PostgreSQL via
  * Testcontainers (SPEC-010 e SPEC-011, {@code PresetsApiIntegrationTest} e {@code
- * SessionsApiIntegrationTest} e SPEC-013, {@code ParticipationApiIntegrationTest}). A T52 substitui
- * também o repositório interno de auditoria, conforme B3; sua persistência real é exercitada por
- * AuditIntegrationTest. Cada tarefa que criar um componente com banco o acrescenta aqui.
+ * SessionsApiIntegrationTest} e SPEC-013, {@code ParticipationApiIntegrationTest}). A publicação do
+ * lote de eventos também vira mock, porque o profile não tem RabbitMQ (SPEC-015, Q-13; o
+ * comportamento real fica em {@code EventBatchApiIntegrationTest}). Cada tarefa que criar uma porta
+ * com banco ou com broker a acrescenta aqui. A T52 substitui também o repositório interno de
+ * auditoria, conforme B3; sua persistência real é exercitada por AuditIntegrationTest.
  */
 @Documented
 @Inherited
@@ -35,6 +42,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       SessionStore.class,
       ParticipationStore.class,
       ServerEventStore.class,
+      ClientEventStore.class,
+      EventBatchPublisher.class,
+      ReportGenerationReservations.class,
+      ReportEventReader.class,
+      ReportEvidenceReader.class,
       br.edu.argos.audit.persistence.AuditRepository.class
     })
 public @interface WithoutDatabase {}

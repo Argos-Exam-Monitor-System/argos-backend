@@ -134,7 +134,7 @@ class PostgreSQLDerConstraintsTest {
   }
 
   @Test
-  @DisplayName("DER-006 — sequência por conexão e campos condicionais da PD-01")
+  @DisplayName("DER-006 — sequência por conexão e campos condicionais da PD-01 e da V4")
   void der006SequenciaDosEventos() {
     UUID connection = fixture.standaloneConnection();
     long sequence = 4_294_967_296L;
@@ -153,13 +153,28 @@ class PostgreSQLDerConstraintsTest {
     assertConstraint(
         "23514",
         check,
-        () -> fixture.event(UUID.randomUUID(), connection, "cliente", sequence + 1, null));
-    assertConstraint(
-        "23514",
-        check,
         () -> fixture.event(UUID.randomUUID(), connection, "servidor", sequence + 1, null));
     assertConstraint(
         "23514", check, () -> fixture.event(UUID.randomUUID(), connection, "servidor", null, HASH));
+
+    // V4 (SPEC-015, P-02): evento do cliente sem HMAC depois de reinício sem rede (PT-PD-06).
+    fixture.event(UUID.randomUUID(), connection, "cliente", sequence + 1, null);
+    // V4 (SPEC-015, P-07): o print só existe no evento do cliente, com id e hash juntos.
+    fixture.event(UUID.randomUUID(), connection, "cliente", sequence + 2, HASH, UUID.randomUUID());
+    assertConstraint(
+        "23514",
+        check,
+        () ->
+            fixture.event(
+                UUID.randomUUID(), connection, "servidor", null, null, UUID.randomUUID()));
+    assertConstraint(
+        "23514",
+        "ck_eventos_evidencia_completa",
+        () -> fixture.evidenceFields(connection, sequence + 3, UUID.randomUUID(), null));
+    assertConstraint(
+        "23514",
+        "ck_eventos_evidencia_completa",
+        () -> fixture.evidenceFields(connection, sequence + 3, null, HASH));
   }
 
   @Test
@@ -283,7 +298,7 @@ class PostgreSQLDerConstraintsTest {
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace
         """,
                 String.class))
-        .hasSize(21)
+        .hasSize(22)
         .allMatch(action -> action.equals("a") || action.equals("r"));
     assertThat(
             jdbc.queryForObject(

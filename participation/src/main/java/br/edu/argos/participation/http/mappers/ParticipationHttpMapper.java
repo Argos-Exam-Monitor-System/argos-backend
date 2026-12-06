@@ -81,7 +81,7 @@ public class ParticipationHttpMapper {
             : json.readValue(connection.initialState(), InitialState.class));
   }
 
-  static SharedSchemas.ParticipationStatus status(ParticipationStatus status) {
+  public static SharedSchemas.ParticipationStatus status(ParticipationStatus status) {
     return switch (status) {
       case PENDING -> SharedSchemas.ParticipationStatus.pending;
       case APPROVED -> SharedSchemas.ParticipationStatus.approved;

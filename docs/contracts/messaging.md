@@ -82,6 +82,17 @@ da API HTTP (schema `ClientEvent`). A forma canônica do HMAC encadeado é da T1
 }
 ```
 
+Implementação na T20 ([SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md)):
+
+- O `hmac` pode faltar só nos eventos gerados sem a chave depois de reinício sem rede
+  (`PT-PD-06`); a mensagem leva os eventos como o cliente enviou, sem o campo.
+- A API publica com `mandatory` e confirmação correlacionada; mensagem sem rota volta e conta
+  como falha (`503`). A conexão usa o usuário da API do `provision.sh`, sem `configure`.
+- O consumo é uma transação por mensagem, com trava por conexão
+  (`pg_advisory_xact_lock`) e ack depois do commit. A mensagem ilegível (JSON inválido ou sem
+  campo obrigatório) não tem como dar certo e vai direto para a DLQ, com `nack` sem `requeue`.
+- Os horários de espera e os limites ficam em `argos.monitoring.*` (`application.yml`).
+
 ## `api.evidencias.recebidas`
 
 O Serviço de Evidências publica esta mensagem depois de gravar o JPEG no MinIO. A chave

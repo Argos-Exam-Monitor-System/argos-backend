@@ -31,7 +31,7 @@
     </dependency>
     <dependency>
       <groupId>br.edu.argos</groupId>
-      <artifactId>events</artifactId>
+      <artifactId>monitoring</artifactId>
     </dependency>
     <dependency>
       <groupId>br.edu.argos</groupId>
@@ -73,6 +73,11 @@
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
     </dependency>
+    <!-- RabbitMQ da API: publicação e consumo de api.eventos.processar (SPEC-015). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-amqp</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
@@ -108,6 +113,12 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-rabbitmq</artifactId>
       <scope>test</scope>
     </dependency>
 

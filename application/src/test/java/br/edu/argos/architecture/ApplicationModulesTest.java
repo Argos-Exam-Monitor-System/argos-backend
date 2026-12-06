@@ -17,7 +17,7 @@ class ApplicationModulesTest {
 
     assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
         .containsExactlyInAnyOrder(
-            "auth", "sessions", "presets", "participation", "events", "evidence", "realtime");
+            "auth", "sessions", "presets", "participation", "monitoring", "evidence", "realtime");
     modules.forEach(module -> assertThat(module.getNamedInterfaces().getByName("api")).isPresent());
 
     modules.verify();
@@ -31,14 +31,14 @@ class ApplicationModulesTest {
             "sessions", Set.of("auth :: api", "presets :: api"),
             "presets", Set.of("auth :: api"),
             "participation", Set.of("auth :: api", "sessions :: api"),
-            "events", Set.of("sessions :: api", "participation :: api"),
-            "evidence", Set.of("events :: api", "auth :: api"),
+            "monitoring", Set.of("sessions :: api", "participation :: api"),
+            "evidence", Set.of("monitoring :: api", "auth :: api"),
             "realtime",
                 Set.of(
                     "auth :: api",
                     "sessions :: api",
                     "participation :: api",
-                    "events :: api",
+                    "monitoring :: api",
                     "evidence :: api"));
 
     for (var entry : allowedDependencies.entrySet()) {

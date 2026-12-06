@@ -44,8 +44,9 @@ public final class ExampleRequests {
           """
               .formatted(
                   ExampleValues.RECORD_EVENT_ID,
-                  ExampleValues.CONNECTION_ID,
-                  ExampleValues.RECORD_OCCURRED_AT,
+                  ExampleParticipations.EVENTS_CONNECTION,
+                  // Dentro do período da sessão em andamento de ExampleParticipations (RNF-24).
+                  Instant.now().truncatedTo(ChronoUnit.SECONDS),
                   ExampleValues.RECORD_HMAC),
           "POST /api/v1/presets",
           preset(),
@@ -86,6 +87,8 @@ public final class ExampleRequests {
           "evidence", ExampleValues.EVIDENCE_ID);
 
   private static final String LEAVE = "/api/v1/participations/{id}/leave";
+  private static final String HEARTBEAT = "/api/v1/connections/{id}/heartbeat";
+  private static final String EVENTS = "/api/v1/connections/{id}/events";
 
   private ExampleRequests() {}
 
@@ -100,11 +103,19 @@ public final class ExampleRequests {
 
   /**
    * Troca {@code {id}} pelo id de exemplo da coleção anterior, e os demais pelo nome. A saída usa a
-   * participação aprovada de {@link ExampleParticipations}, porque só ela pode sair (SPEC-013).
+   * participação aprovada de {@link ExampleParticipations}, porque só ela pode sair (SPEC-013), o
+   * heartbeat usa a conexão dela, porque só o dono da conexão o envia (SPEC-014), e o lote de
+   * eventos usa a conexão da sessão em andamento, porque o envio exige sessão iniciada (SPEC-015).
    */
   public static String path(String template) {
     if (template.equals(LEAVE)) {
       return template.replace("{id}", ExampleParticipations.APPROVED.toString());
+    }
+    if (template.equals(HEARTBEAT)) {
+      return template.replace("{id}", ExampleParticipations.APPROVED_CONNECTION.toString());
+    }
+    if (template.equals(EVENTS)) {
+      return template.replace("{id}", ExampleParticipations.EVENTS_CONNECTION.toString());
     }
     var segments = template.split("/");
     for (var index = 0; index < segments.length; index++) {

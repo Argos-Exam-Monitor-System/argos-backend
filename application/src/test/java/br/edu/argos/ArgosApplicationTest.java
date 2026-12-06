@@ -46,6 +46,7 @@ class ArgosApplicationTest {
     assertThat(context.getBeansOfType(SecurityFilterChain.class))
         .containsOnlyKeys(
             "reportReservationSecurityFilterChain",
+            "publicKeysSecurityFilterChain",
             "closedRoutesSecurityFilterChain",
             "apiSecurityFilterChain",
             "securityFilterChain");
@@ -92,9 +93,10 @@ class ArgosApplicationTest {
         "/v3/api-docs/swagger-config",
         "/swagger-ui.html",
         "/swagger-ui/index.html",
-        // Fechadas até a T51 e a T15, com ou sem token (SPEC-007, seção 7.4).
+        // Fechadas até a T51, com ou sem token (SPEC-007, seção 7.4). O resto de /.well-known
+        // continua fechado; só o JWKS é público (SPEC-014).
         "/api/v1/internal/sessions/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/report-data",
-        "/.well-known/jwks.json"
+        "/.well-known/openid-configuration"
       })
   void deniesUnimplementedAndAdministrativeEndpoints(String path) throws Exception {
     assertThat(get(path).statusCode()).isEqualTo(403);

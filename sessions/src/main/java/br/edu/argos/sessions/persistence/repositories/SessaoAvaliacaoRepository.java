@@ -21,6 +21,8 @@ public interface SessaoAvaliacaoRepository extends JpaRepository<SessaoAvaliacao
   @Query("select s from SessaoAvaliacao s where s.id = :id")
   Optional<SessaoAvaliacao> findForUpdate(@Param("id") UUID id);
 
+  List<SessaoAvaliacao> findAllByStatus(StatusSessaoAvaliacao status);
+
   Page<SessaoAvaliacao> findAllByProfessorId(UUID professorId, Pageable pageable);
 
   Page<SessaoAvaliacao> findAllByProfessorIdAndStatus(

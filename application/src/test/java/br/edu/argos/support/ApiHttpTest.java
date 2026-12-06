@@ -32,6 +32,20 @@ public abstract class ApiHttpTest {
   public static final String ISSUER_PROPERTY =
       "spring.security.oauth2.resourceserver.jwt.issuer-uri";
 
+  /**
+   * Chave de assinatura e segredo HMAC efêmeros nos testes que sobem sem o profile {@code test}
+   * (SPEC-014, Q-11). Nenhuma chave fica em arquivo versionado.
+   */
+  public static final String EPHEMERAL_SECRETS_PROPERTY = "argos.security.allow-ephemeral-secrets";
+
+  /**
+   * Desliga o consumidor de {@code api.eventos.processar} nos testes que sobem sem o profile {@code
+   * test} e não tratam do lote de eventos (SPEC-015): sem ele, o contexto tentaria consumir do
+   * broker local da máquina, se houver um.
+   */
+  public static final String EVENT_CONSUMER_STARTUP_PROPERTY =
+      "spring.rabbitmq.listener.simple.auto-startup";
+
   private static final HttpClient CLIENT =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
   private static final JsonMapper JSON = JsonMapper.builder().build();

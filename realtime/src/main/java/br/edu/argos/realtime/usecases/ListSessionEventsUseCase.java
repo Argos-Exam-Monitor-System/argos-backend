@@ -4,6 +4,8 @@ import br.edu.argos.monitoring.api.SessionEvents;
 import br.edu.argos.participation.api.ReportParticipationReader;
 import br.edu.argos.realtime.domain.exceptions.SessionNotFoundException;
 import br.edu.argos.sessions.api.SessionDirectory;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
@@ -73,6 +75,10 @@ public class ListSessionEventsUseCase {
       int size) {}
 
   public record Result(List<EventView> items, int page, int size, long totalItems) {
+
+    public Result {
+      items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
+    }
 
     public int totalPages() {
       return (int) ((totalItems + size - 1) / size);

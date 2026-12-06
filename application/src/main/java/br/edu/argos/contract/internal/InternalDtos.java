@@ -12,6 +12,9 @@ import br.edu.argos.contract.common.ExampleValues;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,7 +35,14 @@ public final class InternalDtos {
               requiredMode = REQUIRED)
           List<ReportParticipant> participants,
       @Schema(description = "Alertas da sessão, com a chave do print.", requiredMode = REQUIRED)
-          List<ReportAlert> alerts) {}
+          List<ReportAlert> alerts) {
+
+    public SessionReportData {
+      alerts = alerts == null ? null : Collections.unmodifiableList(new ArrayList<>(alerts));
+      participants =
+          participants == null ? null : Collections.unmodifiableList(new ArrayList<>(participants));
+    }
+  }
 
   @Schema(description = "Dados do relatório individual do participante.")
   public record ParticipantReportData(
@@ -41,7 +51,13 @@ public final class InternalDtos {
       @Schema(description = "Alertas do participante.", requiredMode = REQUIRED)
           List<ReportAlert> alerts,
       @Schema(description = "Todos os eventos do participante, em ordem.", requiredMode = REQUIRED)
-          List<TimelineEntry> timeline) {}
+          List<TimelineEntry> timeline) {
+
+    public ParticipantReportData {
+      alerts = alerts == null ? null : Collections.unmodifiableList(new ArrayList<>(alerts));
+      timeline = timeline == null ? null : Collections.unmodifiableList(new ArrayList<>(timeline));
+    }
+  }
 
   @Schema(description = "Sessão: título, turma, professor e horários.")
   public record ReportSession(
@@ -80,7 +96,13 @@ public final class InternalDtos {
           @Schema(description = "Saída: fim da participação.", example = ExampleValues.ENDED_AT)
           Instant leftAt,
       @Schema(description = "Computadores usados.", requiredMode = REQUIRED)
-          List<ReportComputer> computers) {}
+          List<ReportComputer> computers) {
+
+    public ReportParticipant {
+      computers =
+          computers == null ? null : Collections.unmodifiableList(new ArrayList<>(computers));
+    }
+  }
 
   @Schema(description = "Computador usado pelo participante.")
   public record ReportComputer(
@@ -156,5 +178,10 @@ public final class InternalDtos {
               requiredMode = REQUIRED,
               additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
           Map<String, Object> data,
-      ReportEvidence evidence) {}
+      ReportEvidence evidence) {
+
+    public TimelineEntry {
+      data = data == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(data));
+    }
+  }
 }

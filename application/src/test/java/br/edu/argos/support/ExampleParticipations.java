@@ -31,8 +31,10 @@ import java.util.stream.Collectors;
  * A ({@link ExampleSessions}). A participação da T05 está pendente, então aprovar e recusar são
  * aceitos; a de {@link #APPROVED} está aprovada e pertence ao usuário atual dos mocks, então a
  * saída é aceita; a de {@link #EVENTS_PARTICIPATION} está aprovada numa sessão em andamento, então
- * o lote de eventos é aceito. O código de exemplo encontra a sessão. As regras da participação são
- * verificadas com PostgreSQL em {@code ParticipationApiIntegrationTest} (SPEC-013).
+ * o lote de eventos é aceito; a de {@link #SWITCH} tem uma conexão que aguarda a troca de
+ * computador, então a autorização é aceita. O código de exemplo encontra a sessão. As regras da
+ * participação são verificadas com PostgreSQL em {@code ParticipationApiIntegrationTest}
+ * (SPEC-013).
  */
 public final class ExampleParticipations {
 
@@ -58,6 +60,13 @@ public final class ExampleParticipations {
    */
   public static final UUID EVENTS_CONNECTION =
       UUID.fromString("7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e7b");
+
+  /** Participação aprovada com uma conexão que aguarda a troca de computador (SPEC-028). */
+  public static final UUID SWITCH = UUID.fromString("5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a8e");
+
+  /** Conexão que aguarda a autorização da troca, usada na rota {@code authorize}. */
+  public static final UUID SWITCH_CONNECTION =
+      UUID.fromString("7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e8c");
 
   private ExampleParticipations() {}
 
@@ -181,7 +190,58 @@ public final class ExampleParticipations {
         .when(store.findConnection(EVENTS_CONNECTION))
         .thenReturn(Optional.of(eventsConnection));
 
-    for (var participation : List.of(pending, approved, eventsParticipation)) {
+    var switching =
+        new Participation(
+            SWITCH,
+            ExampleValues.SESSION,
+            ExampleValues.PARTICIPANT,
+            ParticipationStatus.APPROVED,
+            now,
+            false,
+            ExampleSessions.TEACHER.id(),
+            now,
+            now,
+            null);
+    var switchActive =
+        new Connection(
+            UUID.fromString("7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e8b"),
+            SWITCH,
+            computer.id(),
+            "Windows 11",
+            "aluno.exemplo",
+            false,
+            "{}",
+            ConnectionStatus.ONLINE,
+            null,
+            now.minusSeconds(60),
+            now,
+            0,
+            null);
+    var switchAwaiting =
+        new Connection(
+            SWITCH_CONNECTION,
+            SWITCH,
+            computer.id(),
+            "Windows 11",
+            "aluno.exemplo",
+            false,
+            "{}",
+            ConnectionStatus.ONLINE,
+            null,
+            now,
+            now,
+            0,
+            null);
+    for (var switchConnection : List.of(switchActive, switchAwaiting)) {
+      lenient()
+          .when(store.findConnection(switchConnection.id()))
+          .thenReturn(Optional.of(switchConnection));
+      lenient()
+          .when(store.findConnectionForUpdate(switchConnection.id()))
+          .thenReturn(Optional.of(switchConnection));
+    }
+
+    for (var participation : List.of(pending, approved, eventsParticipation, switching)) {
       lenient().when(store.find(participation.id())).thenReturn(Optional.of(participation));
       lenient()
           .when(store.findForUpdate(participation.id()))
@@ -190,6 +250,9 @@ public final class ExampleParticipations {
     lenient().when(store.findBySession(ExampleValues.SESSION)).thenReturn(List.of(pending));
     lenient().when(store.findOpenConnections(any())).thenReturn(List.of(connection));
     lenient().when(store.findConnections(any())).thenReturn(List.of(connection));
+    lenient()
+        .when(store.findOpenConnections(SWITCH))
+        .thenReturn(List.of(switchActive, switchAwaiting));
     lenient().when(store.findComputers(any())).thenReturn(Map.of(computer.id(), computer));
     lenient().when(store.lockOrCreate(any())).thenAnswer(invocation -> invocation.getArgument(0));
     lenient()

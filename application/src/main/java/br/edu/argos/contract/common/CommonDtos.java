@@ -5,6 +5,8 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -85,7 +87,28 @@ public final class CommonDtos {
           @ArraySchema(
               arraySchema = @Schema(description = "Títulos de janela."),
               schema = @Schema(example = "IA Exemplo"))
-          List<String> windowTitles) {}
+          List<String> windowTitles) {
+
+    public RecognitionRules {
+      commandLineContains =
+          commandLineContains == null
+              ? null
+              : Collections.unmodifiableList(new ArrayList<>(commandLineContains));
+      domains = domains == null ? null : Collections.unmodifiableList(new ArrayList<>(domains));
+      extensionIds =
+          extensionIds == null ? null : Collections.unmodifiableList(new ArrayList<>(extensionIds));
+      originalNames =
+          originalNames == null
+              ? null
+              : Collections.unmodifiableList(new ArrayList<>(originalNames));
+      processNames =
+          processNames == null ? null : Collections.unmodifiableList(new ArrayList<>(processNames));
+      signers = signers == null ? null : Collections.unmodifiableList(new ArrayList<>(signers));
+      urls = urls == null ? null : Collections.unmodifiableList(new ArrayList<>(urls));
+      windowTitles =
+          windowTitles == null ? null : Collections.unmodifiableList(new ArrayList<>(windowTitles));
+    }
+  }
 
   @Schema(
       description =
@@ -102,6 +125,10 @@ public final class CommonDtos {
       @JsonProperty("total_pages")
           @Schema(description = "Total de páginas.", example = "1", requiredMode = REQUIRED)
           int totalPages) {
+
+    public Page {
+      items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
+    }
 
     public static <T> Page<T> single(T item) {
       return new Page<>(List.of(item), 0, 50, 1, 1);

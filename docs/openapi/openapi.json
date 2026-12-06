@@ -72,7 +72,7 @@
     },
     "/api/v1/audit" : {
       "get" : {
-        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros: Proposta.",
+        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros exatos combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
         "operationId" : "listAudit",
         "parameters" : [ {
           "description" : "Filtra pela sessão.",
@@ -98,6 +98,8 @@
           "name" : "action",
           "required" : false,
           "schema" : {
+            "maxLength" : 80,
+            "minLength" : 1,
             "type" : "string"
           }
         }, {
@@ -394,7 +396,7 @@
                 }
               }
             },
-            "description" : "A conexão é de outro participante, ou a participação está pendente, recusada ou foi encerrada sem ter sido aprovada."
+            "description" : "A conexão é de outro participante, a participação está pendente, recusada ou foi encerrada sem ter sido aprovada, ou a conexão aguarda a autorização da troca de computador (T54)."
           },
           "404" : {
             "content" : {
@@ -516,7 +518,7 @@
     },
     "/api/v1/connections/{id}/heartbeat" : {
       "post" : {
-        "description" : "**Papéis:** participante.\n\nEnviado a cada 3 a 5 segundos (RNF-31). Sem heartbeat por 15 segundos, o participante fica desconectado e a API gera um alerta (T15). Só o dono da conexão chama esta rota. O monitoramento só ocorre com a sessão em andamento (RN-06). Numa conexão encerrada que ainda é a mais recente da participação (recusa, saída ou fim da sessão), a resposta traz o estado, sem credenciais.",
+        "description" : "**Papéis:** participante.\n\nEnviado a cada 3 a 5 segundos (RNF-31). Sem heartbeat por 15 segundos, o participante fica desconectado e a API gera um alerta (T15). Só o dono da conexão chama esta rota. O monitoramento só ocorre com a sessão em andamento (RN-06). Numa conexão encerrada que ainda é a mais recente da participação (recusa, saída ou fim da sessão), a resposta traz o estado, sem credenciais. A conexão que aguarda a autorização da troca de computador (T54) recebe `participation_status` `pending` e nenhuma credencial até o professor autorizar.",
         "operationId" : "heartbeat",
         "parameters" : [ {
           "description" : "Id da conexão.",
@@ -646,7 +648,7 @@
                 }
               }
             },
-            "description" : "Conexão substituída por outra mais recente da mesma participação."
+            "description" : "Conexão substituída por outra da mesma participação: pedido em outro computador ou troca de computador autorizada."
           }
         },
         "security" : [ {
@@ -816,7 +818,7 @@
     },
     "/api/v1/enrollments" : {
       "post" : {
-        "description" : "**Papéis:** participante.\n\nCria a participação pendente e a conexão deste computador (T14). O participante vem do token; código, aceite, computador, usuário do Windows e situação inicial vêm do corpo. Depois de uma recusa, a mesma participação volta a `pending` (PD-09 do Plano v5.6).",
+        "description" : "**Papéis:** participante.\n\nCria a participação pendente e a conexão deste computador (T14). O participante vem do token; código, aceite, computador, usuário do Windows e situação inicial vêm do corpo. Depois de uma recusa, a mesma participação volta a `pending` (PD-09 do Plano v5.6). Com a participação já aprovada (T54, API-Q-04): no computador da conexão em uso, devolve a mesma conexão e `approved`, sem nova aprovação (RF-22); em outro computador, cria uma conexão nova na mesma participação, que aguarda a autorização da troca pelo professor e responde `pending` até lá (RN-22).",
         "operationId" : "enroll",
         "requestBody" : {
           "content" : {
@@ -837,7 +839,7 @@
                 }
               }
             },
-            "description" : "Pedido registrado como pendente."
+            "description" : "Pedido registrado. `status` é o estado visto por esta conexão: `pending` enquanto o professor não aprova o ingresso ou não autoriza a troca de computador."
           },
           "400" : {
             "content" : {
@@ -902,23 +904,6 @@
               }
             },
             "description" : "Papel ou propriedade do recurso não permite a operação."
-          },
-          "409" : {
-            "content" : {
-              "application/problem+json" : {
-                "example" : {
-                  "detail" : "A operação conflita com o estado atual do recurso.",
-                  "instance" : "/api/v1/enrollments",
-                  "status" : 409,
-                  "title" : "Conflito de estado",
-                  "type" : "urn:argos:problem:conflict"
-                },
-                "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description" : "Participação já aprovada nesta sessão; a troca de computador é da T54 (SPEC-013)."
           },
           "422" : {
             "content" : {
@@ -1509,7 +1494,7 @@
     },
     "/api/v1/participations/{id}/connections/{connectionId}/authorize" : {
       "post" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nSó o professor dono. A nova conexão entra na mesma participação, com histórico único (RF-23, RN-22, T54). Rota Proposta; como o cliente novo pede a troca está em aberto (Q-04).",
+        "description" : "**Papéis:** professor, coordenador.\n\nSó o professor dono (RN-22). Autoriza a conexão criada pelo pedido de ingresso do participante já aprovado em outro computador (API-Q-04): a conexão antiga é encerrada, a nova passa a ser monitorada na mesma participação, com histórico único (RF-23), e fica o evento do servidor `computer_switch_authorized`.",
         "operationId" : "authorizeConnection",
         "parameters" : [ {
           "description" : "Id da participação.",
@@ -1601,7 +1586,7 @@
                 }
               }
             },
-            "description" : "Participação ou conexão inexistente."
+            "description" : "Participação inexistente, ou conexão inexistente ou de outra participação."
           },
           "409" : {
             "content" : {
@@ -1618,7 +1603,7 @@
                 }
               }
             },
-            "description" : "A conexão não aguarda autorização."
+            "description" : "A conexão não aguarda autorização (é a conexão em uso ou já foi encerrada), a participação não está aprovada ou a sessão já está finalizada."
           }
         },
         "security" : [ {
@@ -4379,7 +4364,8 @@
             "additionalProperties" : true,
             "description" : "Detalhes da ação.",
             "example" : {
-              "previous_status" : "pending"
+              "connection_id" : "ad170000-0000-4000-8000-000000000005",
+              "late_entry" : false
             }
           },
           "entity" : {
@@ -4390,28 +4376,28 @@
           "entity_id" : {
             "type" : "string",
             "format" : "uuid",
-            "example" : "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b"
+            "example" : "ad170000-0000-4000-8000-000000000004"
           },
           "id" : {
             "type" : "string",
             "format" : "uuid",
-            "example" : "7f6e5d4c-3b2a-4190-8f7e-6d5c4b3a2918"
+            "example" : "ad170000-0000-4000-8000-000000000001"
           },
           "occurred_at" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-12-03T12:59:10Z"
+            "example" : "2026-12-05T12:00:00Z"
           },
           "session_id" : {
             "type" : "string",
             "format" : "uuid",
-            "example" : "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+            "example" : "ad170000-0000-4000-8000-000000000003"
           },
           "user_id" : {
             "type" : "string",
             "description" : "Quem fez a ação.",
             "format" : "uuid",
-            "example" : "3c2b1a09-8f7e-4d6c-9b5a-493827160504"
+            "example" : "ad170000-0000-4000-8000-000000000002"
           }
         },
         "description" : "Registro da trilha de auditoria (DER: Auditoria; T52)."
@@ -4629,9 +4615,14 @@
         "description" : "Computador do laboratório."
       },
       "Connection" : {
-        "required" : [ "computer", "id", "joined_at", "last_sequence", "os", "status", "windows_user", "windows_user_mismatch" ],
+        "required" : [ "awaiting_authorization", "computer", "id", "joined_at", "last_sequence", "os", "status", "windows_user", "windows_user_mismatch" ],
         "type" : "object",
         "properties" : {
+          "awaiting_authorization" : {
+            "type" : "boolean",
+            "description" : "A conexão é de outro computador e aguarda a autorização da troca pelo professor, em `POST /participations/{id}/connections/{connectionId}/authorize` (API-Q-04, RN-22). Enquanto aguarda, não é monitorada.",
+            "example" : false
+          },
           "computer" : {
             "$ref" : "#/components/schemas/ComputerRef"
           },
@@ -4668,7 +4659,7 @@
           },
           "swap_authorized_by" : {
             "type" : "string",
-            "description" : "Professor que autorizou a troca de computador (T54).",
+            "description" : "Professor que autorizou a troca de computador para esta conexão (API-Q-04).",
             "format" : "uuid"
           },
           "windows_user" : {
@@ -5230,7 +5221,7 @@
             "example" : 1
           }
         },
-        "description" : "Página de resultados. Parâmetros `page` (a partir de 0) e `size` (padrão 50, máximo 200). Proposta."
+        "description" : "Página de registros de auditoria. page começa em 0; size padrão 50, máximo 200."
       },
       "PageEvent" : {
         "required" : [ "items", "page", "size", "total_items", "total_pages" ],

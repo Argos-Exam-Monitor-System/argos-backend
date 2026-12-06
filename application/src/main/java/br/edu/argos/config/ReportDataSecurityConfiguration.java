@@ -28,8 +28,7 @@ class ReportDataSecurityConfiguration {
       HttpSecurity http,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
       @Value("${ARGOS_REPORT_DATA_API_KEY:}") String dataKey,
-      @Value("${ARGOS_REPORT_RESERVATION_API_KEY:}") String reservationKey)
-      throws Exception {
+      @Value("${ARGOS_REPORT_RESERVATION_API_KEY:}") String reservationKey) {
     var paths = PathPatternRequestMatcher.withDefaults();
     boolean configured = !dataKey.isBlank() && !dataKey.equals(reservationKey);
     byte[] expected = dataKey.getBytes(StandardCharsets.UTF_8);

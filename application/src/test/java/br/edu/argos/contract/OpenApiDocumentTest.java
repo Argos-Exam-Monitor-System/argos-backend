@@ -3,7 +3,7 @@ package br.edu.argos.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
-import br.edu.argos.contract.enrollment.EnrollmentDtos.ProxyInfo;
+import br.edu.argos.participation.http.dto.EnrollmentDtos.ProxyInfo;
 import br.edu.argos.support.WithoutDatabase;
 import java.net.URI;
 import java.net.http.HttpClient;

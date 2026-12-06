@@ -11,7 +11,13 @@ import java.util.UUID;
  *
  * @param endedAt instante do encerramento; no automático, o próprio horário-limite
  */
-public record SessaoEncerrada(UUID sessionId, SessionClosure closure, Instant endedAt) {
+public record SessaoEncerrada(
+    UUID sessionId, SessionClosure closure, Instant endedAt, UUID endedBy, UUID eventId) {
+
+  /** Compatibilidade com consumidores anteriores; autoria ausente em eventos legados. */
+  public SessaoEncerrada(UUID sessionId, SessionClosure closure, Instant endedAt) {
+    this(sessionId, closure, endedAt, null, UUID.randomUUID());
+  }
 
   public SessaoEncerrada {
     Objects.requireNonNull(sessionId, "sessionId");

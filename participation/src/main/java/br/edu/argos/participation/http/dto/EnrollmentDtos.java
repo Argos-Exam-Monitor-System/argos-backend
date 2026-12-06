@@ -10,6 +10,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -78,7 +80,21 @@ public final class EnrollmentDtos {
           List<@Valid VsCodeExtensionInfo> vscodeExtensions,
       @Schema(description = "Monitores conectados.") @NotNull List<@Valid MonitorInfo> monitors,
       @Schema(description = "Configuração de rede.") @NotNull @Valid NetworkInfo network,
-      @Schema(description = "Configuração de proxy.") @NotNull @Valid ProxyInfo proxy) {}
+      @Schema(description = "Configuração de proxy.") @NotNull @Valid ProxyInfo proxy) {
+
+    public InitialState {
+      browserExtensions =
+          browserExtensions == null
+              ? null
+              : Collections.unmodifiableList(new ArrayList<>(browserExtensions));
+      monitors = monitors == null ? null : Collections.unmodifiableList(new ArrayList<>(monitors));
+      programs = programs == null ? null : Collections.unmodifiableList(new ArrayList<>(programs));
+      vscodeExtensions =
+          vscodeExtensions == null
+              ? null
+              : Collections.unmodifiableList(new ArrayList<>(vscodeExtensions));
+    }
+  }
 
   @Schema(description = "Programa aberto no computador.")
   public record ProgramInfo(
@@ -120,7 +136,13 @@ public final class EnrollmentDtos {
   @Schema(description = "Configuração de rede.")
   public record NetworkInfo(
       @Schema(description = "Interfaces de rede.") @NotNull
-          List<@Valid NetworkInterfaceInfo> interfaces) {}
+          List<@Valid NetworkInterfaceInfo> interfaces) {
+
+    public NetworkInfo {
+      interfaces =
+          interfaces == null ? null : Collections.unmodifiableList(new ArrayList<>(interfaces));
+    }
+  }
 
   @Schema(description = "Interface de rede.")
   public record NetworkInterfaceInfo(

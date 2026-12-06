@@ -12,7 +12,7 @@ public final class BrokerUnavailableException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
-  private final transient Duration retryAfter;
+  private final Duration retryAfter;
 
   public BrokerUnavailableException(String reason, Duration retryAfter, Throwable cause) {
     super(reason, cause);

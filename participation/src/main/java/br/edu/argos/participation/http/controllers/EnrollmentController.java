@@ -44,7 +44,11 @@ class EnrollmentController {
           "Cria a participação pendente e a conexão deste computador (T14). O participante vem do"
               + " token; código, aceite, computador, usuário do Windows e situação inicial vêm do"
               + " corpo. Depois de uma recusa, a mesma participação volta a `pending` (PD-09 do"
-              + " Plano v5.6).",
+              + " Plano v5.6). Com a participação já aprovada (T54, API-Q-04): no computador da"
+              + " conexão em uso, devolve a mesma conexão e `approved`, sem nova aprovação"
+              + " (RF-22); em outro computador, cria uma conexão nova na mesma participação, que"
+              + " aguarda a autorização da troca pelo professor e responde `pending` até lá"
+              + " (RN-22).",
       extensions =
           @Extension(
               properties =
@@ -52,12 +56,12 @@ class EnrollmentController {
                       name = ContractDocs.ROLES_EXTENSION,
                       value = ContractDocs.PARTICIPANT,
                       parseValue = true)))
-  @ApiResponse(responseCode = "201", description = "Pedido registrado como pendente.")
-  @ApiResponse(responseCode = "400", description = "Corpo inválido.")
   @ApiResponse(
-      responseCode = "409",
+      responseCode = "201",
       description =
-          "Participação já aprovada nesta sessão; a troca de computador é da T54 (SPEC-013).")
+          "Pedido registrado. `status` é o estado visto por esta conexão: `pending` enquanto o"
+              + " professor não aprova o ingresso ou não autoriza a troca de computador.")
+  @ApiResponse(responseCode = "400", description = "Corpo inválido.")
   @ApiResponse(
       responseCode = "422",
       description =

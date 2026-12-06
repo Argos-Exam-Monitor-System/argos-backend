@@ -1,6 +1,8 @@
 package br.edu.argos.participation.api;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +26,13 @@ public interface ReportParticipationReader {
       Status status,
       boolean lateEntry,
       Instant endedAt,
-      List<ComputerConnection> connections) {}
+      List<ComputerConnection> connections) {
+
+    public Details {
+      connections =
+          connections == null ? null : Collections.unmodifiableList(new ArrayList<>(connections));
+    }
+  }
 
   record ComputerConnection(
       UUID id, UUID computerId, String hostname, Instant joinedAt, Instant endedAt) {}

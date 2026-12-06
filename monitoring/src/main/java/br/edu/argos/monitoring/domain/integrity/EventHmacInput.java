@@ -1,6 +1,8 @@
 package br.edu.argos.monitoring.domain.integrity;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,6 +23,10 @@ public record EventHmacInput(
     Map<String, ?> data,
     UUID evidenceId,
     String evidenceSha256) {
+
+  public EventHmacInput {
+    data = data == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(data));
+  }
 
   /** Classificação com o valor do JSON, nunca o do banco (decisão {@code 0412-classification}). */
   public enum Classification {

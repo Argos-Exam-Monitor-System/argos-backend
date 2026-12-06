@@ -8,7 +8,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -18,11 +18,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Repository
 public class ReportGenerationReservations {
 
-  private final JdbcTemplate jdbc;
+  private final JdbcOperations jdbc;
   private final TransactionTemplate transactions;
 
   public ReportGenerationReservations(
-      JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
+      JdbcOperations jdbc, PlatformTransactionManager transactionManager) {
     this.jdbc = jdbc;
     this.transactions = new TransactionTemplate(transactionManager);
     transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -172,7 +172,7 @@ public class ReportGenerationReservations {
             }
             return row.completion();
           }
-          locked.requireActive(lease);
+          row = locked.requireActive(lease);
           var finalization = row.finalization();
           String definitiveVersion = null;
           String error = null;
@@ -380,7 +380,7 @@ public class ReportGenerationReservations {
       }
     }
 
-    void requireActive(Lease lease) {
+    Reservation requireActive(Lease lease) {
       if (reservation == null
           || !reservation.owns(lease)
           || !reservation.lease().expiresAt().isAfter(now)) {
@@ -390,6 +390,7 @@ public class ReportGenerationReservations {
         throw new Rejected(Reason.CONFLICT);
       }
       requireEligible();
+      return reservation;
     }
   }
 }

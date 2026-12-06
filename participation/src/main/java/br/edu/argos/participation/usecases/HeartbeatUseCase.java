@@ -8,6 +8,7 @@ import br.edu.argos.participation.api.ParticipanteReconectado;
 import br.edu.argos.participation.api.SequenciaRegredida;
 import br.edu.argos.participation.domain.Connection;
 import br.edu.argos.participation.domain.HmacKeyDerivation;
+import br.edu.argos.participation.domain.OpenConnections;
 import br.edu.argos.participation.domain.Participation;
 import br.edu.argos.participation.domain.ParticipationStatus;
 import br.edu.argos.participation.domain.exceptions.NotParticipationOwnerException;
@@ -19,6 +20,7 @@ import br.edu.argos.sessions.api.SessionMonitoring;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -29,7 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
  * devolve o estado vigente; com monitoramento autorizado (sessão em andamento, participação
  * aprovada, conexão aberta; RN-06, RN-07), entrega a blacklist assinada quando a versão do cliente
  * é outra, o token da prova e, se o cliente não tiver, uma chave HMAC nova (PT-PD-06). Guarda a
- * última sequência informada e sinaliza o recuo dela (CT-097; SPEC-015, seção 7.9, Q-10).
+ * última sequência informada e sinaliza o recuo dela (CT-097; SPEC-015, seção 7.9, Q-10). A conexão
+ * que aguarda a troca de computador não recebe credenciais e vê a participação como pendente, e a
+ * volta de uma conexão com a outra dando sinal gera a conexão simultânea (SPEC-028, seções 7.6 e
+ * 7.7).
  */
 @Service
 public class HeartbeatUseCase {
@@ -45,6 +50,7 @@ public class HeartbeatUseCase {
   private final UserDirectory users;
   private final ProofTokenIssuer proofTokens;
   private final HmacKeyDerivation hmacKeys;
+  private final SimultaneousConnections simultaneous;
   private final ApplicationEventPublisher events;
 
   HeartbeatUseCase(
@@ -53,12 +59,14 @@ public class HeartbeatUseCase {
       UserDirectory users,
       ProofTokenIssuer proofTokens,
       HmacKeyDerivation hmacKeys,
+      SimultaneousConnections simultaneous,
       ApplicationEventPublisher events) {
     this.store = store;
     this.sessions = sessions;
     this.users = users;
     this.proofTokens = proofTokens;
     this.hmacKeys = hmacKeys;
+    this.simultaneous = simultaneous;
     this.events = events;
   }
 
@@ -75,13 +83,18 @@ public class HeartbeatUseCase {
     if (!participation.participantId().equals(participant.id())) {
       throw new NotParticipationOwnerException();
     }
-    if (!connection.isOpen() && !isLatest(connection)) {
+    if (ConnectionHistory.isReplaced(store, connection)) {
       throw new ParticipationConflictException(REPLACED);
     }
     var session =
         sessions
             .findMonitoringState(participation.sessionId())
             .orElseThrow(ParticipationNotFoundException::new);
+    var open =
+        connection.isOpen() && participation.status() == ParticipationStatus.APPROVED
+            ? OpenConnections.of(participation, store.findOpenConnections(participation.id()))
+            : OpenConnections.of(participation, List.of());
+    var awaiting = open.isAwaiting(connection.id());
 
     if (connection.isOpen()) {
       if (connection.regressesTo(command.lastSequence())) {
@@ -96,7 +109,8 @@ public class HeartbeatUseCase {
       }
       var seen = connection.seen(now).reportSequence(command.lastSequence());
       store.saveConnection(seen);
-      if (connection.isOffline()) {
+      // A conexão que aguarda a troca não é monitorada: sem desconexão nem volta (Q-05).
+      if (connection.isOffline() && !awaiting) {
         events.publishEvent(
             new ParticipanteReconectado(
                 participation.id(),
@@ -105,12 +119,19 @@ public class HeartbeatUseCase {
                 connection.id(),
                 now));
       }
+      // Voltou a dar sinal com a outra conexão da participação dando sinal (CT-052; Q-06).
+      if (!connection.givesSignal(now)) {
+        open.otherThan(connection.id())
+            .ifPresent(other -> simultaneous.check(participation, seen, other, now));
+      }
     }
 
-    if (!isAuthorized(session, participation, connection)) {
+    // A conexão que aguarda vê a participação como pendente (SPEC-028, seção 7.4, P-02 opção a).
+    var reportedStatus = awaiting ? ParticipationStatus.PENDING : participation.status();
+    if (awaiting || !isAuthorized(session, participation, connection)) {
       return new HeartbeatResult(
           session.state(),
-          participation.status(),
+          reportedStatus,
           session.deadline(),
           now,
           session.blacklistVersion(),
@@ -151,11 +172,6 @@ public class HeartbeatUseCase {
     return session.isInProgress()
         && participation.status() == ParticipationStatus.APPROVED
         && connection.isOpen();
-  }
-
-  /** Conexão encerrada ainda é a mais recente da participação: recusa, saída ou fim (Q-05). */
-  private boolean isLatest(Connection connection) {
-    return ConnectionHistory.isLatest(store, connection);
   }
 
   /** Cada entrega é uma chave nova e um {@code hmac_key_reissued} (PT-PD-06; P-01, Q-12). */

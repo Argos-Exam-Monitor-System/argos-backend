@@ -58,14 +58,19 @@ class ParticipationTest {
   }
 
   @Test
-  void requestAgainKeepsPendingAndRefusesApproved() {
+  void requestAgainKeepsPendingAndApproved() {
     var pending = pending(false);
     var approved = pending.approve(TEACHER, NOW);
 
     assertThat(pending.requestAgain(NOW.plusSeconds(5), false).status())
         .isEqualTo(ParticipationStatus.PENDING);
-    assertThatThrownBy(() -> approved.requestAgain(NOW, false))
-        .isInstanceOf(ParticipationConflictException.class);
+    // Volta no mesmo computador ou pedido de troca (SPEC-028, Q-02): só o aceite muda.
+    var again = approved.requestAgain(NOW.plusSeconds(9), true);
+    assertThat(again.status()).isEqualTo(ParticipationStatus.APPROVED);
+    assertThat(again.noticeAcceptedAt()).isEqualTo(NOW.plusSeconds(9));
+    assertThat(again.lateEntry()).isFalse();
+    assertThat(again.verifiedBy()).isEqualTo(TEACHER);
+    assertThat(again.verifiedAt()).isEqualTo(NOW);
   }
 
   @Test

@@ -48,6 +48,8 @@ import org.springframework.web.bind.annotation.RestController;
       "server.address=127.0.0.1",
       "spring.flyway.enabled=false",
       "argos.security.allow-ephemeral-secrets=true",
+      // Sem consumir do broker local da máquina, se houver um (SPEC-015).
+      "spring.rabbitmq.listener.simple.auto-startup=false",
       // Banco declarado, nunca alcançado: o contexto sobe com os repositórios JPA de qualquer
       // módulo, sem depender de quais tarefas já criaram portas com banco, e nenhum caso
       // deste teste chega ao banco.

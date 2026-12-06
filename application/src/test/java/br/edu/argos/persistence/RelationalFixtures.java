@@ -143,13 +143,43 @@ final class RelationalFixtures {
   }
 
   void event(UUID id, UUID connectionId, String origin, Long sequence, String signature) {
+    event(id, connectionId, origin, sequence, signature, null);
+  }
+
+  /** Evento com o print (V4, SPEC-015 P-07): {@code evidenceId} com o hash de exemplo. */
+  void event(
+      UUID id, UUID connectionId, String origin, Long sequence, String signature, UUID evidenceId) {
+    insertEvent(
+        id,
+        connectionId,
+        origin,
+        sequence,
+        signature,
+        evidenceId,
+        evidenceId == null ? null : HASH);
+  }
+
+  /** Evento do cliente com os campos do print informados um a um (V4). */
+  void evidenceFields(UUID connectionId, long sequence, UUID evidenceId, String evidenceSha256) {
+    insertEvent(
+        UUID.randomUUID(), connectionId, "cliente", sequence, HASH, evidenceId, evidenceSha256);
+  }
+
+  private void insertEvent(
+      UUID id,
+      UUID connectionId,
+      String origin,
+      Long sequence,
+      String signature,
+      UUID evidenceId,
+      String evidenceSha256) {
     jdbc.update(
         """
         INSERT INTO eventos (id, conexao_id, origem, numero_sequencia, tipo_evento,
             classificacao, dados_evento, ocorrido_em, recebido_em, assinatura,
-            divergencia_classificacao)
+            divergencia_classificacao, evidencia_id, evidencia_sha256)
         VALUES (?, ?, ?::tipo_origem_evento, ?, 'evento_exemplo', 'registro',
-            '{}'::json, ?, ?, ?, false)
+            '{}'::json, ?, ?, ?, false, ?, ?)
         """,
         id,
         connectionId,
@@ -157,7 +187,9 @@ final class RelationalFixtures {
         sequence,
         NOW,
         NOW,
-        signature);
+        signature,
+        evidenceId,
+        evidenceSha256);
   }
 
   UUID evidence(UUID eventId, String hash) {

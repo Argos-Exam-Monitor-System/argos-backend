@@ -12,7 +12,10 @@ import br.edu.argos.participation.domain.ConnectionStatus;
 import br.edu.argos.participation.domain.Participation;
 import br.edu.argos.participation.domain.ParticipationStatus;
 import br.edu.argos.participation.ports.ParticipationStore;
+import br.edu.argos.sessions.domain.Session;
+import br.edu.argos.sessions.domain.SessionStatus;
 import br.edu.argos.sessions.ports.SessionStore;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
@@ -27,8 +30,9 @@ import java.util.stream.Collectors;
  * Participações de exemplo nos mocks de {@link WithoutDatabase}, na sessão de exemplo do professor
  * A ({@link ExampleSessions}). A participação da T05 está pendente, então aprovar e recusar são
  * aceitos; a de {@link #APPROVED} está aprovada e pertence ao usuário atual dos mocks, então a
- * saída é aceita. O código de exemplo encontra a sessão. As regras da participação são verificadas
- * com PostgreSQL em {@code ParticipationApiIntegrationTest} (SPEC-013).
+ * saída é aceita; a de {@link #EVENTS_PARTICIPATION} está aprovada numa sessão em andamento, então
+ * o lote de eventos é aceito. O código de exemplo encontra a sessão. As regras da participação são
+ * verificadas com PostgreSQL em {@code ParticipationApiIntegrationTest} (SPEC-013).
  */
 public final class ExampleParticipations {
 
@@ -38,6 +42,22 @@ public final class ExampleParticipations {
   /** Conexão da participação aprovada, usada no heartbeat ({@link ExampleRequests#path}). */
   public static final UUID APPROVED_CONNECTION =
       UUID.fromString("7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e6a");
+
+  /** Sessão em andamento, iniciada há 1 h, só para o lote de eventos (SPEC-015). */
+  public static final UUID STARTED_SESSION =
+      UUID.fromString("9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b7c");
+
+  /** Participação aprovada na sessão em andamento, do usuário atual dos mocks. */
+  public static final UUID EVENTS_PARTICIPATION =
+      UUID.fromString("5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a7d");
+
+  /**
+   * Conexão aberta da participação aprovada na sessão em andamento, usada no lote de eventos
+   * ({@link ExampleRequests#path}): o envio exige o dono da conexão, participação aprovada e sessão
+   * iniciada (SPEC-015).
+   */
+  public static final UUID EVENTS_CONNECTION =
+      UUID.fromString("7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e7b");
 
   private ExampleParticipations() {}
 
@@ -105,8 +125,60 @@ public final class ExampleParticipations {
     lenient()
         .when(store.findConnectionForUpdate(APPROVED_CONNECTION))
         .thenReturn(Optional.of(approvedConnection));
+    lenient()
+        .when(store.findConnection(APPROVED_CONNECTION))
+        .thenReturn(Optional.of(approvedConnection));
 
-    for (var participation : List.of(pending, approved)) {
+    var startedSession =
+        new Session(
+            STARTED_SESSION,
+            ExampleSessions.TEACHER.id(),
+            ExampleValues.PRESET,
+            ExampleValues.SESSION_TITLE,
+            ExampleValues.CLASS_GROUP,
+            null,
+            SessionStatus.IN_PROGRESS,
+            now.plus(Duration.ofHours(1)),
+            null,
+            "0".repeat(64),
+            now.minus(Duration.ofHours(1)),
+            1,
+            now.minus(Duration.ofHours(2)),
+            now.minus(Duration.ofHours(1)),
+            null);
+    lenient().when(sessions.find(STARTED_SESSION)).thenReturn(Optional.of(startedSession));
+    var eventsParticipation =
+        new Participation(
+            EVENTS_PARTICIPATION,
+            STARTED_SESSION,
+            ExampleSessions.TEACHER.id(),
+            ParticipationStatus.APPROVED,
+            now,
+            false,
+            ExampleSessions.TEACHER.id(),
+            now,
+            now,
+            null);
+    var eventsConnection =
+        new Connection(
+            EVENTS_CONNECTION,
+            EVENTS_PARTICIPATION,
+            computer.id(),
+            "Windows 11",
+            "aluno.exemplo",
+            false,
+            "{}",
+            ConnectionStatus.ONLINE,
+            null,
+            now,
+            now,
+            0,
+            null);
+    lenient()
+        .when(store.findConnection(EVENTS_CONNECTION))
+        .thenReturn(Optional.of(eventsConnection));
+
+    for (var participation : List.of(pending, approved, eventsParticipation)) {
       lenient().when(store.find(participation.id())).thenReturn(Optional.of(participation));
       lenient()
           .when(store.findForUpdate(participation.id()))

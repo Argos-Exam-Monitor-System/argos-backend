@@ -2,7 +2,7 @@ package br.edu.argos.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.edu.argos.contract.connection.ConnectionDtos.EventBatchAccepted;
+import br.edu.argos.monitoring.http.dto.EventBatchDtos.EventBatchAccepted;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.ArrayList;

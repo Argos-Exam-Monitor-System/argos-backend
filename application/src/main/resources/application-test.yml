@@ -11,6 +11,8 @@ spring:
       # Este profile inicia os testes HTTP sem datasource nem EntityManager.
       - org.springframework.modulith.events.jpa.JpaEventPublicationAutoConfiguration
       - org.springframework.modulith.events.config.EventPublicationAutoConfiguration
+      # Sem RabbitMQ: a publicação do lote vira mock (SPEC-015, Q-13).
+      - org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration
   flyway:
     enabled: false
   security:

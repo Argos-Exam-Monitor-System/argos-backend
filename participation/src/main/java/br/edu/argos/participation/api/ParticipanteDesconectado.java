@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * A conexão de um participante aprovado ficou mais de 15 s sem heartbeat com a sessão em andamento
  * (RNF-31, RF-34; SPEC-014, seção 7.6). Publicado uma vez por desconexão, na transação que passa a
- * conexão a {@code offline}. O módulo {@code events} grava o alerta do servidor {@code
+ * conexão a {@code offline}. O módulo {@code monitoring} grava o alerta do servidor {@code
  * participant_disconnected} (PT-PD-01); o SSE é da T21. Não é conclusão de irregularidade (RN-10).
  *
  * @param participantId {@code Usuarios.id} do participante

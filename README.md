@@ -39,7 +39,7 @@ Fontes oficiais consultadas:
 - Linux/macOS: shell POSIX, `curl` ou `wget` e `unzip` para o primeiro download do Wrapper. Windows: PowerShell e `mvnw.cmd`.
 - Acesso ao Maven Central na primeira execução para obter o Maven e as dependências. Os downloads ficam no cache Maven do usuário.
 - O repositório [`argos-infra`](../argos-infra) iniciado para executar a aplicação com o profile `local`.
-- Docker Engine para o teste de integração PostgreSQL com Testcontainers.
+- Docker Engine para os testes de integração com PostgreSQL e RabbitMQ (Testcontainers).
 
 Não é necessário instalar Maven globalmente. O Enforcer aceita Maven 3.9.x e impede builds com outro major de Java/Maven.
 
@@ -69,6 +69,9 @@ export DB_USERNAME="$POSTGRES_USER"
 export DB_PASSWORD="$POSTGRES_PASSWORD"
 ```
 
+O `source` também exporta `RABBITMQ_PORT`, `RABBITMQ_API_USER` e `RABBITMQ_API_PASSWORD`, que a API
+usa para o lote de eventos (veja [RabbitMQ](#rabbitmq)).
+
 Execute os comandos na raiz do projeto:
 
 ```bash
@@ -86,9 +89,9 @@ Resposta saudável: HTTP 200 e `{"status":"UP"}`. Somente `health` está exposto
 
 Os profiles são:
 
-- `application.yml`: nome, descoberta explícita dos módulos, configuração compartilhada do Flyway, exposição mínima do Actuator e as variáveis `ARGOS_SIGNING_KEY` e `ARGOS_HMAC_SECRET`.
+- `application.yml`: nome, descoberta explícita dos módulos, configuração compartilhada do Flyway, exposição mínima do Actuator, as variáveis `ARGOS_SIGNING_KEY` e `ARGOS_HMAC_SECRET`, a conexão com o RabbitMQ e os limites do lote de eventos (`argos.monitoring.*`).
 - `application-local.yml`: endereço/porta de desenvolvimento, datasource PostgreSQL construído a partir de `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` e `DB_PASSWORD`, springdoc ligado para o Swagger e chave e segredo efêmeros permitidos.
-- `application-test.yml`: endereço de loopback, porta aleatória, banner desativado e exclusão do datasource para os testes que não precisam de infraestrutura. O teste de migração configura seu PostgreSQL isolado dinamicamente.
+- `application-test.yml`: endereço de loopback, porta aleatória, banner desativado e exclusão do datasource e do RabbitMQ para os testes que não precisam de infraestrutura. O teste de migração configura seu PostgreSQL isolado dinamicamente.
 
 Nenhum profile contém credenciais reais. O Flyway executa automaticamente as migrations no profile
 local e no contexto de integração que recebe um datasource. As migrations ficam em
@@ -167,6 +170,25 @@ API gera uma chave e um segredo efêmeros a cada subida e avisa no log, só com 
 tokens e chaves entregues deixam de valer quando ela reinicia. Nunca versione a chave nem o
 segredo, nem os coloque em `.env` compartilhado, issue ou documentação.
 
+### RabbitMQ
+
+Desde a T20 ([SPEC-015](docs/specs/015-eventos-recepcao-fila-e-alertas.md)), o lote de eventos
+do cliente passa pela fila `api.eventos.processar` do RabbitMQ do `argos-infra`. A API não
+declara exchanges, filas nem bindings: a topologia vem do `rabbitmq/definitions.json` e o usuário
+da API do `rabbitmq/provision.sh`, sem permissão de `configure`.
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `RABBITMQ_HOST` | `127.0.0.1` | Endereço do broker. |
+| `RABBITMQ_PORT` | `5672` | Porta AMQP. |
+| `RABBITMQ_API_USER` | vazio | Usuário da API criado pelo `provision.sh`. |
+| `RABBITMQ_API_PASSWORD` | vazio | Senha desse usuário; nunca versionada. |
+
+Com o broker fora, a API sobe e responde normalmente; só o lote de eventos recebe `503` com
+`Retry-After`, e o consumidor reconecta sozinho. O `health` não inclui o RabbitMQ. As esperas do
+consumidor, os limites de publicação e o prazo das lacunas de sequência ficam em
+`argos.monitoring.*` no `application.yml`.
+
 ## Build, testes e qualidade
 
 ```bash
@@ -221,11 +243,11 @@ O POM raiz é pai/agregador (`packaging=pom`) e **não é um nono submódulo**. 
 | `sessions` | Ciclo de vida das sessões: criação com código e versão 1 da blacklist, troca de código e de preset, início, horário-limite, encerramento pelo professor e automático, e o evento `SessaoEncerrada` (T13, [SPEC-011](docs/specs/011-sessoes-ciclo-de-vida.md)). |
 | `presets` | Catálogo de itens de blacklist (carregado pela migração V3) e presets compartilhados, com cópia ao editar o preset de outro autor e exclusão lógica (T12, [SPEC-010](docs/specs/010-catalogo-e-presets.md)). |
 | `participation` | Pedido de ingresso, participantes, computadores, aprovação e recusa, ingresso tardio, novo pedido após recusa, saída voluntária e fim das participações com a sessão, com os eventos `IngressoSolicitado`, `ParticipanteAprovado`, `ParticipanteRecusado`, `ParticipanteSaiu` e `UsuarioWindowsDivergente` (T14, [SPEC-013](docs/specs/013-participacao-ingresso.md)). |
-| `events` | Recepção/validação de eventos autorizados, idempotência, histórico, regras e alertas. Desde a T14, grava os eventos do servidor `windows_user_mismatch` e `participant_left`. |
+| `monitoring` | Lote de eventos do cliente (`POST /api/v1/connections/{id}/events`), publicação confirmada e consumo de `api.eventos.processar`, gravação idempotente, cadeia de HMAC, lacunas de sequência, reaplicação da blacklist, eventos do servidor (`event_chain_broken`, `client_restarted_offline`) e os eventos internos `AlertaGerado` e `PrintRegistrado` (T20, [SPEC-015](docs/specs/015-eventos-recepcao-fila-e-alertas.md)). Grava também os eventos do servidor da participação e da presença (T14, T15). Era `events` até a T20 (B3). |
 | `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
 | `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
 
-Os sete módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `events → participation` (SPEC-013), sempre pelo `api` do fornecedor. `application` depende dos sete e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
+Os sete módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor. `application` depende dos sete e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
 
 O package base é `br.edu.argos`. Cada módulo expõe exclusivamente `<modulo>.api`, marcado com `@NamedInterface("api")`. Os packages raiz possuem `@ApplicationModule` fechado e `allowedDependencies` limitado a `outroModulo :: api`. A descoberta `explicitly-annotated`, configurada no YAML, evita que `br.edu.argos.config` seja considerado um sétimo módulo funcional.
 

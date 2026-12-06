@@ -2,6 +2,7 @@ package br.edu.argos.sessions.usecases;
 
 import br.edu.argos.auth.api.ApiSigner;
 import br.edu.argos.sessions.api.MonitoringState;
+import br.edu.argos.sessions.api.SessionBlacklist;
 import br.edu.argos.sessions.api.SessionMonitoring;
 import br.edu.argos.sessions.api.SignedBlacklist;
 import br.edu.argos.sessions.domain.Session;
@@ -13,8 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sessão para o heartbeat e a detecção de presença, e assinatura da blacklist na primeira entrega
- * (SPEC-014, seções 7.1 e 7.4).
+ * Sessão para o heartbeat e a detecção de presença, assinatura da blacklist na primeira entrega
+ * (SPEC-014, seções 7.1 e 7.4) e versões da blacklist para a reaplicação (SPEC-015, seção 7.10).
  */
 @Service
 class SessionMonitoringService implements SessionMonitoring {
@@ -43,6 +44,15 @@ class SessionMonitoringService implements SessionMonitoring {
   @Transactional
   public Optional<SignedBlacklist> findSignedBlacklist(UUID sessionId) {
     return sessions.find(sessionId).map(this::signedBlacklist);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<SessionBlacklist> findBlacklistVersion(UUID sessionId, int version) {
+    return sessions
+        .findBlacklistVersion(sessionId, version)
+        .map(BlacklistCanonicalForm::of)
+        .map(canonical -> new SessionBlacklist(version, canonical.itemsJson()));
   }
 
   private SignedBlacklist signedBlacklist(Session session) {

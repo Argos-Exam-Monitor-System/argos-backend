@@ -26,6 +26,29 @@ spring:
     enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
+  rabbitmq:
+    # RabbitMQ do argos-infra (SPEC-015, seção 7.4, Q-03), com o usuário da API: escrita só em
+    # argos.api e leitura só das filas da API (INF-I5). Os valores ficam só no ambiente.
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_API_USER:}
+    password: ${RABBITMQ_API_PASSWORD:}
+    # A API não declara exchanges, filas nem bindings, só confere que existem: sem RabbitAdmin.
+    dynamic: false
+    connection-timeout: 5s
+    channel-rpc-timeout: 5s
+    # O 202 do lote só sai depois da confirmação do broker; mensagem sem rota volta (MQ-001).
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        # Ack manual depois do commit, um lote por consumidor; com o broker fora, a API sobe e
+        # o contêiner reconecta sozinho (MQ-003, MQ-007).
+        acknowledge-mode: manual
+        prefetch: 1
+        missing-queues-fatal: false
 
 argos:
   signing:
@@ -36,11 +59,30 @@ argos:
     # Segredo de onde a chave HMAC de cada entrega é derivada (SPEC-014, P-01), em base64 com
     # pelo menos 32 bytes. Obrigatório fora dos profiles local e test.
     hmac-secret: ${ARGOS_HMAC_SECRET:}
+  monitoring:
+    # Lote de eventos (SPEC-015). Tolerância do relógio na janela de ocorrência (Q-02).
+    clock-tolerance: PT5S
+    # Publicação: espera da confirmação, lotes em voo e Retry-After do 503 e do 429 (Q-03).
+    publish-confirm-timeout: PT5S
+    max-in-flight-batches: 32
+    unavailable-retry-after: PT10S
+    overload-retry-after: PT5S
+    # Consumo: consumidores e esperas antes do nack na 1ª e na 2ª falha (Q-04; MQ-RT-18).
+    consumer-concurrency: 4
+    retry-delays: 5s,15s
+    # Lacunas de sequência (P-04): intervalo da conferência, prazo e janela de vigilância.
+    gap-check-interval: PT10S
+    gap-grace: PT60S
+    gap-watch-window: PT15M
   security:
     # Sem a chave ou o segredo, gera valores efêmeros em vez de recusar a subida. Só local e test.
     allow-ephemeral-secrets: false
 
 management:
+  health:
+    rabbit:
+      # Broker fora não derruba a API: só o lote de eventos responde 503 (MQ-007).
+      enabled: false
   endpoints:
     web:
       exposure:

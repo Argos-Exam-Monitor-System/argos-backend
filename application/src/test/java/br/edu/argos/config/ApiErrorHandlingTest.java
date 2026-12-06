@@ -113,7 +113,7 @@ class ApiErrorHandlingTest {
     var events =
         problem(
             postJson(
-                "/api/v1/connections/" + ExampleValues.CONNECTION_ID + "/events",
+                ExampleRequests.path("/api/v1/connections/{id}/events"),
                 ExampleRequests.body("POST /api/v1/connections/{id}/events")
                     .replace(
                         "\"data\":{}",

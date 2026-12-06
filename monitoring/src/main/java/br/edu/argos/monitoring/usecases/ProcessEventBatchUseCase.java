@@ -113,6 +113,10 @@ public class ProcessEventBatchUseCase {
                   divergence,
                   server.itemName(),
                   batch.receivedAt()));
+        } else {
+          events.publishEvent(
+              MonitoringAlerts.record(
+                  event, source.sessionId(), source.participationId(), batch.receivedAt()));
         }
         if (event.hasPrint()) {
           events.publishEvent(

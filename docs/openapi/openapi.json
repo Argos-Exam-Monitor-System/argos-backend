@@ -937,7 +937,7 @@
     },
     "/api/v1/events/{id}/reviewed" : {
       "post" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nSó o professor dono e só para alertas, inclusive os gerados pelo servidor (RF-44, CT-062). Registra quem e quando e envia o alerta atualizado pelo stream. Proposta: repetir a marcação devolve a marcação original.",
+        "description" : "**Papéis:** professor, coordenador.\n\nSó o professor dono e só para alertas, inclusive os gerados pelo servidor e a divergência de classificação (RF-44, CT-062). Registra quem e quando e envia o alerta atualizado pelo stream. Repetir a marcação devolve a marcação original, sem nova mensagem. Vale também com a sessão finalizada.",
         "operationId" : "markReviewed",
         "parameters" : [ {
           "description" : "Id do evento.",
@@ -1040,7 +1040,7 @@
                 }
               }
             },
-            "description" : "Proposta: o evento é um registro, não alerta."
+            "description" : "O evento é um registro, não alerta."
           }
         },
         "security" : [ {
@@ -3572,7 +3572,7 @@
     },
     "/api/v1/sessions/{id}/events" : {
       "get" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nOrdenados pela sequência e pelo horário (RNF-08). Professor dono; coordenador em modo consulta. Filtros: Proposta.",
+        "description" : "**Papéis:** professor, coordenador.\n\nEm ordem de recebimento, de ocorrência e de sequência (RNF-08). Professor dono; coordenador em modo consulta. `classification=alert` traz os que contam como alerta, inclusive a divergência de classificação (RF-39); `reviewed` filtra só alertas, analisados ou pendentes; `participation_id` de outra sessão devolve página vazia.",
         "operationId" : "listEvents",
         "parameters" : [ {
           "description" : "Id da sessão.",
@@ -4198,7 +4198,7 @@
     },
     "/api/v1/sessions/{id}/stream" : {
       "get" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nStream `text/event-stream` autenticado pelo Bearer; professor dono e coordenador em modo consulta (T21). Cada mensagem tem as linhas `event:`, `id:` (Proposta) e `data:` com JSON. Tipos (Issue #18): `participante` (pedido, aprovado, conectado, desconectado), `evento` (registro aceito), `alerta` (alerta criado ou marcado como analisado), `sessao` (horário-limite, código, encerrada) e `relatorio` (mudança de estado). A cada 15 segundos chega a linha de comentário `: keep-alive`. `evento` e `alerta` usam o schema `Event`.\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na URL, onde acabaria em logs e no histórico. O `EventSource` nativo do navegador não envia esse header; a dashboard usa `fetch` com o header, por exemplo com a biblioteca `@microsoft/fetch-event-source` (revisão de 02/12).",
+        "description" : "**Papéis:** professor, coordenador.\n\nStream `text/event-stream` autenticado pelo Bearer; professor dono e coordenador em modo consulta (RF-41, RF-42, RF-49), em qualquer estado da sessão. Cada mensagem tem as linhas `event:`, `id:` (UUID da mensagem) e `data:` com JSON. Tipos (Issue #18): `participante` (pedido, aprovado, recusado, conectado, desconectado e saída voluntária com `kind: left`), `evento` (registro gravado), `alerta` (alerta criado ou marcado como analisado; inclui a divergência de classificação e os alertas do servidor), `sessao` (início, horário-limite, código sem o valor, encerrada) e `relatorio` (mudança de estado, enviada a partir da T27). Ao abrir chega o comentário `: connected`, e a cada 15 segundos `: keep-alive`. `evento` e `alerta` usam o schema `Event`.\n\n**Sem reenvio:** `Last-Event-ID` é ignorado. Ao abrir ou reabrir o stream, a dashboard carrega o estado em `GET /sessions/{id}/participations` e `GET /sessions/{id}/events`. O stream termina quando o access token usado para abri-lo expira; a dashboard reabre com o token renovado.\n\n**Autenticação:** o token vai no header `Authorization: Bearer`, nunca na URL, onde acabaria em logs e no histórico. O `EventSource` nativo do navegador não envia esse header; a dashboard usa `fetch` com o header, por exemplo com a biblioteca `@microsoft/fetch-event-source` (revisão de 02/12).",
         "operationId" : "streamSession",
         "parameters" : [ {
           "description" : "Id da sessão.",
@@ -4219,6 +4219,10 @@
                   "alerta" : {
                     "description" : "alerta",
                     "value" : "event: alerta\nid: 8e7d6c5b-4a39-4281-9f0e-1d2c3b4a5968\ndata: {\"id\":\"1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d\",\"participation_id\":\"5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b\",\"connection_id\":\"7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f\",\"origin\":\"client\",\"sequence\":42,\"type\":\"process_started\",\"classification\":\"alert\",\"blacklist_item\":\"Programa de IA Exemplo\",\"blacklist_version\":2,\"data\":{\"name\":\"iaexemplo.exe\"},\"occurred_at\":\"2026-12-03T13:05:03Z\",\"received_at\":\"2026-12-03T13:05:04Z\",\"classification_divergence\":false,\"evidence\":{\"id\":\"6c5b4a39-2817-4f06-9e5d-4c3b2a190807\",\"status\":\"pending\",\"sha256\":\"a3f1c9e7b5d3f1a9c7e5b3d1f9a7c5e3b1d9f7a5c3e1b9d7f5a3c1e9b7d5f3a1\"}}\n\n"
+                  },
+                  "connected" : {
+                    "description" : "connected",
+                    "value" : ": connected\n\n"
                   },
                   "evento" : {
                     "description" : "evento",
@@ -5295,9 +5299,9 @@
       },
       "ParticipantChange" : {
         "type" : "string",
-        "description" : "Pedido, aprovado, conectado, desconectado ou saída voluntária confirmada (PD-05 do Plano v5.6).",
+        "description" : "Pedido, aprovado, recusado, conectado (volta depois de desconectado ou computador novo autorizado), desconectado ou saída voluntária confirmada (PD-05 do Plano v5.6).",
         "example" : "approved",
-        "enum" : [ "requested", "approved", "connected", "disconnected", "left" ]
+        "enum" : [ "requested", "approved", "rejected", "connected", "disconnected", "left" ]
       },
       "ParticipantMessage" : {
         "required" : [ "kind", "occurred_at", "participant", "participation_id", "status" ],
@@ -6164,9 +6168,9 @@
       },
       "SessionChange" : {
         "type" : "string",
-        "description" : "Horário-limite, código ou encerramento.",
+        "description" : "Início, horário-limite, código ou encerramento.",
         "example" : "deadline_changed",
-        "enum" : [ "deadline_changed", "code_changed", "ended" ]
+        "enum" : [ "started", "deadline_changed", "code_changed", "ended" ]
       },
       "SessionCreateRequest" : {
         "required" : [ "class_group", "deadline", "preset_id", "title" ],

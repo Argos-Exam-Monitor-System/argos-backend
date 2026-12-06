@@ -104,6 +104,20 @@ public final class MonitoringApi {
   }
 
   /**
+   * Pedido com outro usuário do Windows, que gera o alerta do servidor {@code
+   * windows_user_mismatch} (RN-05A); {@code null} usa a matrícula.
+   */
+  public Enrolled enroll(Session session, String windowsUser) throws Exception {
+    var participant = Participant.next();
+    return enrolled(enroll(session, participant, computerHash(), windowsUser), participant);
+  }
+
+  /** Novo pedido do mesmo participante, como depois da recusa (SPEC-013, PT-PD-09). */
+  public Enrolled enroll(Session session, Participant participant) throws Exception {
+    return enrollOn(session, participant, computerHash());
+  }
+
+  /**
    * Pedido de ingresso do participante no computador do hash (SPEC-028): o mesmo participante pode
    * pedir em outro computador. Sem {@code windowsUser}, usa a matrícula.
    */

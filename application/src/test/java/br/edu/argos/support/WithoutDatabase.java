@@ -5,6 +5,7 @@ import br.edu.argos.evidence.api.ReportEvidenceReader;
 import br.edu.argos.monitoring.api.ReportEventReader;
 import br.edu.argos.monitoring.ports.ClientEventStore;
 import br.edu.argos.monitoring.ports.EventBatchPublisher;
+import br.edu.argos.monitoring.ports.EventQueryStore;
 import br.edu.argos.monitoring.ports.ServerEventStore;
 import br.edu.argos.participation.ports.ParticipationStore;
 import br.edu.argos.persistence.report.ReportGenerationReservations;
@@ -46,6 +47,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       EventBatchPublisher.class,
       ReportGenerationReservations.class,
       ReportEventReader.class,
+      EventQueryStore.class,
       ReportEvidenceReader.class,
       br.edu.argos.audit.persistence.AuditRepository.class
     })

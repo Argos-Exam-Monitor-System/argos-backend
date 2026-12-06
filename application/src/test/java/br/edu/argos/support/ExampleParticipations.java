@@ -184,6 +184,9 @@ public final class ExampleParticipations {
             0,
             null);
     lenient()
+        .when(store.findConnection(ExampleValues.CONNECTION))
+        .thenReturn(Optional.of(connection));
+    lenient()
         .when(store.findConnection(EVENTS_CONNECTION))
         .thenReturn(Optional.of(eventsConnection));
 

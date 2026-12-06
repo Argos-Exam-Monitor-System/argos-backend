@@ -1,9 +1,11 @@
 package br.edu.argos.support;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
+import javax.net.ssl.SSLSession;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
@@ -95,7 +99,54 @@ public abstract class ApiHttpTest {
       builder.header("Authorization", "Bearer " + token);
     }
     headers.forEach(builder::header);
-    return CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    var response = CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofInputStream());
+    // O stream SSE aberto (SPEC-018) não termina: o teste confere status e headers e fecha.
+    var streaming =
+        response.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream");
+    try (var input = response.body()) {
+      var text = streaming ? "" : new String(input.readAllBytes(), StandardCharsets.UTF_8);
+      return new TextResponse(response, text);
+    }
+  }
+
+  /** Resposta com o corpo já lido como texto. */
+  private record TextResponse(HttpResponse<InputStream> raw, String body)
+      implements HttpResponse<String> {
+
+    @Override
+    public int statusCode() {
+      return raw.statusCode();
+    }
+
+    @Override
+    public HttpRequest request() {
+      return raw.request();
+    }
+
+    @Override
+    public Optional<HttpResponse<String>> previousResponse() {
+      return Optional.empty();
+    }
+
+    @Override
+    public HttpHeaders headers() {
+      return raw.headers();
+    }
+
+    @Override
+    public Optional<SSLSession> sslSession() {
+      return raw.sslSession();
+    }
+
+    @Override
+    public URI uri() {
+      return raw.uri();
+    }
+
+    @Override
+    public HttpClient.Version version() {
+      return raw.version();
+    }
   }
 
   protected HttpResponse<String> send(String method, String path, String token, String body)

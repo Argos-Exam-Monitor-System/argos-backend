@@ -42,7 +42,9 @@ class HeartbeatController {
               + " fica desconectado e a API gera um alerta (T15). Só o dono da conexão chama"
               + " esta rota. O monitoramento só ocorre com a sessão em andamento (RN-06). Numa"
               + " conexão encerrada que ainda é a mais recente da participação (recusa, saída ou"
-              + " fim da sessão), a resposta traz o estado, sem credenciais.",
+              + " fim da sessão), a resposta traz o estado, sem credenciais. A conexão que aguarda"
+              + " a autorização da troca de computador (T54) recebe `participation_status`"
+              + " `pending` e nenhuma credencial até o professor autorizar.",
       extensions =
           @Extension(
               properties =
@@ -56,7 +58,9 @@ class HeartbeatController {
   @ApiResponse(responseCode = "404", description = "Conexão inexistente.")
   @ApiResponse(
       responseCode = "409",
-      description = "Conexão substituída por outra mais recente da mesma participação.")
+      description =
+          "Conexão substituída por outra da mesma participação: pedido em outro computador ou"
+              + " troca de computador autorizada.")
   HeartbeatResponse heartbeat(
       @Parameter(description = "Id da conexão.", example = Examples.CONNECTION_ID) @PathVariable
           UUID id,

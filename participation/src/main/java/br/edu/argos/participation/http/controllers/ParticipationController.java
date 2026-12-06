@@ -2,8 +2,10 @@ package br.edu.argos.participation.http.controllers;
 
 import br.edu.argos.participation.http.dto.Examples;
 import br.edu.argos.participation.http.dto.ParticipationDtos.Participation;
+import br.edu.argos.participation.http.dto.ParticipationDtos.ParticipationConnection;
 import br.edu.argos.participation.http.mappers.ParticipationHttpMapper;
 import br.edu.argos.participation.usecases.ApproveParticipationUseCase;
+import br.edu.argos.participation.usecases.AuthorizeConnectionUseCase;
 import br.edu.argos.participation.usecases.LeaveParticipationUseCase;
 import br.edu.argos.participation.usecases.ListParticipationsUseCase;
 import br.edu.argos.participation.usecases.RejectParticipationUseCase;
@@ -23,8 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Conferência de participantes e saída voluntária (T14; SPEC-013). As anotações do contrato são as
- * da T05 (SPEC-006); o acesso por papel e dono é da SPEC-007. A troca de computador continua no
- * exemplo da T05 até a T54.
+ * da T05 (SPEC-006); o acesso por papel e dono é da SPEC-007. A troca de computador é da T54
+ * (SPEC-028).
  */
 @RestController
 @Tag(name = "Participations")
@@ -35,6 +37,7 @@ class ParticipationController {
   private final ApproveParticipationUseCase approve;
   private final RejectParticipationUseCase reject;
   private final LeaveParticipationUseCase leave;
+  private final AuthorizeConnectionUseCase authorizeConnection;
   private final ParticipationHttpMapper mapper;
 
   ParticipationController(
@@ -42,11 +45,13 @@ class ParticipationController {
       ApproveParticipationUseCase approve,
       RejectParticipationUseCase reject,
       LeaveParticipationUseCase leave,
+      AuthorizeConnectionUseCase authorizeConnection,
       ParticipationHttpMapper mapper) {
     this.listParticipations = listParticipations;
     this.approve = approve;
     this.reject = reject;
     this.leave = leave;
+    this.authorizeConnection = authorizeConnection;
     this.mapper = mapper;
   }
 
@@ -147,5 +152,40 @@ class ParticipationController {
           @PathVariable
           UUID id) {
     return mapper.toResponse(ParticipationProblems.handle(() -> leave.execute(id)));
+  }
+
+  @PostMapping("/api/v1/participations/{id}/connections/{connectionId}/authorize")
+  @Operation(
+      summary = "Autorizar a troca de computador",
+      description =
+          "Só o professor dono (RN-22). Autoriza a conexão criada pelo pedido de ingresso do"
+              + " participante já aprovado em outro computador (API-Q-04): a conexão antiga é"
+              + " encerrada, a nova passa a ser monitorada na mesma participação, com histórico"
+              + " único (RF-23), e fica o evento do servidor `computer_switch_authorized`.",
+      extensions =
+          @Extension(
+              properties =
+                  @ExtensionProperty(
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
+                      parseValue = true)))
+  @ApiResponse(responseCode = "200", description = "Conexão autorizada.")
+  @ApiResponse(
+      responseCode = "404",
+      description = "Participação inexistente, ou conexão inexistente ou de outra participação.")
+  @ApiResponse(
+      responseCode = "409",
+      description =
+          "A conexão não aguarda autorização (é a conexão em uso ou já foi encerrada), a"
+              + " participação não está aprovada ou a sessão já está finalizada.")
+  ParticipationConnection authorizeConnection(
+      @Parameter(description = "Id da participação.", example = Examples.PARTICIPATION_ID)
+          @PathVariable
+          UUID id,
+      @Parameter(description = "Id da nova conexão.", example = Examples.CONNECTION_ID)
+          @PathVariable
+          UUID connectionId) {
+    return mapper.toResponse(
+        ParticipationProblems.handle(() -> authorizeConnection.execute(id, connectionId)));
   }
 }

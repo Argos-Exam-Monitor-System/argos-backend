@@ -177,9 +177,64 @@ public record Connection(
         endedAt);
   }
 
+  /**
+   * Autorização da troca de computador pelo professor (API-Q-04, RN-22; SPEC-028, seção 7.5): a
+   * conexão passa a ser a ativa da participação. O estado {@code online}/{@code offline} não muda.
+   */
+  public Connection authorizeSwap(UUID teacherId) {
+    Objects.requireNonNull(teacherId, "teacherId");
+    if (!isOpen()) {
+      throw new IllegalStateException("Conexão encerrada não é autorizada.");
+    }
+    return new Connection(
+        id,
+        participationId,
+        computerId,
+        os,
+        windowsUser,
+        windowsUserMismatch,
+        initialState,
+        status,
+        teacherId,
+        joinedAt,
+        lastSeenAt,
+        lastSequence,
+        endedAt);
+  }
+
+  /**
+   * Volta ao mesmo computador com o usuário do Windows agora divergente (SPEC-028, seção 7.3,
+   * Q-01): só o usuário e a marca mudam; a situação inicial é a do ingresso.
+   */
+  public Connection markWindowsUserMismatch(String reportedWindowsUser) {
+    Objects.requireNonNull(reportedWindowsUser, "reportedWindowsUser");
+    return new Connection(
+        id,
+        participationId,
+        computerId,
+        os,
+        reportedWindowsUser,
+        true,
+        initialState,
+        status,
+        swapAuthorizedBy,
+        joinedAt,
+        lastSeenAt,
+        lastSequence,
+        endedAt);
+  }
+
   /** Último sinal de vida: o heartbeat mais recente ou, sem nenhum, o pedido de ingresso. */
   public Instant lastSignalAt() {
     return lastSeenAt == null ? joinedAt : lastSeenAt;
+  }
+
+  /**
+   * A conexão dá sinal: aberta e com o último sinal há no máximo 15 s (RNF-31; SPEC-028, seção 7.7,
+   * Q-06). Diferente da presença da T15, não conta do início nem da aprovação.
+   */
+  public boolean givesSignal(Instant now) {
+    return isOpen() && !Presence.isLost(lastSignalAt(), now);
   }
 
   public boolean isOnline() {

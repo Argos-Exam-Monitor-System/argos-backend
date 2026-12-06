@@ -11,8 +11,13 @@ public final class EventSourceRejected extends RuntimeException {
   public enum Reason {
     /** Conexão, participação ou sessão inexistente: 404. */
     NOT_FOUND("Conexão inexistente."),
-    /** Conexão de outro participante, ou participação que não foi aprovada: 403. */
-    FORBIDDEN("A conexão é de outro participante ou a participação não foi aprovada."),
+    /**
+     * Conexão de outro participante, participação que não foi aprovada ou conexão que aguarda a
+     * autorização da troca de computador (SPEC-028, Q-05): 403.
+     */
+    FORBIDDEN(
+        "A conexão é de outro participante, a participação não foi aprovada ou a troca de"
+            + " computador ainda não foi autorizada."),
     /** Conexão encerrada e substituída por outra da mesma participação: 409. */
     REPLACED(
         "A conexão foi substituída por outra do mesmo participante; use a conexão mais recente."),

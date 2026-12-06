@@ -62,7 +62,7 @@ public class ParticipationHttpMapper {
         details.connections().stream().map(this::toResponse).toList());
   }
 
-  private ParticipationConnection toResponse(ConnectionDetails details) {
+  public ParticipationConnection toResponse(ConnectionDetails details) {
     var connection = details.connection();
     var computer = details.computer();
     return new ParticipationConnection(
@@ -76,6 +76,7 @@ public class ParticipationHttpMapper {
         connection.lastSeenAt(),
         connection.lastSequence(),
         connection.swapAuthorizedBy(),
+        details.awaitingAuthorization(),
         connection.initialState() == null
             ? null
             : json.readValue(connection.initialState(), InitialState.class));

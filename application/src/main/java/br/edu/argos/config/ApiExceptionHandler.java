@@ -189,9 +189,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
               if (body.getDetail() == null) {
                 body.setDetail(problem.detail());
               }
+              var properties = body.getProperties();
               if (problem.carriesErrors()
-                  && (body.getProperties() == null
-                      || !body.getProperties().containsKey(ApiProblem.ERRORS))) {
+                  && (properties == null || !properties.containsKey(ApiProblem.ERRORS))) {
                 body.setProperty(ApiProblem.ERRORS, List.of());
               }
             });
@@ -310,7 +310,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static boolean isArgosType(ProblemDetail problem) {
     // No Spring 7 o type fica nulo quando ninguém o define.
-    return problem.getType() != null
-        && problem.getType().toString().startsWith(ApiProblem.TYPE_PREFIX);
+    var type = problem.getType();
+    return type != null && type.toString().startsWith(ApiProblem.TYPE_PREFIX);
   }
 }

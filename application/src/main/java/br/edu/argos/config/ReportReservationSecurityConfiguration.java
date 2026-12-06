@@ -24,8 +24,7 @@ class ReportReservationSecurityConfiguration {
   SecurityFilterChain reportReservationSecurityFilterChain(
       HttpSecurity http,
       ProblemResponses problems,
-      @Value("${ARGOS_REPORT_RESERVATION_API_KEY:}") String configuredKey)
-      throws Exception {
+      @Value("${ARGOS_REPORT_RESERVATION_API_KEY:}") String configuredKey) {
     var paths = PathPatternRequestMatcher.withDefaults();
     var base = ReportReservationController.BASE;
     var routes =

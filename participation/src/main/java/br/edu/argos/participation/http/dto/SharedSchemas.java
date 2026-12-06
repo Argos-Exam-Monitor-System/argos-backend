@@ -5,6 +5,8 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -109,5 +111,26 @@ public final class SharedSchemas {
           @ArraySchema(
               arraySchema = @Schema(description = "Títulos de janela."),
               schema = @Schema(example = "IA Exemplo"))
-          List<String> windowTitles) {}
+          List<String> windowTitles) {
+
+    public RecognitionRules {
+      processNames =
+          processNames == null ? null : Collections.unmodifiableList(new ArrayList<>(processNames));
+      originalNames =
+          originalNames == null
+              ? null
+              : Collections.unmodifiableList(new ArrayList<>(originalNames));
+      signers = signers == null ? null : Collections.unmodifiableList(new ArrayList<>(signers));
+      commandLineContains =
+          commandLineContains == null
+              ? null
+              : Collections.unmodifiableList(new ArrayList<>(commandLineContains));
+      domains = domains == null ? null : Collections.unmodifiableList(new ArrayList<>(domains));
+      urls = urls == null ? null : Collections.unmodifiableList(new ArrayList<>(urls));
+      extensionIds =
+          extensionIds == null ? null : Collections.unmodifiableList(new ArrayList<>(extensionIds));
+      windowTitles =
+          windowTitles == null ? null : Collections.unmodifiableList(new ArrayList<>(windowTitles));
+    }
+  }
 }

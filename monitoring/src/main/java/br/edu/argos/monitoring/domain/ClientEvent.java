@@ -2,6 +2,8 @@ package br.edu.argos.monitoring.domain;
 
 import br.edu.argos.monitoring.domain.integrity.EventHmacInput;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -37,6 +39,7 @@ public record ClientEvent(
     Objects.requireNonNull(type, "type");
     Objects.requireNonNull(classification, "classification");
     Objects.requireNonNull(data, "data");
+    data = Collections.unmodifiableMap(new LinkedHashMap<>(data));
     if (sequence < 1) {
       throw new IllegalArgumentException("A sequência começa em 1.");
     }

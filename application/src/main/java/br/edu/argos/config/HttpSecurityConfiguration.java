@@ -37,7 +37,7 @@ class HttpSecurityConfiguration {
   @Bean
   @Order(1)
   @ConditionalOnProperty(name = "springdoc.api-docs.enabled", havingValue = "true")
-  SecurityFilterChain apiDocumentationSecurityFilterChain(HttpSecurity http) throws Exception {
+  SecurityFilterChain apiDocumentationSecurityFilterChain(HttpSecurity http) {
     http.securityMatcher("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
         .authorizeHttpRequests(
             requests -> requests.requestMatchers(HttpMethod.GET).permitAll().anyRequest().denyAll())
@@ -54,8 +54,7 @@ class HttpSecurityConfiguration {
    */
   @Bean
   @Order(3)
-  SecurityFilterChain publicKeysSecurityFilterChain(HttpSecurity http, ProblemResponses problems)
-      throws Exception {
+  SecurityFilterChain publicKeysSecurityFilterChain(HttpSecurity http, ProblemResponses problems) {
     http.securityMatcher(JWKS_PATH)
         .authorizeHttpRequests(
             requests -> requests.requestMatchers(HttpMethod.GET).permitAll().anyRequest().denyAll())
@@ -76,8 +75,8 @@ class HttpSecurityConfiguration {
    */
   @Bean
   @Order(4)
-  SecurityFilterChain closedRoutesSecurityFilterChain(HttpSecurity http, ProblemResponses problems)
-      throws Exception {
+  SecurityFilterChain closedRoutesSecurityFilterChain(
+      HttpSecurity http, ProblemResponses problems) {
     http.securityMatcher("/api/v1/internal/**", "/.well-known/**")
         .authorizeHttpRequests(requests -> requests.anyRequest().denyAll())
         .csrf(AbstractHttpConfigurer::disable)
@@ -102,8 +101,7 @@ class HttpSecurityConfiguration {
       JwtAuthenticationConverter jwtAuthenticationConverter,
       ObjectProvider<SessionOwnerLookup> sessionOwnerLookups,
       RoleHierarchy roleHierarchy,
-      ProblemResponses problems)
-      throws Exception {
+      ProblemResponses problems) {
     var sessionAccess =
         new SessionAccess(sessionOwnerLookups.orderedStream().toList(), roleHierarchy);
     http.securityMatcher("/api/**")
@@ -138,7 +136,7 @@ class HttpSecurityConfiguration {
   }
 
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+  SecurityFilterChain securityFilterChain(HttpSecurity http) {
     // Fora da API e da documentação, somente o health é público.
     http.authorizeHttpRequests(
             requests ->

@@ -20,6 +20,8 @@ class HmacSecretConfiguration {
 
   static final String VARIABLE = "ARGOS_HMAC_SECRET";
 
+  private static final SecureRandom RANDOM = new SecureRandom();
+
   private static final Logger LOG = LoggerFactory.getLogger(HmacSecretConfiguration.class);
 
   @Bean
@@ -38,7 +40,7 @@ class HmacSecretConfiguration {
               + " recalculadas quando a API reinicia.",
           VARIABLE);
       var ephemeral = new byte[HmacKeyDerivation.MIN_SECRET_BYTES];
-      new SecureRandom().nextBytes(ephemeral);
+      RANDOM.nextBytes(ephemeral);
       return new HmacKeyDerivation(ephemeral);
     }
     byte[] decoded;

@@ -11,7 +11,7 @@ public final class BrokerOverloadedException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
-  private final transient Duration retryAfter;
+  private final Duration retryAfter;
 
   public BrokerOverloadedException(Duration retryAfter) {
     super("Lotes demais esperando a confirmação do broker.");

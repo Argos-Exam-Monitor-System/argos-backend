@@ -66,7 +66,8 @@ final class SessionAccess {
       RequestAuthorizationContext context,
       SessionResource resource,
       boolean coordinatorMayRead) {
-    if (!professor.authorize(authentication, context).isGranted()) {
+    var professorDecision = professor.authorize(authentication, context);
+    if (professorDecision == null || !professorDecision.isGranted()) {
       return DENIED;
     }
     var lookup = lookups.get(resource);
@@ -82,9 +83,9 @@ final class SessionAccess {
     if (owner.get().equals(authentication.get().getName())) {
       return GRANTED;
     }
-    return coordinatorMayRead && coordinator.authorize(authentication, context).isGranted()
-        ? GRANTED
-        : DENIED;
+    var coordinatorDecision =
+        coordinatorMayRead ? coordinator.authorize(authentication, context) : null;
+    return coordinatorDecision != null && coordinatorDecision.isGranted() ? GRANTED : DENIED;
   }
 
   private static UUID parse(String value) {

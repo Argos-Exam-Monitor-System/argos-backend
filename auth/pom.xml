@@ -38,5 +38,15 @@
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-api</artifactId>
     </dependency>
+    <!-- JWKS em auth.http (SPEC-014, Q-02). O ES256 do token da prova usa o nimbus-jose-jwt que
+         já vem com spring-security-oauth2-jose, na versão escolhida pelo Spring Security. -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.swagger.core.v3</groupId>
+      <artifactId>swagger-annotations-jakarta</artifactId>
+    </dependency>
   </dependencies>
 </project>

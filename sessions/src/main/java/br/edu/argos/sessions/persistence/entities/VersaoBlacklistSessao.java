@@ -68,4 +68,9 @@ public class VersaoBlacklistSessao {
   public Instant getCriadoEm() {
     return criadoEm;
   }
+
+  /** Assinatura gravada na primeira entrega ao cliente (SPEC-011, P-01; SPEC-014, Q-09). */
+  public void setAssinatura(String assinatura) {
+    this.assinatura = assinatura;
+  }
 }

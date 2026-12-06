@@ -35,6 +35,10 @@ public final class ExampleParticipations {
   /** Participação aprovada usada na rota de saída ({@link ExampleRequests#path}). */
   public static final UUID APPROVED = UUID.fromString("5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a6c");
 
+  /** Conexão da participação aprovada, usada no heartbeat ({@link ExampleRequests#path}). */
+  public static final UUID APPROVED_CONNECTION =
+      UUID.fromString("7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e6a");
+
   private ExampleParticipations() {}
 
   /** Configura os mocks; chamadas que o teste não faz não geram erro. */
@@ -82,6 +86,25 @@ public final class ExampleParticipations {
             now,
             0,
             null);
+
+    var approvedConnection =
+        new Connection(
+            APPROVED_CONNECTION,
+            APPROVED,
+            computer.id(),
+            "Windows 11",
+            "aluno.exemplo",
+            false,
+            "{}",
+            ConnectionStatus.ONLINE,
+            null,
+            now,
+            now,
+            0,
+            null);
+    lenient()
+        .when(store.findConnectionForUpdate(APPROVED_CONNECTION))
+        .thenReturn(Optional.of(approvedConnection));
 
     for (var participation : List.of(pending, approved)) {
       lenient().when(store.find(participation.id())).thenReturn(Optional.of(participation));

@@ -1,4 +1,4 @@
-package br.edu.argos.events.domain.integrity;
+package br.edu.argos.sessions.api;
 
 import java.util.List;
 import java.util.Map;
@@ -6,7 +6,9 @@ import java.util.TreeMap;
 
 /**
  * JSON canônico conforme a RFC 8785 (JCS), usado no campo {@code data} do HMAC encadeado (decisão
- * {@code T16}; SPEC-012, P-07).
+ * {@code T16}; SPEC-012, P-07) e no conteúdo assinado da blacklist (API-Q-07). Fica em {@code
+ * sessions :: api} para que a assinatura da blacklist e o módulo {@code events} usem a mesma
+ * implementação sem ciclo entre módulos (SPEC-014, P-02).
  *
  * <p>Aceita a árvore que o Jackson produz para {@code data}: {@link Map} com chaves {@link String},
  * {@link List}, {@link String}, {@link Number}, {@link Boolean} e {@code null}. Os números são

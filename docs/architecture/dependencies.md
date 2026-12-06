@@ -17,7 +17,7 @@ A lista de `realtime` é um teto; não autoriza dependências reversas dos módu
 
 ## Grafo permitido
 
-Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas correspondem às dependências Maven efetivamente implementadas: as de `application`, desde a T12 `presets → auth`, desde a T13 `sessions → auth` e `sessions → presets` e desde a T14 `participation → auth`, `participation → sessions` e `events → participation`.
+Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas correspondem às dependências Maven efetivamente implementadas: as de `application`, desde a T12 `presets → auth`, desde a T13 `sessions → auth` e `sessions → presets`, desde a T14 `participation → auth`, `participation → sessions` e `events → participation`, e desde a T15 `events → sessions`.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
     presets -- "api usada (T12)" --> auth
     participation -- "api usada (T14)" --> auth
     participation -- "api usada (T14)" --> sessions
-    events -. "api permitida" .-> sessions
+    events -- "api usada (T15)" --> sessions
     events -- "api usada (T14)" --> participation
     evidence -. "api permitida" .-> events
     evidence -. "api permitida" .-> auth
@@ -53,6 +53,7 @@ O grafo é acíclico. Não há dependências bidirecionais, módulo `reports` ou
 - Exceção da [SPEC-010](../specs/010-catalogo-e-presets.md): `presets` declara `auth` (para `auth :: api`: `UserDirectory`), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations` e `swagger-annotations-jakarta`, sem starters, porque é o primeiro módulo com rotas e repositórios reais. `auth` declara `spring-data-jpa` para registrar o usuário em `Usuarios`.
 - Exceção da [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md): `sessions` declara `auth` (`UserDirectory`, `SessionOwnerLookup`), `presets` (`PresetBlacklistSource`, para montar a blacklist da sessão), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `swagger-annotations-jakarta` e `slf4j-api`, sem starters.
 - Exceção da [SPEC-013](../specs/013-participacao-ingresso.md): `participation` declara `auth` (`UserDirectory`, `CurrentUser`, `SessionOwnerLookup`), `sessions` (`SessionAccessCodes`, `SessionDirectory`, `SessaoEncerrada`), `spring-modulith-events-api` (`@ApplicationModuleListener`), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `jackson-databind` (situação inicial em JSON) e `swagger-annotations-jakarta`, sem starters. `events` declara `participation` (eventos de `participation :: api`) e `spring-data-jpa`, para gravar os eventos do servidor.
+- Exceção da [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md): `auth` declara `spring-web` e `swagger-annotations-jakarta` para a rota pública `GET /.well-known/jwks.json` e usa o `nimbus-jose-jwt` que já vem de `spring-security-oauth2-jose` (sem versão gerenciada pelo Boot 4) para o token da prova em ES256; o contrato `auth :: api` (`ApiSigner`, `ApiSignature`, `ProofTokenIssuer`, `ProofTokenRequest`) continua sem tipos do Spring ou do nimbus. `sessions` declara `jackson-databind` para ler e canonicalizar o conteúdo da versão da blacklist. `events` declara `sessions` porque o JSON canônico (`CanonicalJson`, RFC 8785) passou de `events.domain.integrity` para `sessions :: api` (P-02): a blacklist e a cadeia de HMAC usam a mesma canonicalização, e `events → sessions` já era permitido. `participation` consome `auth :: api` (assinatura e token) e `sessions :: api` (`SessionMonitoring`).
 - Exceção da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md): `auth` declara também `spring-security-oauth2-resource-server` e `spring-security-oauth2-jose`, sem starter, para validar o token do Keycloak e converter os papéis em `auth.security.oidc`. O contrato `auth :: api` continua sem tipos do Spring.
 - `application` declara os sete JARs funcionais, Web MVC (`spring-boot-starter-web` no Boot 3.5), Validation, Security, OAuth2 Resource Server e Actuator.
 - Somente os testes de `application` recebem `spring-boot-starter-test` e `spring-modulith-core` (incluindo ArchUnit).

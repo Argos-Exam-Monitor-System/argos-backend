@@ -102,6 +102,64 @@ public record Connection(
         at);
   }
 
+  /**
+   * Heartbeat recebido (SPEC-014, seção 7.2): visto agora e, se estava desconectada, de volta a
+   * {@code online}. Conexão encerrada não muda.
+   */
+  public Connection seen(Instant now) {
+    if (!isOpen()) {
+      return this;
+    }
+    return new Connection(
+        id,
+        participationId,
+        computerId,
+        os,
+        windowsUser,
+        windowsUserMismatch,
+        initialState,
+        ConnectionStatus.ONLINE,
+        swapAuthorizedBy,
+        joinedAt,
+        now,
+        lastSequence,
+        endedAt);
+  }
+
+  /** Sem heartbeat por mais de 15 s (RNF-31; SPEC-014, seção 7.6). */
+  public Connection disconnect() {
+    if (!isOpen()) {
+      return this;
+    }
+    return new Connection(
+        id,
+        participationId,
+        computerId,
+        os,
+        windowsUser,
+        windowsUserMismatch,
+        initialState,
+        ConnectionStatus.OFFLINE,
+        swapAuthorizedBy,
+        joinedAt,
+        lastSeenAt,
+        lastSequence,
+        endedAt);
+  }
+
+  /** Último sinal de vida: o heartbeat mais recente ou, sem nenhum, o pedido de ingresso. */
+  public Instant lastSignalAt() {
+    return lastSeenAt == null ? joinedAt : lastSeenAt;
+  }
+
+  public boolean isOnline() {
+    return isOpen() && status == ConnectionStatus.ONLINE;
+  }
+
+  public boolean isOffline() {
+    return isOpen() && status == ConnectionStatus.OFFLINE;
+  }
+
   public boolean isOpen() {
     return endedAt == null;
   }

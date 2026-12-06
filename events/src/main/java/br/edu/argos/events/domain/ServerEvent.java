@@ -1,6 +1,7 @@
 package br.edu.argos.events.domain;
 
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -21,6 +22,9 @@ public record ServerEvent(
 
   public static final String WINDOWS_USER_MISMATCH = "windows_user_mismatch";
   public static final String PARTICIPANT_LEFT = "participant_left";
+  public static final String PARTICIPANT_DISCONNECTED = "participant_disconnected";
+  public static final String PARTICIPANT_RECONNECTED = "participant_reconnected";
+  public static final String HMAC_KEY_REISSUED = "hmac_key_reissued";
 
   public ServerEvent {
     Objects.requireNonNull(id, "id");
@@ -54,6 +58,49 @@ public record ServerEvent(
         PARTICIPANT_LEFT,
         EventClassification.RECORD,
         "{}",
+        occurredAt);
+  }
+
+  /**
+   * Mais de 15 s sem heartbeat: alerta, para verificação e não como irregularidade (RNF-31, RN-10;
+   * SPEC-014, Q-10). {@code occurredAt} é o instante em que o limite foi passado.
+   */
+  public static ServerEvent participantDisconnected(
+      UUID connectionId, Instant lastSeenAt, Instant occurredAt) {
+    return new ServerEvent(
+        UUID.randomUUID(),
+        connectionId,
+        PARTICIPANT_DISCONNECTED,
+        EventClassification.ALERT,
+        "{\"last_seen_at\":"
+            + JsonString.quote(DateTimeFormatter.ISO_INSTANT.format(lastSeenAt))
+            + "}",
+        occurredAt);
+  }
+
+  /** O heartbeat voltou: registro, sem dados (PT-PD-01; SPEC-014, Q-10). */
+  public static ServerEvent participantReconnected(UUID connectionId, Instant occurredAt) {
+    return new ServerEvent(
+        UUID.randomUUID(),
+        connectionId,
+        PARTICIPANT_RECONNECTED,
+        EventClassification.RECORD,
+        "{}",
+        occurredAt);
+  }
+
+  /**
+   * Chave HMAC nova entregue: registro com a primeira sequência da nova chave (PT-PD-06; SPEC-014,
+   * Q-12). O id do evento é o id da entrega, de onde a chave é derivada (P-01); a chave não entra.
+   */
+  public static ServerEvent hmacKeyReissued(
+      UUID deliveryId, UUID connectionId, long fromSequence, Instant occurredAt) {
+    return new ServerEvent(
+        deliveryId,
+        connectionId,
+        HMAC_KEY_REISSUED,
+        EventClassification.RECORD,
+        "{\"from_sequence\":" + fromSequence + "}",
         occurredAt);
   }
 }

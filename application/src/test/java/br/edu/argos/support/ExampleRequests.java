@@ -86,6 +86,7 @@ public final class ExampleRequests {
           "evidence", ExampleValues.EVIDENCE_ID);
 
   private static final String LEAVE = "/api/v1/participations/{id}/leave";
+  private static final String HEARTBEAT = "/api/v1/connections/{id}/heartbeat";
 
   private ExampleRequests() {}
 
@@ -100,11 +101,15 @@ public final class ExampleRequests {
 
   /**
    * Troca {@code {id}} pelo id de exemplo da coleção anterior, e os demais pelo nome. A saída usa a
-   * participação aprovada de {@link ExampleParticipations}, porque só ela pode sair (SPEC-013).
+   * participação aprovada de {@link ExampleParticipations}, porque só ela pode sair (SPEC-013), e o
+   * heartbeat usa a conexão dela, porque só o dono da conexão o envia (SPEC-014).
    */
   public static String path(String template) {
     if (template.equals(LEAVE)) {
       return template.replace("{id}", ExampleParticipations.APPROVED.toString());
+    }
+    if (template.equals(HEARTBEAT)) {
+      return template.replace("{id}", ExampleParticipations.APPROVED_CONNECTION.toString());
     }
     var segments = template.split("/");
     for (var index = 0; index < segments.length; index++) {

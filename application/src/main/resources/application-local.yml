@@ -24,3 +24,8 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+argos:
+  security:
+    # Chave de assinatura e segredo HMAC efêmeros quando as variáveis faltam (SPEC-014, Q-11).
+    allow-ephemeral-secrets: true

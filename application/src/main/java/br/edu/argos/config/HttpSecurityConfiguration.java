@@ -21,11 +21,13 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 /**
- * Cadeias de segurança HTTP (SPEC-007, seção 7.4), em ordem: documentação, rotas fechadas, API e
- * padrão.
+ * Cadeias de segurança HTTP (SPEC-007, seção 7.4), em ordem: documentação, chave pública
+ * (SPEC-014), rotas fechadas, API e padrão.
  */
 @Configuration(proxyBeanMethods = false)
 class HttpSecurityConfiguration {
+
+  static final String JWKS_PATH = "/.well-known/jwks.json";
 
   /**
    * Documentação OpenAPI (SPEC-006). Só existe quando o springdoc está ligado, o que acontece
@@ -46,11 +48,33 @@ class HttpSecurityConfiguration {
   }
 
   /**
-   * Rotas internas (API key da T51) e JWKS (T15): fechadas para todos. O header Authorization não é
-   * lido, então o JWT nunca vale nelas (Q-01 da SPEC-007).
+   * Chave pública da API (SPEC-014, seção 7.7): {@code GET /.well-known/jwks.json} é público, sem
+   * leitura do header Authorization. Qualquer outro método na rota é negado.
    */
   @Bean
   @Order(2)
+  SecurityFilterChain publicKeysSecurityFilterChain(HttpSecurity http, ProblemResponses problems)
+      throws Exception {
+    http.securityMatcher(JWKS_PATH)
+        .authorizeHttpRequests(
+            requests -> requests.requestMatchers(HttpMethod.GET).permitAll().anyRequest().denyAll())
+        .csrf(AbstractHttpConfigurer::disable)
+        .sessionManagement(
+            sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .exceptionHandling(
+            exceptions ->
+                exceptions
+                    .authenticationEntryPoint(problems::forbidden)
+                    .accessDeniedHandler(problems::forbidden));
+    return http.build();
+  }
+
+  /**
+   * Rotas internas (API key da T51) e o resto de {@code /.well-known}: fechadas para todos. O
+   * header Authorization não é lido, então o JWT nunca vale nelas (Q-01 da SPEC-007).
+   */
+  @Bean
+  @Order(3)
   SecurityFilterChain closedRoutesSecurityFilterChain(HttpSecurity http, ProblemResponses problems)
       throws Exception {
     http.securityMatcher("/api/v1/internal/**", "/.well-known/**")
@@ -71,7 +95,7 @@ class HttpSecurityConfiguration {
    * porque o token vai no header e não em cookie (Q-05 da SPEC-007).
    */
   @Bean
-  @Order(3)
+  @Order(4)
   SecurityFilterChain apiSecurityFilterChain(
       HttpSecurity http,
       JwtAuthenticationConverter jwtAuthenticationConverter,

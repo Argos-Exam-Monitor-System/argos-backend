@@ -99,6 +99,8 @@ class ParticipationApiIntegrationTest {
     registry.add("spring.datasource.password", POSTGRES::getPassword);
     registry.add(ApiHttpTest.ISSUER_PROPERTY, () -> FakeIssuer.shared().issuer());
     registry.add("argos.sessions.deadline-check-interval", () -> "PT1H");
+    registry.add(ApiHttpTest.EPHEMERAL_SECRETS_PROPERTY, () -> "true");
+    registry.add("argos.participation.presence-initial-delay", () -> "PT1H");
   }
 
   /** Ouvinte de teste: guarda os eventos internos publicados pela participação. */

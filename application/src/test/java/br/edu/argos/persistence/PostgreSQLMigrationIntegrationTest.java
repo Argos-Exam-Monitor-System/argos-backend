@@ -8,6 +8,7 @@ import br.edu.argos.events.persistence.entities.Evento;
 import br.edu.argos.events.persistence.entities.TipoClassificacaoEvento;
 import br.edu.argos.events.persistence.entities.TipoOrigemEvento;
 import br.edu.argos.persistence.audit.Auditoria;
+import br.edu.argos.support.ApiHttpTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.metamodel.EntityType;
@@ -47,6 +48,7 @@ class PostgreSQLMigrationIntegrationTest {
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
     registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+    registry.add(ApiHttpTest.EPHEMERAL_SECRETS_PROPERTY, () -> "true");
     // Sem profile, KEYCLOAK_ISSUER_URI é obrigatória (SPEC-007, revisão 1.1.0). O emissor nunca é
     // consultado aqui: a descoberta só acontece quando chega um token.
     registry.add(

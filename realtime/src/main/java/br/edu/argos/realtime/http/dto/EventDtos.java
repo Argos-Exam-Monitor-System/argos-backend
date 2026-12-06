@@ -1,11 +1,10 @@
-package br.edu.argos.contract.event;
+package br.edu.argos.realtime.http.dto;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
-import br.edu.argos.contract.common.ContractEnums.EventClassification;
-import br.edu.argos.contract.common.ContractEnums.EventOrigin;
-import br.edu.argos.contract.common.ContractEnums.EvidenceStatus;
-import br.edu.argos.contract.common.ExampleValues;
+import br.edu.argos.realtime.http.dto.SharedSchemas.EventClassification;
+import br.edu.argos.realtime.http.dto.SharedSchemas.EventOrigin;
+import br.edu.argos.realtime.http.dto.SharedSchemas.EvidenceStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -24,12 +23,12 @@ public final class EventDtos {
               + " `origin = server` e sem sequência (PD-01 do Plano v5.6). Alerta é ocorrência"
               + " para análise humana, não conclusão de fraude (RN-09).")
   public record EventView(
-      @Schema(example = ExampleValues.EVENT_ID, requiredMode = REQUIRED) UUID id,
+      @Schema(example = Examples.EVENT_ID, requiredMode = REQUIRED) UUID id,
       @JsonProperty("participation_id")
-          @Schema(example = ExampleValues.PARTICIPATION_ID, requiredMode = REQUIRED)
+          @Schema(example = Examples.PARTICIPATION_ID, requiredMode = REQUIRED)
           UUID participationId,
       @JsonProperty("connection_id")
-          @Schema(example = ExampleValues.CONNECTION_ID, requiredMode = REQUIRED)
+          @Schema(example = Examples.CONNECTION_ID, requiredMode = REQUIRED)
           UUID connectionId,
       @Schema(example = "client", requiredMode = REQUIRED) EventOrigin origin,
       @Schema(description = "Ausente nos eventos do servidor.", example = "42") Long sequence,
@@ -44,11 +43,9 @@ public final class EventDtos {
               requiredMode = REQUIRED,
               additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
           Map<String, Object> data,
-      @JsonProperty("occurred_at")
-          @Schema(example = ExampleValues.OCCURRED_AT, requiredMode = REQUIRED)
+      @JsonProperty("occurred_at") @Schema(example = Examples.OCCURRED_AT, requiredMode = REQUIRED)
           Instant occurredAt,
-      @JsonProperty("received_at")
-          @Schema(example = ExampleValues.RECEIVED_AT, requiredMode = REQUIRED)
+      @JsonProperty("received_at") @Schema(example = Examples.RECEIVED_AT, requiredMode = REQUIRED)
           Instant receivedAt,
       @JsonProperty("classification_divergence")
           @Schema(
@@ -67,7 +64,7 @@ public final class EventDtos {
       description =
           "Evidência associada ao evento. O arquivo é lido em /api/v1/evidence/{id}/content.")
   public record EvidenceRef(
-      @Schema(example = ExampleValues.EVIDENCE_ID, requiredMode = REQUIRED) UUID id,
+      @Schema(example = Examples.EVIDENCE_ID, requiredMode = REQUIRED) UUID id,
       @Schema(example = "received", requiredMode = REQUIRED) EvidenceStatus status,
-      @Schema(example = ExampleValues.EVIDENCE_SHA256, requiredMode = REQUIRED) String sha256) {}
+      @Schema(example = Examples.EVIDENCE_SHA256, requiredMode = REQUIRED) String sha256) {}
 }

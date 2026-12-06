@@ -41,7 +41,8 @@ final class SecurityContextCurrentUser implements CurrentUser {
             token.getName(),
             token.getToken().getClaimAsString(REGISTRATION_CLAIM),
             roles,
-            textClaim(token, NAME_CLAIM)));
+            textClaim(token, NAME_CLAIM),
+            token.getToken().getExpiresAt()));
   }
 
   /** Claim textual; outro tipo de valor é tratado como ausente (SPEC-010). */

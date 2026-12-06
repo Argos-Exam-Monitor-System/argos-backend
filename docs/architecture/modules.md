@@ -2,7 +2,7 @@
 
 ## Estado desta fundação
 
-Há um pai/agregador Maven e nove projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `monitoring`, `evidence`, `realtime` e `reports`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. Têm casos de uso implementados `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)) `sessions` (T13, [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md)), `participation` (T14, [SPEC-013](../specs/013-participacao-ingresso.md); heartbeat e presença na T15, [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md)), `monitoring` (lote de eventos, fila e alertas, T20, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md); era `events` até a T20), `reports` (dados internos dos relatórios, T51, [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md)) e, em parte, `auth` (assinatura ES256 da API e JWKS, T15).
+Há um pai/agregador Maven e nove projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `monitoring`, `evidence`, `realtime` e `reports`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. Têm casos de uso implementados `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)) `sessions` (T13, [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md)), `participation` (T14, [SPEC-013](../specs/013-participacao-ingresso.md); heartbeat e presença na T15, [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md)), `monitoring` (lote de eventos, fila e alertas, T20, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md); era `events` até a T20), `reports` (dados internos dos relatórios, T51, [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md)), `realtime` (stream SSE por sessão, consulta de eventos e alerta analisado, T21, [SPEC-018](../specs/018-sse-por-sessao-e-alerta-analisado.md)) e, em parte, `auth` (assinatura ES256 da API e JWKS, T15).
 
 Os limites funcionais são reconhecidos por packages anotados, mesmo estando em projetos Maven separados. Cada módulo contém:
 
@@ -30,7 +30,7 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 | `participation` | Solicitações de ingresso; identificação de participantes/computadores; vínculo sessão–participante–computador; aprovação/rejeição pelo professor; estado de participação e conexão. Desde a T14: rotas `POST /enrollments`, `GET /sessions/{id}/participations`, `approve`, `reject` e `leave`; porta de dono da participação; encerramento das participações ao receber `SessaoEncerrada`; eventos em `participation :: api`. Desde a T15: `POST /connections/{id}/heartbeat` (estado, blacklist assinada, token da prova e chave HMAC derivada de `ARGOS_HMAC_SECRET`) e a verificação de presença agendada, que marca a conexão offline com mais de 15 s sem heartbeat. Dono das tabelas `participacoes`, `conexoes` e `computadores`. | Não assume a propriedade do ciclo de vida da sessão ou da identidade institucional. |
 | `monitoring` | Lote de eventos do cliente (T20): rota `POST /connections/{id}/events`, publicação com confirmação em `api.eventos.processar`, consumo com ack manual, três tentativas e DLQ, gravação idempotente (`ON CONFLICT DO NOTHING`), conferência da cadeia de HMAC e das lacunas de sequência, reaplicação da blacklist da versão do evento, eventos do servidor `event_chain_broken` e `client_restarted_offline`, e os eventos internos `AlertaGerado` e `PrintRegistrado` em `monitoring :: api`. Desde a T14 e a T15, grava em `eventos` os eventos do servidor da participação e da presença, ouvindo `participation :: api`. Camada `messaging` para o RabbitMQ (Q-12). | Eventos e alertas são registros de apoio e não prova automática de fraude. |
 | `evidence` | Solicitar upload; autorizar temporariamente o armazenamento; metadados e referências; associação ao evento; consulta e acesso autorizado; futura integração MinIO/S3. | A captura da tela pertence ao cliente nativo. O backend recebe e controla acesso às referências/evidências. |
-| `realtime` | Distribuir notificações e atualizações para a dashboard; assinaturas de sessões; SSE; integração com eventos internos de negócio. | Sem SSE funcional nesta entrega; sem WebSocket ou broker externo para comunicação interna. |
+| `realtime` | Atualizações da dashboard (T21): `GET /sessions/{id}/stream` com `SseEmitter` (mensagens `participante`, `evento`, `alerta` e `sessao`; comentário `: connected` ao abrir e `: keep-alive` a cada 15 s; fim no `exp` do token), `GET /sessions/{id}/events` e `POST /events/{id}/reviewed`, e a porta de dono do recurso EVENT. Ouve os eventos internos de `sessions`, `participation` e `monitoring` e entrega depois do commit, em ordem por sessão, numa fila limitada por inscrição. As inscrições ficam em memória (uma instância da API, Q-06). | Sem reenvio (`Last-Event-ID` é ignorado): a dashboard recarrega pelas consultas. Sem WebSocket ou broker externo; a mensagem `relatorio` fica para a T27. |
 | `reports` | Compor os dados internos do relatório geral e individual pelas APIs nomeadas dos donos, conforme a [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md). | Pedido, estado e download públicos pertencem à T27. |
 
 O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os futuros fluxos de eventos/evidências devem verificar explicitamente esse contexto.
@@ -49,7 +49,7 @@ pacote não tem `@ApplicationModule`, não importa nada dos módulos e só devol
 Os controllers têm `@ExampleContract` e só existem nos profiles `local` e `test` (SPEC-007,
 revisão 1.1.0); fora deles, a rota não implementada responde 404.
 Desde a T07, as rotas seguem a matriz da SPEC-007; as de evento, relatório e evidência
-continuam negadas até cada tarefa dona implementar a porta de propriedade (a da sessão é da T13 e a da participação, da T14). A T51 libera apenas as duas rotas internas de dados com a chave do Report. A configuração OpenAPI fica em
+continuam negadas até cada tarefa dona implementar a porta de propriedade (a da sessão é da T13, a da participação, da T14, e a do evento, da T21). A T51 libera apenas as duas rotas internas de dados com a chave do Report. A configuração OpenAPI fica em
 `br.edu.argos.config.OpenApiConfiguration` e o springdoc só é ligado no profile `local`.
 
 A T12 já moveu `catalog` e `preset` para o módulo `presets`, e a T13 moveu `session` para o módulo
@@ -58,8 +58,11 @@ A T12 já moveu `catalog` e `preset` para o módulo `presets`, e a T13 moveu `se
 `RecognitionRules` e os enums) foram copiados com as mesmas anotações em
 `presets.http.dto.SharedSchemas`, `sessions.http.dto.SharedSchemas` e
 `participation.http.dto.SharedSchemas`; o `openapi.json` só mudou nas descrições do 409 e do 422
-do ingresso (SPEC-013, Q-15). O `Session` de exemplo continua em `contract.session` para a coordenação (T28). Cada
-tarefa dona restante (T15, T20, T21, T23, T27, T28, T52 e T54) move o
+do ingresso (SPEC-013, Q-15). A T21 moveu `stream` e `event` para `realtime.http`, com os
+tipos compartilhados copiados em `realtime.http.dto.SharedSchemas`; o `openapi.json` mudou nas
+descrições, no exemplo `: connected` e nos valores `rejected` e `started` (SPEC-018, Q-02 e
+Q-14). O `Session` de exemplo continua em `contract.session` para a coordenação (T28). Cada
+tarefa dona restante (T15, T20, T23, T27, T28, T52 e T54) move o
 controller e os DTOs da sua área para o módulo dono ao implementar a regra, mantendo o
 contrato publicado ou regenerando `docs/openapi/openapi.json` com revisão. Quando a última
 área sair, o pacote `br.edu.argos.contract` é removido. A tabela de destino está na seção 7.2
@@ -107,6 +110,6 @@ Um UseCase não depende de DTOs HTTP, controllers, adapters de infraestrutura ne
 
 Consumidores de outro módulo só podem usar `<outroModulo>.api`. É proibido importar `domain`, `usecases`, `http`, `persistence` ou demais packages internos de outro módulo, mesmo que suas classes sejam `public` para uso dentro do próprio módulo.
 
-Comunicação síncrona usa APIs públicas; notificações podem usar eventos de aplicação publicados como contratos. Não é necessário RabbitMQ para isso: ele só entra na comunicação com o cliente e os serviços externos, pelas filas do `argos-infra` (`api.eventos.processar` desde a T20). As permissões máximas estão em [dependencies.md](dependencies.md). As dependências Maven entre módulos funcionais são `presets → auth` (SPEC-010), `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor.
+Comunicação síncrona usa APIs públicas; notificações podem usar eventos de aplicação publicados como contratos. Não é necessário RabbitMQ para isso: ele só entra na comunicação com o cliente e os serviços externos, pelas filas do `argos-infra` (`api.eventos.processar` desde a T20). As permissões máximas estão em [dependencies.md](dependencies.md). As dependências Maven entre módulos funcionais são `presets → auth` (SPEC-010), `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013), `monitoring → sessions` (SPEC-014) e `realtime → auth`, `sessions`, `participation`, `monitoring` e `evidence` (SPEC-018), sempre pelo `api` do fornecedor.
 
 O Rota Fácil foi uma referência para nomes e separação de projetos, conforme a solicitação de implementação. Esta organização define seus próprios limites e não depende de código ou componentes desse projeto.

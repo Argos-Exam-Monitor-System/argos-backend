@@ -9,6 +9,8 @@ import br.edu.argos.participation.http.dto.SharedSchemas.ParticipationStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,7 +52,13 @@ public final class ParticipationDtos {
       @Schema(
               description = "Conexões; mais de uma após troca de computador (RF-23).",
               requiredMode = REQUIRED)
-          List<ParticipationConnection> connections) {}
+          List<ParticipationConnection> connections) {
+
+    public Participation {
+      connections =
+          connections == null ? null : Collections.unmodifiableList(new ArrayList<>(connections));
+    }
+  }
 
   @Schema(name = "Connection", description = "Conexão de um computador à participação.")
   public record ParticipationConnection(

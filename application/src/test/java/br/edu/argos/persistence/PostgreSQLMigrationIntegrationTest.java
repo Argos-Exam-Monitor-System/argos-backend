@@ -4,10 +4,10 @@ import static br.edu.argos.persistence.RelationalFixtures.HASH;
 import static br.edu.argos.persistence.RelationalFixtures.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.edu.argos.audit.persistence.entities.Auditoria;
 import br.edu.argos.monitoring.persistence.entities.Evento;
 import br.edu.argos.monitoring.persistence.entities.TipoClassificacaoEvento;
 import br.edu.argos.monitoring.persistence.entities.TipoOrigemEvento;
-import br.edu.argos.persistence.audit.Auditoria;
 import br.edu.argos.persistence.report.ReportGenerationReservations;
 import br.edu.argos.persistence.report.ReportGenerationReservations.Granted;
 import br.edu.argos.support.ApiHttpTest;
@@ -91,13 +91,13 @@ class PostgreSQLMigrationIntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2", "3", "4", "5");
+        .containsExactly("1", "2", "3", "4", "5", "6");
     assertThat(
             jdbcTemplate.queryForObject(
                 "SELECT metadata_value FROM application_metadata WHERE metadata_key = 'schema_version'",
                 String.class))
         .isEqualTo("1");
-    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("5");
+    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
     flyway.validate();
   }
 
@@ -118,8 +118,8 @@ class PostgreSQLMigrationIntegrationTest {
     upgradeJdbc.update("INSERT INTO application_metadata VALUES ('v1_fixture', 'preservado')");
 
     Flyway upgraded = Flyway.configure().dataSource(upgradeDataSource).load();
-    assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(4);
-    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("5");
+    assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(5);
+    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("6");
     upgraded.validate();
 
     assertThat(upgradeJdbc.queryForMap("SELECT * FROM flyway_schema_history WHERE version = '1'"))
@@ -141,7 +141,7 @@ class PostgreSQLMigrationIntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2", "3", "4", "5");
+        .containsExactly("1", "2", "3", "4", "5", "6");
   }
 
   @Test

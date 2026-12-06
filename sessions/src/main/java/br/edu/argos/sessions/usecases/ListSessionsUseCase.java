@@ -3,6 +3,8 @@ package br.edu.argos.sessions.usecases;
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.sessions.domain.SessionStatus;
 import br.edu.argos.sessions.ports.SessionStore;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +18,12 @@ public class ListSessionsUseCase {
 
   /** Página de sessões com o professor de cada uma. */
   public record Result(
-      List<SessionDetails> items, int page, int size, long totalItems, int totalPages) {}
+      List<SessionDetails> items, int page, int size, long totalItems, int totalPages) {
+
+    public Result {
+      items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
+    }
+  }
 
   private final UserDirectory users;
   private final SessionStore sessions;

@@ -54,7 +54,8 @@ final class EcmaScriptNumber {
     BigDecimal best = null;
     for (var candidateDigit : new int[] {first, first + 1}) {
       var candidate = BigDecimal.valueOf(candidateDigit).scaleByPowerOfTen(exponent - 1);
-      if (Double.parseDouble(candidate.toString()) != value) {
+      // A forma canônica exige o mesmo double exato, sem tolerância de arredondamento.
+      if (Double.compare(Double.parseDouble(candidate.toString()), value) != 0) {
         continue;
       }
       if (best == null || isCloser(candidate, best, exact)) {

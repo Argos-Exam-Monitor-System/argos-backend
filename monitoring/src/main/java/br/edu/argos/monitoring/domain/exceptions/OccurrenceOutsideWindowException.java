@@ -10,7 +10,7 @@ public final class OccurrenceOutsideWindowException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
-  private final transient List<Integer> indexes;
+  private final List<Integer> indexes;
 
   public OccurrenceOutsideWindowException(List<Integer> indexes) {
     super("Eventos fora do período da sessão.");

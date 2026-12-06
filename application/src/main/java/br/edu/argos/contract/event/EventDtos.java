@@ -9,6 +9,8 @@ import br.edu.argos.contract.common.ExampleValues;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -61,7 +63,12 @@ public final class EventDtos {
           @Schema(description = "Quando foi marcado como analisado (RF-44).")
           Instant reviewedAt,
       @JsonProperty("reviewed_by") @Schema(description = "Quem marcou como analisado.")
-          UUID reviewedBy) {}
+          UUID reviewedBy) {
+
+    public EventView {
+      data = data == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(data));
+    }
+  }
 
   @Schema(
       description =

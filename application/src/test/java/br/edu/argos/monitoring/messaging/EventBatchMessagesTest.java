@@ -9,6 +9,7 @@ import br.edu.argos.monitoring.domain.EventClassification;
 import br.edu.argos.monitoring.messaging.EventBatchMessages.UnreadableMessageException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -60,6 +61,34 @@ class EventBatchMessagesTest {
     assertThat(json.path("connection_id").asString()).isEqualTo(CONNECTION.toString());
     assertThat(json.path("events").get(0).path("evidence_sha256").isString()).isTrue();
     assertThat(json.path("events").get(1).has("hmac")).isFalse();
+  }
+
+  @Test
+  void eventDataKeepsItsSnapshotBeforePublishing() {
+    var data = new LinkedHashMap<String, Object>();
+    data.put("name", "exemplo.exe");
+    data.put("optional", null);
+    var event =
+        new ClientEvent(
+            UUID.randomUUID(),
+            CONNECTION,
+            1,
+            Instant.parse("2026-12-03T13:05:03Z"),
+            "process_started",
+            EventClassification.RECORD,
+            null,
+            null,
+            data,
+            null,
+            null,
+            null);
+
+    data.clear();
+
+    assertThat(event.data()).containsEntry("name", "exemplo.exe").containsEntry("optional", null);
+    assertThat(event.hmacInput().data()).containsKey("name").containsKey("optional");
+    assertThatThrownBy(() -> event.data().clear())
+        .isInstanceOf(UnsupportedOperationException.class);
   }
 
   @Test

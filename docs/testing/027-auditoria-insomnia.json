@@ -1,0 +1,695 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-05T22:31:48.704135+00:00",
+  "__export_source": "argos-backend:T52",
+  "resources": [
+    {
+      "_id": "wrk_argos_t52",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "ARGOS — T52 auditoria",
+      "description": "Teste manual local da T52. Consulte docs/testing/027-auditoria-insomnia.md. Nenhum token ou senha incluído.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_argos_t52",
+      "_type": "environment",
+      "parentId": "wrk_argos_t52",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "professor_token": "",
+        "participante_token": "",
+        "coordenador_token": "",
+        "preset_id": "",
+        "session_id": "",
+        "session_code": "",
+        "participation_id": "",
+        "connection_id": "",
+        "professor_id": "",
+        "audit_id": "",
+        "deadline": "",
+        "notice_accepted_at": "",
+        "created_at": "",
+        "query_to": "",
+        "audit_original": ""
+      },
+      "dataPropertyOrder": null,
+      "environmentType": "json"
+    },
+    {
+      "_id": "grp_auth_t52",
+      "_type": "request_group",
+      "parentId": "wrk_argos_t52",
+      "name": "00 — Obter os três tokens",
+      "description": "As etapas e os resultados esperados estão no guia da coleção.",
+      "environment": {},
+      "metaSortKey": 0
+    },
+    {
+      "_id": "grp_flow_t52",
+      "_type": "request_group",
+      "parentId": "wrk_argos_t52",
+      "name": "01 — Produzir as ações (seguir a ordem)",
+      "description": "As etapas e os resultados esperados estão no guia da coleção.",
+      "environment": {},
+      "metaSortKey": 100
+    },
+    {
+      "_id": "grp_audit_t52",
+      "_type": "request_group",
+      "parentId": "wrk_argos_t52",
+      "name": "02 — Consultar e testar permissões",
+      "description": "As etapas e os resultados esperados estão no guia da coleção.",
+      "environment": {},
+      "metaSortKey": 200
+    },
+    {
+      "_id": "req_t52_auth_1",
+      "_type": "request",
+      "parentId": "grp_auth_t52",
+      "name": "01 — Token de professor-a (Auth → Fetch Tokens)",
+      "description": "Abra Auth, confira Use PKCE e SHA-256, deixe Use Default Browser desligado e clique Fetch Tokens. Entre como professor-a. Copie Access Token para professor_token no ambiente, sem o prefixo Bearer.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/actuator/health",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "oauth2",
+        "disabled": false,
+        "grantType": "authorization_code",
+        "authorizationUrl": "http://localhost:8081/realms/argos-dev/protocol/openid-connect/auth?prompt=login&login_hint=professor-a",
+        "accessTokenUrl": "http://localhost:8081/realms/argos-dev/protocol/openid-connect/token",
+        "clientId": "argos-dashboard",
+        "clientSecret": "",
+        "redirectUrl": "http://localhost:5173/sessoes",
+        "scope": "openid profile",
+        "credentialsInBody": true,
+        "usePkce": true,
+        "pkceMethod": "S256",
+        "useDefaultBrowser": false,
+        "tokenPrefix": "Bearer"
+      },
+      "metaSortKey": 500,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_auth_2",
+      "_type": "request",
+      "parentId": "grp_auth_t52",
+      "name": "02 — Token de participante-1 (Auth → Fetch Tokens)",
+      "description": "Abra Auth, confira Use PKCE e SHA-256, deixe Use Default Browser desligado e clique Fetch Tokens. Entre como participante-1. Copie Access Token para participante_token no ambiente, sem o prefixo Bearer.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/actuator/health",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "oauth2",
+        "disabled": false,
+        "grantType": "authorization_code",
+        "authorizationUrl": "http://localhost:8081/realms/argos-dev/protocol/openid-connect/auth?prompt=login&login_hint=participante-1",
+        "accessTokenUrl": "http://localhost:8081/realms/argos-dev/protocol/openid-connect/token",
+        "clientId": "argos-dashboard",
+        "clientSecret": "",
+        "redirectUrl": "http://localhost:5173/sessoes",
+        "scope": "openid profile",
+        "credentialsInBody": true,
+        "usePkce": true,
+        "pkceMethod": "S256",
+        "useDefaultBrowser": false,
+        "tokenPrefix": "Bearer"
+      },
+      "metaSortKey": 600,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_auth_3",
+      "_type": "request",
+      "parentId": "grp_auth_t52",
+      "name": "03 — Token de coordenador (Auth → Fetch Tokens)",
+      "description": "Abra Auth, confira Use PKCE e SHA-256, deixe Use Default Browser desligado e clique Fetch Tokens. Entre como coordenador. Copie Access Token para coordenador_token no ambiente, sem o prefixo Bearer.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/actuator/health",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "oauth2",
+        "disabled": false,
+        "grantType": "authorization_code",
+        "authorizationUrl": "http://localhost:8081/realms/argos-dev/protocol/openid-connect/auth?prompt=login&login_hint=coordenador",
+        "accessTokenUrl": "http://localhost:8081/realms/argos-dev/protocol/openid-connect/token",
+        "clientId": "argos-dashboard",
+        "clientSecret": "",
+        "redirectUrl": "http://localhost:5173/sessoes",
+        "scope": "openid profile",
+        "credentialsInBody": true,
+        "usePkce": true,
+        "pkceMethod": "S256",
+        "useDefaultBrowser": false,
+        "tokenPrefix": "Bearer"
+      },
+      "metaSortKey": 700,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_health",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "00 — Conferir API (200)",
+      "description": "Sem autenticação. Esperado: 200 e {\"status\":\"UP\"}.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/actuator/health",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "none"
+      },
+      "metaSortKey": 800,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_presets",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "01 — Buscar preset (200; salva preset_id)",
+      "description": "Usa professor_token. Salva automaticamente o primeiro preset disponível.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/presets",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.professor_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 900,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global",
+      "afterResponseScript": "if (insomnia.response.code === 200) {\n  const items = insomnia.response.json();\n  if (!Array.isArray(items) || !items.length) throw new Error(\"A API não retornou nenhum preset disponível.\");\n  insomnia.environment.set(\"preset_id\", items[0].id);\n}"
+    },
+    {
+      "_id": "req_t52_create",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "02 — Criar sessão (201; salva id e código)",
+      "description": "Gera horário-limite duas horas no futuro. Cada execução cria uma sessão nova e reinicia os ids do roteiro.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/sessions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Teste manual T52 no Insomnia\",\n  \"class_group\": \"TEST\",\n  \"deadline\": \"{{ _.deadline }}\",\n  \"preset_id\": \"{{ _.preset_id }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.professor_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1000,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "insomnia.environment.set(\"deadline\", new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString());\nfor (const key of [\"session_id\", \"session_code\", \"participation_id\", \"connection_id\", \"audit_id\", \"audit_original\"]) insomnia.environment.unset(key);",
+      "afterResponseScript": "if (insomnia.response.code === 201) {\n  const body = insomnia.response.json();\n  insomnia.environment.set(\"session_id\", body.id);\n  insomnia.environment.set(\"session_code\", body.code);\n  insomnia.environment.set(\"professor_id\", body.teacher.id);\n  insomnia.environment.set(\"created_at\", body.created_at);\n}"
+    },
+    {
+      "_id": "req_t52_enroll",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "03 — Participante pede ingresso (201)",
+      "description": "Usa participante-1 (matrícula 90000004). Não repetir fora das etapas 03 e 05 se quiser comparar a contagem final de seis registros.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/enrollments",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"{{ _.session_code }}\",\n  \"notice_accepted_at\": \"{{ _.notice_accepted_at }}\",\n  \"computer_id_hash\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"hostname\": \"LAB-T52\",\n  \"windows_user\": \"90000004\",\n  \"os\": \"Windows 11\",\n  \"initial_state\": {\n    \"programs\": [],\n    \"browser_extensions\": [],\n    \"vscode_extensions\": [],\n    \"monitors\": [],\n    \"network\": {\n      \"interfaces\": []\n    },\n    \"proxy\": {\n      \"enabled\": false\n    }\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.participante_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1100,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "insomnia.environment.set(\"notice_accepted_at\", new Date().toISOString());",
+      "afterResponseScript": "if (insomnia.response.code === 201) {\n  const body = insomnia.response.json();\n  insomnia.environment.set(\"participation_id\", body.participation_id);\n  insomnia.environment.set(\"connection_id\", body.connection_id);\n}"
+    },
+    {
+      "_id": "req_t52_reject",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "04 — Professor recusa ingresso (200)",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/participations/{{ _.participation_id }}/reject",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.professor_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1200,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_reenroll",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "05 — Participante pede novamente (201)",
+      "description": "Mesmo participation_id e nova connection_id; a recusa anterior deve permanecer na auditoria.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/enrollments",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"{{ _.session_code }}\",\n  \"notice_accepted_at\": \"{{ _.notice_accepted_at }}\",\n  \"computer_id_hash\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"hostname\": \"LAB-T52\",\n  \"windows_user\": \"90000004\",\n  \"os\": \"Windows 11\",\n  \"initial_state\": {\n    \"programs\": [],\n    \"browser_extensions\": [],\n    \"vscode_extensions\": [],\n    \"monitors\": [],\n    \"network\": {\n      \"interfaces\": []\n    },\n    \"proxy\": {\n      \"enabled\": false\n    }\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.participante_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1300,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "insomnia.environment.set(\"notice_accepted_at\", new Date().toISOString());",
+      "afterResponseScript": "if (insomnia.response.code === 201) {\n  const body = insomnia.response.json();\n  insomnia.environment.set(\"participation_id\", body.participation_id);\n  insomnia.environment.set(\"connection_id\", body.connection_id);\n}"
+    },
+    {
+      "_id": "req_t52_approve",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "06 — Professor aprova (200)",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/participations/{{ _.participation_id }}/approve",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.professor_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1400,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_leave",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "07 — Participante sai (200)",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/participations/{{ _.participation_id }}/leave",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.participante_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1500,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_end",
+      "_type": "request",
+      "parentId": "grp_flow_t52",
+      "name": "08 — Professor encerra sessão (200)",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/sessions/{{ _.session_id }}/end",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.professor_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1600,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_audit_original",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "09 — Coordenador consulta trilha (200; seis registros)",
+      "description": "Depois das etapas 01–08, esperado: seis registros. Se o processamento ainda estiver pendente, envie novamente esta consulta. Só salva audit_id e a fotografia original quando há seis registros.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1700,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global",
+      "afterResponseScript": "if (insomnia.response.code === 200) {\n  const body = insomnia.response.json();\n  if (body.total_items === 6 && body.items.length === 6) {\n    insomnia.environment.set(\"audit_id\", body.items[0].id);\n    insomnia.environment.set(\"audit_original\", JSON.stringify(body));\n  }\n}"
+    },
+    {
+      "_id": "req_t52_filter",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "10 — Filtrar aprovação e autor (200; um registro)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}&user_id={{ _.professor_id }}&action=participation.approved",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1800,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_period",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "11 — Filtrar período (200; seis registros)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}&from={{ _.created_at }}&to={{ _.query_to }}",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 1900,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global",
+      "preRequestScript": "insomnia.environment.set(\"query_to\", new Date().toISOString());"
+    },
+    {
+      "_id": "req_t52_page",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "12 — Paginar (200; um item de seis)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}&page=0&size=1",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2000,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_professor_denied",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "13 — Professor não consulta auditoria (403)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.professor_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2100,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_participant_denied",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "14 — Participante não consulta auditoria (403)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.participante_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2200,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_anonymous",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "15 — Sem token (401)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "none"
+      },
+      "metaSortKey": 2300,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_invalid",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "16 — Tamanho inválido (400)",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}&size=201",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2400,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_patch",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "17 — Coordenador tenta alterar (403)",
+      "description": "",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/api/v1/audit/{{ _.audit_id }}",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"action\": \"alteracao_indevida_t52\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2500,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_delete",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "18 — Coordenador tenta excluir (403)",
+      "description": "",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/api/v1/audit/{{ _.audit_id }}",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2600,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_post",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "19 — Coordenador tenta inserir (403)",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/audit",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"action\": \"insercao_indevida_t52\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2700,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global"
+    },
+    {
+      "_id": "req_t52_preserved",
+      "_type": "request",
+      "parentId": "grp_audit_t52",
+      "name": "20 — Consultar novamente e comparar (200)",
+      "description": "O teste do script deve passar: resposta idêntica à fotografia salva na etapa 09. Mantém a consulta disponível após tentativas indevidas.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.coordenador_token }}",
+        "prefix": "Bearer",
+        "disabled": false
+      },
+      "metaSortKey": 2800,
+      "isPrivate": false,
+      "settingStoreCookies": false,
+      "settingSendCookies": false,
+      "settingFollowRedirects": "global",
+      "afterResponseScript": "if (insomnia.response.code === 200) {\n  const original = insomnia.environment.get(\"audit_original\");\n  if (!original) throw new Error(\"Execute a etapa 09 até obter os seis registros antes de comparar.\");\n  function normalize(value) {\n    if (Array.isArray(value)) return value.map(normalize);\n    if (value !== null && typeof value === \"object\") return Object.fromEntries(Object.keys(value).sort().map(key => [key, normalize(value[key])]));\n    return value;\n  }\n  insomnia.test(\"Conteúdo original preservado\", () => {\n    insomnia.expect(normalize(insomnia.response.json())).to.deep.equal(normalize(JSON.parse(original)));\n  });\n}"
+    }
+  ]
+}

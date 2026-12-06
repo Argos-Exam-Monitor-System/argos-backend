@@ -2,7 +2,7 @@
 
 ## Estado desta fundação
 
-Há um pai/agregador Maven e nove projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `monitoring`, `evidence`, `realtime` e `reports`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. Têm casos de uso implementados `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)) `sessions` (T13, [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md)), `participation` (T14, [SPEC-013](../specs/013-participacao-ingresso.md); heartbeat e presença na T15, [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md)), `monitoring` (lote de eventos, fila e alertas, T20, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md); era `events` até a T20), `reports` (dados internos dos relatórios, T51, [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md)) e, em parte, `auth` (assinatura ES256 da API e JWKS, T15).
+Há um pai/agregador Maven e dez projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `monitoring`, `evidence`, `realtime`, `audit` e `reports`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. Têm casos de uso implementados `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)) `sessions` (T13, [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md)), `participation` (T14, [SPEC-013](../specs/013-participacao-ingresso.md); heartbeat e presença na T15, [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md)), `monitoring` (lote de eventos, fila e alertas, T20, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md); era `events` até a T20), `reports` (dados internos dos relatórios, T51, [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md)), `audit` (T52, [SPEC-027](../specs/027-modulo-auditoria.md)) e, em parte, `auth` (assinatura ES256 da API e JWKS, T15). `reports` também contém o contrato público da issue #22 (`RelatorioSolicitado`), ainda sem produtor.
 
 Os limites funcionais são reconhecidos por packages anotados, mesmo estando em projetos Maven separados. Cada módulo contém:
 
@@ -24,6 +24,7 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 
 | Módulo | Responsabilidades | Limites |
 | --- | --- | --- |
+| `audit` | Trilha institucional append-only na tabela `auditoria` da T06; seis eventos públicos e consulta coordenador em `/api/v1/audit`. | Não gera ações de outros módulos nem expõe escrita HTTP. |
 | `auth` | Integração IAM/SUAP; usuários institucionais; identidade autenticada; perfis e permissões gerais; contratos de identidade. Desde a T07: validação do access token do Keycloak e conversão dos papéis (`auth.security.oidc`), e o contrato `auth :: api` com `AuthenticatedUser`, `CurrentUser`, `Role` e a porta `SessionOwnerLookup`. Desde a T15: chave ES256 da API (`ARGOS_SIGNING_KEY`), assinatura destacada (`ApiSigner`), token da prova (`ProofTokenIssuer`) e a rota pública `GET /.well-known/jwks.json`. | Não implementa login próprio nem emissão manual de JWT. A federação com o SUAP é da T33. |
 | `sessions` | Ciclo de vida da sessão (T13): rotas `/sessions`, código de ingresso guardado como SHA-256 e único entre sessões não finalizadas, início, horário-limite de até 4 h, encerramento pelo professor e automático (tarefa agendada), versões da blacklist (preset + sinais gerais) e o evento `SessaoEncerrada`. Dono das tabelas `sessoes_avaliacao` e `versoes_blacklist_sessao` e da porta de dono da sessão. | É a autoridade sobre o ciclo de vida e a autorização temporal do monitoramento. Desde a T15, assina cada versão da blacklist em ES256 sobre o JSON canônico na primeira entrega e expõe o estado do monitoramento e a blacklist assinada por `SessionMonitoring` (`sessions :: api`), onde também está o `CanonicalJson`. |
 | `presets` | Catálogo de itens de blacklist e presets compartilhados (T12, B3): `GET /catalog` e as rotas `/presets`; autor registrado; cópia com origem ao editar o preset de outro autor (RN-20); exclusão lógica (PD-08 do Plano v5.6). Dono das tabelas `catalogo_itens_blacklist`, `presets_blacklist` e `itens_preset`. Publica em `presets :: api` os itens de um preset e os sinais gerais (`PresetBlacklistSource`, T13). | Não monta a blacklist da sessão nem a versão assinada: isso é da T13 e da T15. |
@@ -31,7 +32,7 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 | `monitoring` | Lote de eventos do cliente (T20): rota `POST /connections/{id}/events`, publicação com confirmação em `api.eventos.processar`, consumo com ack manual, três tentativas e DLQ, gravação idempotente (`ON CONFLICT DO NOTHING`), conferência da cadeia de HMAC e das lacunas de sequência, reaplicação da blacklist da versão do evento, eventos do servidor `event_chain_broken` e `client_restarted_offline`, e os eventos internos `AlertaGerado` e `PrintRegistrado` em `monitoring :: api`. Desde a T14, a T15 e a T54, grava em `eventos` os eventos do servidor da participação, da presença, da troca de computador e da conexão simultânea, ouvindo `participation :: api`. Camada `messaging` para o RabbitMQ (Q-12). | Eventos e alertas são registros de apoio e não prova automática de fraude. |
 | `evidence` | Solicitar upload; autorizar temporariamente o armazenamento; metadados e referências; associação ao evento; consulta e acesso autorizado; futura integração MinIO/S3. | A captura da tela pertence ao cliente nativo. O backend recebe e controla acesso às referências/evidências. |
 | `realtime` | Distribuir notificações e atualizações para a dashboard; assinaturas de sessões; SSE; integração com eventos internos de negócio. | Sem SSE funcional nesta entrega; sem WebSocket ou broker externo para comunicação interna. |
-| `reports` | Compor os dados internos do relatório geral e individual pelas APIs nomeadas dos donos, conforme a [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md). | Pedido, estado e download públicos pertencem à T27. |
+| `reports` | Compor os dados internos do relatório geral e individual pelas APIs nomeadas dos donos, conforme a [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md), e publicar o contrato `reports :: api` com `RelatorioSolicitado` (issue #22, `api.relatorios.gerar`). | Pedido, estado e download públicos pertencem à T27. |
 
 O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os futuros fluxos de eventos/evidências devem verificar explicitamente esse contexto.
 
@@ -54,7 +55,7 @@ continuam negadas até cada tarefa dona implementar a porta de propriedade (a da
 
 A T12 já moveu `catalog` e `preset` para o módulo `presets`, e a T13 moveu `session` para o módulo
 `sessions` e a T14 moveu `enrollment` e as rotas de `participation` para o módulo `participation`
-(só o `authorize` da troca de computador ficou no exemplo, até a T54, que o moveu para `participation` e removeu `contract.participation` e `contract.enrollment`; [SPEC-028](../specs/028-troca-de-computador-reconexao-e-conexao-simultanea.md)). Os tipos que essas rotas compartilham com áreas ainda de exemplo (`UserRef`, `Page`,
+(só o `authorize` da troca de computador ficou no exemplo, até a T54, que o moveu para `participation` e removeu `contract.participation` e `contract.enrollment`; [SPEC-028](../specs/028-troca-de-computador-reconexao-e-conexao-simultanea.md)). A T52 moveu `audit` e sua entidade da T06 para o módulo `audit`; o contrato HTTP de exemplo de relatório continua em `application` até a T27. Os tipos que essas rotas compartilham com áreas ainda de exemplo (`UserRef`, `Page`,
 `RecognitionRules` e os enums) foram copiados com as mesmas anotações em
 `presets.http.dto.SharedSchemas`, `sessions.http.dto.SharedSchemas` e
 `participation.http.dto.SharedSchemas`; o `openapi.json` só mudou nas descrições do 409 e do 422
@@ -102,6 +103,20 @@ Essa árvore é uma convenção, não uma lista de diretórios ou classes a cria
 - `config`: configuração interna do módulo.
 
 Um UseCase não depende de DTOs HTTP, controllers, adapters de infraestrutura nem de entidades JPA/repositories concretos de outro módulo. As operações não são agrupadas em serviços genéricos sem responsabilidade clara. Não se criam módulos compartilhados sem uma necessidade demonstrada.
+
+### Adequação da T52 à decisão B3
+
+O planejamento do backend (01/12/2026, B3, páginas 6–7; PDF externo disponibilizado em
+05/12) define entidade JPA como modelo, DTOs na borda HTTP e ports para sistemas externos.
+No novo módulo `audit`, `Auditoria` é esse modelo único; os ouvintes e `ListAuditUseCase`
+usam o repositório interno `AuditRepository`, sem interface de port para PostgreSQL nem
+cópia do modelo de auditoria. `AuditFilter` representa os critérios da consulta, e a
+paginação usa o tipo `Page` do Spring Data. Somente o controller monta DTOs de resposta.
+
+Essa adequação fica restrita à T52. As estruturas dos módulos anteriores, documentadas
+acima, não foram refatoradas. A renomeação de `events` para `monitoring`, também prevista
+em B3, permanece na T20; a externalização do pedido de relatório permanece na T27.
+B9 confirma os ouvintes do Modulith em vez de Envers, sem catálogo adicional de ações.
 
 ## Contratos e evolução
 

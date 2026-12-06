@@ -13,6 +13,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,7 +41,12 @@ public final class PresetDtos {
       @Schema(requiredMode = REQUIRED) List<PresetItem> items,
       @JsonProperty("created_at") @Schema(example = Examples.CREATED_AT, requiredMode = REQUIRED)
           Instant createdAt,
-      @JsonProperty("updated_at") @Schema(example = Examples.UPDATED_AT) Instant updatedAt) {}
+      @JsonProperty("updated_at") @Schema(example = Examples.UPDATED_AT) Instant updatedAt) {
+
+    public Preset {
+      items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
+    }
+  }
 
   @Schema(description = "Item do preset: item do catálogo ou item livre, exatamente um (DER-010).")
   public record PresetItem(
@@ -69,7 +76,13 @@ public final class PresetDtos {
       @Schema(description = "Nome.", example = "Programação sem IA") @NotBlank @Size(max = 150)
           String name,
       @Schema(description = "Itens; cada um com `catalog_item_id` ou `free_item`.") @NotNull
-          List<@Valid PresetItemRequest> items) {}
+          List<@Valid PresetItemRequest> items) {
+
+    public PresetRequest {
+      // Preserve null para a validação @NotNull e o contrato de erro HTTP existente.
+      items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
+    }
+  }
 
   @Schema(description = "Item informado: `catalog_item_id` ou `free_item`, exatamente um.")
   @SingleItemTarget

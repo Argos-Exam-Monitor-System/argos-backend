@@ -14,6 +14,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,7 +37,12 @@ public final class EventBatchDtos {
       @Schema(description = "Eventos em ordem de sequência. Proposta: até 100 por lote.")
           @NotEmpty
           @Size(max = 100)
-          List<@Valid ClientEvent> events) {}
+          List<@Valid ClientEvent> events) {
+
+    public EventBatchRequest {
+      events = events == null ? null : Collections.unmodifiableList(new ArrayList<>(events));
+    }
+  }
 
   @Schema(
       description =
@@ -124,7 +132,12 @@ public final class EventBatchDtos {
               description = "Só no evento de print: SHA-256 do JPEG em hex (RNF-22).",
               example = Examples.EVIDENCE_SHA256)
           @Pattern(regexp = SHA256_HEX)
-          String evidenceSha256) {}
+          String evidenceSha256) {
+
+    public ClientEvent {
+      data = data == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(data));
+    }
+  }
 
   @Schema(description = "Lote aceito e publicado com confirmação do broker.")
   public record EventBatchAccepted(

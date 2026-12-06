@@ -14,7 +14,18 @@ import java.util.UUID;
  * @param connectionId conexão encerrada pela saída
  */
 public record ParticipanteSaiu(
-    UUID participationId, UUID sessionId, UUID participantId, UUID connectionId, Instant leftAt) {
+    UUID participationId,
+    UUID sessionId,
+    UUID participantId,
+    UUID connectionId,
+    Instant leftAt,
+    UUID eventId) {
+
+  /** Identidade criada na origem. Eventos legados desserializados podem não ter eventId. */
+  public ParticipanteSaiu(
+      UUID participationId, UUID sessionId, UUID participantId, UUID connectionId, Instant leftAt) {
+    this(participationId, sessionId, participantId, connectionId, leftAt, UUID.randomUUID());
+  }
 
   public ParticipanteSaiu {
     Objects.requireNonNull(participationId, "participationId");

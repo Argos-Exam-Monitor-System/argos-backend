@@ -19,7 +19,26 @@ public record ParticipanteRecusado(
     UUID participantId,
     UUID connectionId,
     UUID rejectedBy,
-    Instant rejectedAt) {
+    Instant rejectedAt,
+    UUID eventId) {
+
+  /** Identidade criada na origem. Eventos legados desserializados podem não ter eventId. */
+  public ParticipanteRecusado(
+      UUID participationId,
+      UUID sessionId,
+      UUID participantId,
+      UUID connectionId,
+      UUID rejectedBy,
+      Instant rejectedAt) {
+    this(
+        participationId,
+        sessionId,
+        participantId,
+        connectionId,
+        rejectedBy,
+        rejectedAt,
+        UUID.randomUUID());
+  }
 
   public ParticipanteRecusado {
     Objects.requireNonNull(participationId, "participationId");

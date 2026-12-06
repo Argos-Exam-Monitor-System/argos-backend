@@ -3,6 +3,8 @@ package br.edu.argos.auth.http.dto;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -20,7 +22,12 @@ public final class JwksDtos {
   private JwksDtos() {}
 
   @Schema(description = "Conjunto de chaves públicas (RFC 7517). Exemplo sintético.")
-  public record JwkSet(@Schema(requiredMode = REQUIRED) List<Jwk> keys) {}
+  public record JwkSet(@Schema(requiredMode = REQUIRED) List<Jwk> keys) {
+
+    public JwkSet {
+      keys = keys == null ? null : Collections.unmodifiableList(new ArrayList<>(keys));
+    }
+  }
 
   @Schema(
       description =

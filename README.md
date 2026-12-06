@@ -23,6 +23,8 @@ Esta entrega contém infraestrutura de aplicação e limites arquiteturais verif
 | Spotless / Google Java Format | 2.46.1 / 1.25.2 |
 | Maven Checkstyle Plugin / Checkstyle | 3.6.0 / 10.21.4 |
 | Maven Enforcer Plugin | 3.5.0 |
+| JaCoCo Maven Plugin | 0.8.16 |
+| SpotBugs Maven Plugin / motor SpotBugs | 4.10.5.0 / 4.10.5 |
 
 A migração para Boot 4.1.2 e Modulith 2.1.2 adota JUnit 6 e Spring Data JPA, mantendo Java 21 e as fronteiras modulares. O starter MVC e o starter Flyway foram ajustados à modularização do Boot 4; a geração automática de schema está desativada. Detalhes e consequências estão na [ADR 0002](docs/adr/0002-spring-boot-4-jpa.md).
 
@@ -201,14 +203,14 @@ consumidor, os limites de publicação e o prazo das lacunas de sequência ficam
 ./mvnw clean package
 ```
 
-No Windows, substitua `./mvnw` por `mvnw.cmd`. Os comandos não ignoram testes. `verify` e `package` executam Spotless, Checkstyle, compilação e testes; apenas `application` passa pelo reempacotamento Spring Boot. As versões dos plugins padrão Maven vêm do parent Boot; versões adicionais são centralizadas no POM raiz.
+No Windows, substitua `./mvnw` por `mvnw.cmd`. Os comandos não ignoram testes. `verify` executa Spotless, Checkstyle, compilação, testes, JaCoCo e SpotBugs; `package` executa as etapas até o empacotamento, sem as verificações da fase `verify`; apenas `application` passa pelo reempacotamento Spring Boot. As versões dos plugins padrão Maven vêm do parent Boot; versões adicionais são centralizadas no POM raiz.
 
 O Spotless formata fontes Java de produção e testes com Google Java Format e remove imports não utilizados. O Checkstyle verifica regras simples de nomes, imports explícitos, chaves obrigatórias, modificadores, arquivos, statements e consistência de `equals`/`hashCode`. Ambos falham o build na fase `validate` se houver violações.
 
 Testes em `application`:
 
 - `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos; 401 sem token em `/api/**`.
-- `ApplicationModulesTest`: descoberta exata dos sete módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
+- `ApplicationModulesTest`: descoberta exata dos nove módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
 - `OpenApiDocumentTest`: com os profiles `local` e `test`, verifica o Swagger UI, compara `/v3/api-docs` com `docs/openapi/openapi.json`, confere as 35 operações da SPEC-006, os esquemas de segurança, os erros em ProblemDetail e snake_case.
 - `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
 - `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak), as portas reais da sessão e da participação sobre mocks (`ExampleSessions` e `ExampleParticipations`) e portas falsas para os demais recursos, todos do professor A.
@@ -233,11 +235,165 @@ Execute o teste de integração (e todos os módulos necessários do reactor) co
 Relatórios: `application/target/surefire-reports/`. Os controllers de prova da segurança e dos erros
 só existem em `src/test` e não entram no JAR distribuído.
 
-O workflow [CI](.github/workflows/ci.yml) executa `./mvnw -B clean verify` em push e pull request com Java 21 e cache Maven. Falhas de compilação, testes, arquitetura, formatação ou estilo reprovam o job.
+O workflow [CI](.github/workflows/ci.yml) executa `./mvnw -B clean verify` em push e pull request com Java 21 e cache Maven. Falhas de compilação, testes, arquitetura, formatação, estilo ou SpotBugs reprovam o job. A ausência do HTML ou XML obrigatório após um build bem-sucedido também reprova o job.
+
+## Cobertura e análise estática (SPEC-021)
+
+Execute `./mvnw clean verify` com JDK 21 e Docker disponível. Os testes são executados
+uma vez por build. Surefire 3.5.6 executa tanto os testes unitários quanto os testes
+`*IntegrationTest` atuais; Failsafe 3.5.6 é gerenciado pelo parent Boot, mas não está
+ativado. Não foram alteradas as configurações do Testcontainers ou os testes Modulith.
+
+JaCoCo 0.8.16 usa `prepare-agent` em `initialize`, a propriedade `jacocoArgLine` e
+avaliação tardia em Surefire/Failsafe (`@{jacocoArgLine} @{argLine}`). Argumentos JVM
+adicionais podem ser passados por `-DargLine=...`. O agente usa `append=true` em
+`<modulo>/target/jacoco.exec`: fases e forks adicionais preservam os dados anteriores;
+`clean` remove dados de builds antigos. A configuração de Failsafe está somente em
+`pluginManagement`, para preservar o comportamento atual sem duplicar testes.
+
+A agregação roda em `application` na fase `verify`, antes de SpotBugs, com
+`report-aggregate` e `includeCurrentProject=true`. Usa as classes e fontes dos sete
+módulos já declarados como dependências e as do próprio `application`, além dos dados
+de execução de todos eles. Assim, testes em `application` que exercitam `auth`,
+`presets` ou outros módulos contam para a cobertura desses módulos. Nenhum módulo
+ou dependência funcional foi acrescentado. Todos os oito módulos são contemplados:
+`auth`, `sessions`, `presets`, `participation`, `events`, `evidence`, `realtime` e
+`application`; `realtime` contém apenas declarações de pacotes, sem código executável
+para medir. Não há exclusões de classes nem porcentagem mínima.
+
+Relatórios gerados (não versionar `target/`):
+
+| Conteúdo | Caminho |
+| --- | --- |
+| HTML agregado e seus recursos | `application/target/site/jacoco-aggregate/index.html` |
+| XML agregado | `application/target/site/jacoco-aggregate/jacoco.xml` |
+| HTML/XML por módulo com dados locais | `<modulo>/target/site/jacoco/` |
+| Dados brutos do agente | `<modulo>/target/jacoco.exec` |
+| Análise SpotBugs por módulo Java | `<modulo>/target/spotbugsXml.xml` |
+| Testes | `application/target/surefire-reports/` |
+
+Abra o `index.html` agregado no navegador pelo gerenciador de arquivos. Instruções,
+linhas, branches, métodos e classes são contados a partir do bytecode; cada percentual
+é `cobertos / (cobertos + não cobertos)`, sem média entre módulos. Métricas sem itens
+aplicáveis não têm percentual. Uma classe aparece coberta se ao menos uma de suas
+instruções foi executada; isso não significa que todos os seus caminhos foram testados.
+
+SpotBugs 4.10.5.0 executa `check` em `verify` por herança nos oito módulos Java, somente
+sobre produção. `effort=Max` amplia a análise; `threshold=Low` inclui avisos de todas
+as prioridades. `failOnError=true` e `maxAllowedViolations=0` reprovam qualquer
+violação abrangida. Não substitui Checkstyle/Spotless e não define limite de cobertura.
+
+No GitHub: **Actions → CI → execução → Artifacts → jacoco-coverage-report**.
+O ZIP preserva os caminhos a partir da raiz comum: abra
+`application/target/site/jacoco-aggregate/index.html`, mantendo os diretórios auxiliares.
+O workflow mantém `CI`/`verify`, eventos, Java, cache, permissões e Docker existentes.
+Publica o agregado completo (incluindo XML), relatórios locais disponíveis e arquivos
+`.exec`, inclusive após uma falha, sem alterar o resultado do build. Se compilação,
+estilo, testes ou SpotBugs em um módulo anterior interromperem o reactor, o agregado
+pode não existir: somente os relatórios/dados já produzidos podem ser publicados.
+Uma execução que falhe antes de produzir qualquer cobertura não terá esse artefato.
+Execuções canceladas não garantem publicação. A publicação e o download remotos
+precisam ser confirmados no GitHub; a validação local não comprova esses passos.
+
+### Teste negativo controlado do SpotBugs
+
+Use um checkout separado contendo a implementação da SPEC-021. Na raiz desse checkout,
+crie temporariamente
+`application/src/main/java/br/edu/argos/config/SpotBugsFailureProbe.java`:
+
+```java
+package br.edu.argos.config;
+
+public final class SpotBugsFailureProbe {
+
+  public int length() {
+    String value = null;
+    return value.length();
+  }
+}
+```
+
+Execute, com Docker disponível:
+
+```bash
+./mvnw clean verify > /tmp/argos-spotbugs-negative.log 2>&1
+result=$?
+printf 'Exit code: %s\n' "$result"
+rg 'NP_ALWAYS_NULL|SpotBugsFailureProbe|BUILD FAILURE|Tests run:' /tmp/argos-spotbugs-negative.log
+```
+
+O esperado é compilação, Spotless, Checkstyle e testes aprovados; depois, SpotBugs
+reprova `SpotBugsFailureProbe.length()` por `NP_ALWAYS_NULL` e
+`NP_LOAD_OF_KNOWN_NULL_VALUE`, com código de saída 1.
+A classe não é componente Spring, não é chamada pelos testes e fica em `application`,
+para que a suíte existente termine antes da falha de análise. Confirme também que
+HTML/XML agregados existem apesar da falha posterior. Remova **somente** esse arquivo
+temporário e repita `./mvnw clean verify`; o build deve passar e não deve restar
+`SpotBugsFailureProbe.class` em `target/` após o `clean`.
+
+Para a comprovação remota, depois que a implementação válida estiver disponível,
+prepare uma branch exclusiva `test/spotbugs-negative-21` em checkout separado, baseada
+nessa implementação. Acrescente somente a fixture acima, execute a validação local e,
+mediante ação explícita do responsável, faça commit/push dessa branch e abra um PR de
+teste contra `develop`. Confira que o check `verify` falha em `spotbugs:check`, que os
+testes/estilo passam e que o artefato contém HTML/XML. Registre URL da execução, SHA,
+categoria e log para T42. Feche o PR sem merge e remova a branch de teste. O defeito
+não deve ser incluído no PR da implementação. Nenhum commit, push ou PR de teste é
+feito automaticamente por esse procedimento.
+
+Sequência remota exata, a ser executada manualmente pelo responsável **depois que o
+PR válido desta implementação estiver integrado à `develop`**:
+
+```bash
+git fetch origin
+git worktree add ../argos-backend-spotbugs-negative \
+  -b test/spotbugs-negative-21 origin/develop
+cd ../argos-backend-spotbugs-negative
+```
+
+Crie o arquivo com o conteúdo acima, execute o build negativo e confira sua causa.
+Somente para o PR de teste, execute manualmente:
+
+```bash
+git add application/src/main/java/br/edu/argos/config/SpotBugsFailureProbe.java
+git commit -m "test: comprovar bloqueio do SpotBugs (nao integrar)"
+git push -u origin test/spotbugs-negative-21
+cat > /tmp/argos-spotbugs-negative-pr.md <<'EOF'
+PR de teste da SPEC-021. NÃO INTEGRAR.
+
+Esperado: compilação, estilo e testes passam; SpotBugs detecta NP_ALWAYS_NULL
+em SpotBugsFailureProbe.length() e reprova verify. HTML/XML devem continuar
+no artefato jacoco-coverage-report. Registrar execução, SHA e log para T42.
+Fechar sem merge após a conferência.
+EOF
+gh pr create --base develop --head test/spotbugs-negative-21 \
+  --title "test: comprovar falha do SpotBugs — nao integrar" \
+  --body-file /tmp/argos-spotbugs-negative-pr.md
+gh pr checks test/spotbugs-negative-21 --watch
+```
+
+No Actions, abra o log da etapa Maven e confirme `spotbugs:check`, `NP_ALWAYS_NULL`,
+testes sem falhas e ausência de falha de estilo; baixe o artefato e abra o HTML/XML.
+Guarde o link da execução e o SHA do commit de teste. Depois feche sem merge:
+
+```bash
+gh pr close test/spotbugs-negative-21 --delete-branch
+```
+
+Esses comandos remotos são instruções, não evidência de execução. O checkout
+principal deve continuar sem a fixture; o worktree de teste pode ser removido pelo
+responsável depois de guardar as evidências.
+
+As evidências reais, limitações e pendências remotas ficam no
+[registro da SPEC-021](docs/specs/021-jacoco-analise-estatica-ci.md#11-registro-de-implementação).
+A issue só termina após CI remoto, download, teste negativo remoto, revisão e integração.
+
+Teste manual da T52: [guia do Insomnia desde a obtenção dos tokens](docs/testing/027-auditoria-insomnia.md)
+e [coleção pronta para importar](docs/testing/027-auditoria-insomnia.json).
 
 ## Organização do projeto
 
-O POM raiz é pai/agregador (`packaging=pom`) e **não é um nono submódulo**. Há exatamente oito projetos filhos:
+O POM raiz é pai/agregador (`packaging=pom`). Há dez projetos filhos:
 
 | Projeto | Responsabilidade |
 | --- | --- |
@@ -249,8 +405,10 @@ O POM raiz é pai/agregador (`packaging=pom`) e **não é um nono submódulo**. 
 | `monitoring` | Lote de eventos do cliente (`POST /api/v1/connections/{id}/events`), publicação confirmada e consumo de `api.eventos.processar`, gravação idempotente, cadeia de HMAC, lacunas de sequência, reaplicação da blacklist, eventos do servidor (`event_chain_broken`, `client_restarted_offline`) e os eventos internos `AlertaGerado` e `PrintRegistrado` (T20, [SPEC-015](docs/specs/015-eventos-recepcao-fila-e-alertas.md)). Grava também os eventos do servidor da participação e da presença (T14, T15). Era `events` até a T20 (B3). |
 | `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
 | `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
+| `audit` | Ouvintes transacionais, tabela `auditoria` e `GET /api/v1/audit` restrito ao coordenador ([SPEC-027](docs/specs/027-modulo-auditoria.md)). |
+| `reports` | Apenas o contrato `RelatorioSolicitado` da T27 para consumo pela auditoria; produtor e geração pendentes. |
 
-Os sete módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor. `application` depende dos sete e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
+Os nove módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor. `reports` consome as APIs de `auth`, `sessions`, `participation`, `monitoring` e `evidence` (SPEC-016), e `audit` consome `sessions :: api`, `participation :: api` e `reports :: api` (SPEC-027). `application` depende dos nove e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
 
 O package base é `br.edu.argos`. Cada módulo expõe exclusivamente `<modulo>.api`, marcado com `@NamedInterface("api")`. Os packages raiz possuem `@ApplicationModule` fechado e `allowedDependencies` limitado a `outroModulo :: api`. A descoberta `explicitly-annotated`, configurada no YAML, evita que `br.edu.argos.config` seja considerado um sétimo módulo funcional.
 

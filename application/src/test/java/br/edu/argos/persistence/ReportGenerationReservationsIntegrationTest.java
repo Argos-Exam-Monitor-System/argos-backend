@@ -216,6 +216,17 @@ class ReportGenerationReservationsIntegrationTest {
   }
 
   @Test
+  void rejectsCompletionWithoutAnActiveReservation() {
+    var report = createReport();
+    var lease = new ReportGenerationReservations.Lease(UUID.randomUUID(), 1, null);
+    var ready = new Ready(UUID.randomUUID(), "v", report.pdf());
+
+    rejected(Reason.LOST, () -> first.authorizeReady(report.id(), lease, ready));
+    rejected(Reason.LOST, () -> first.authorizeFailed(report.id(), lease, 2, "Falha"));
+    assertThat(first.inspect(report.id()).completion()).isNull();
+  }
+
+  @Test
   void rejectsMissingOrAlreadyTerminalReports() {
     rejected(
         Reason.UNKNOWN_REPORT, () -> first.acquire(UUID.randomUUID(), UUID.randomUUID(), LEASE));

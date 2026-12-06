@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.auth.api.UserSummary;
 import br.edu.argos.contract.common.ExampleValues;
+import br.edu.argos.monitoring.ports.EventQueryStore;
 import br.edu.argos.participation.ports.ParticipationStore;
 import br.edu.argos.presets.domain.AuthorType;
 import br.edu.argos.presets.domain.CatalogCategory;
@@ -18,6 +19,7 @@ import br.edu.argos.presets.ports.CatalogStore;
 import br.edu.argos.presets.ports.PresetStore;
 import br.edu.argos.sessions.ports.SessionStore;
 import br.edu.argos.support.ApiHttpTest;
+import br.edu.argos.support.ExampleEvents;
 import br.edu.argos.support.ExampleParticipations;
 import br.edu.argos.support.ExampleRequests;
 import br.edu.argos.support.ExampleSessionOwners;
@@ -176,6 +178,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
   @Autowired private CatalogStore catalog;
   @Autowired private SessionStore sessions;
   @Autowired private ParticipationStore participations;
+  @Autowired private EventQueryStore events;
   @Autowired private br.edu.argos.audit.persistence.AuditRepository audit;
 
   @DynamicPropertySource
@@ -215,6 +218,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     when(presets.findAvailable(ExampleValues.PRESET)).thenReturn(Optional.of(preset));
     ExampleSessions.stub(sessions, users);
     ExampleParticipations.stub(participations, sessions, users);
+    ExampleEvents.stub(events);
   }
 
   @Test

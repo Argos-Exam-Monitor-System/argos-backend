@@ -1,6 +1,7 @@
 package br.edu.argos.realtime.listeners;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -8,8 +9,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import br.edu.argos.monitoring.api.AlertaAnalisado;
+import br.edu.argos.participation.api.TrocaDeComputadorAutorizada;
+import br.edu.argos.participation.api.TrocaDeComputadorSolicitada;
 import br.edu.argos.realtime.ports.DashboardPublisher;
 import br.edu.argos.realtime.usecases.DashboardUpdate;
+import br.edu.argos.realtime.usecases.DashboardUpdate.ParticipantChange;
+import br.edu.argos.realtime.usecases.DashboardUpdate.ParticipationStatus;
 import br.edu.argos.realtime.usecases.DashboardUpdates;
 import br.edu.argos.realtime.usecases.SessionLanes;
 import java.time.Instant;
@@ -114,5 +119,54 @@ class DashboardEventListenerTest {
     listener.on(reviewed);
 
     verify(publisher).publish(session, update);
+  }
+
+  /** Troca pedida (T54): {@code requested} com a participação aprovada e a conexão que aguarda. */
+  @Test
+  void computerSwitchRequestedIsARequestOfTheApprovedParticipation() {
+    var event =
+        new TrocaDeComputadorSolicitada(
+            UUID.randomUUID(),
+            session,
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            Instant.parse("2026-12-03T13:20:00Z"));
+
+    listener.on(event);
+
+    verify(updates)
+        .participant(
+            eq(ParticipantChange.REQUESTED),
+            eq(ParticipationStatus.APPROVED),
+            eq(event.participationId()),
+            eq(event.connectionId()),
+            eq(event.participantId()),
+            eq(event.requestedAt()));
+  }
+
+  /** Troca autorizada (T54): {@code connected} na conexão nova, com a participação aprovada. */
+  @Test
+  void computerSwitchAuthorizedConnectsTheNewConnection() {
+    var event =
+        new TrocaDeComputadorAutorizada(
+            UUID.randomUUID(),
+            session,
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            Instant.parse("2026-12-03T13:25:00Z"));
+
+    listener.on(event);
+
+    verify(updates)
+        .participant(
+            eq(ParticipantChange.CONNECTED),
+            eq(ParticipationStatus.APPROVED),
+            eq(event.participationId()),
+            eq(event.connectionId()),
+            eq(event.participantId()),
+            eq(event.authorizedAt()));
   }
 }

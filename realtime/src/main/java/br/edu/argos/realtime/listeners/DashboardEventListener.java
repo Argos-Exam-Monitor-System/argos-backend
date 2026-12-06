@@ -9,6 +9,8 @@ import br.edu.argos.participation.api.ParticipanteDesconectado;
 import br.edu.argos.participation.api.ParticipanteReconectado;
 import br.edu.argos.participation.api.ParticipanteRecusado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
+import br.edu.argos.participation.api.TrocaDeComputadorAutorizada;
+import br.edu.argos.participation.api.TrocaDeComputadorSolicitada;
 import br.edu.argos.realtime.ports.DashboardPublisher;
 import br.edu.argos.realtime.usecases.DashboardUpdate;
 import br.edu.argos.realtime.usecases.DashboardUpdate.ParticipantChange;
@@ -135,6 +137,39 @@ class DashboardEventListener {
                 event.connectionId(),
                 event.participantId(),
                 event.leftAt()));
+  }
+
+  /**
+   * Troca de computador pedida: a participação continua aprovada e a conexão nova aguarda o
+   * professor (T54; SPEC-018, Q-01 e P-04).
+   */
+  @EventListener
+  void on(TrocaDeComputadorSolicitada event) {
+    dispatch(
+        event.sessionId(),
+        () ->
+            updates.participant(
+                ParticipantChange.REQUESTED,
+                ParticipationStatus.APPROVED,
+                event.participationId(),
+                event.connectionId(),
+                event.participantId(),
+                event.requestedAt()));
+  }
+
+  /** Troca de computador autorizada: a conexão nova passa a ser a ativa (T54; Q-01 e P-04). */
+  @EventListener
+  void on(TrocaDeComputadorAutorizada event) {
+    dispatch(
+        event.sessionId(),
+        () ->
+            updates.participant(
+                ParticipantChange.CONNECTED,
+                ParticipationStatus.APPROVED,
+                event.participationId(),
+                event.connectionId(),
+                event.participantId(),
+                event.authorizedAt()));
   }
 
   @EventListener

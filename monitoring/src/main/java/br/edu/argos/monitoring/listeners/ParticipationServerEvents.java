@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
  * SPEC-015, seção 7.9; SPEC-028, seções 7.5 e 7.7). O ouvinte é síncrono e grava na transação do
  * pedido, da saída, do heartbeat ou da desconexão (SPEC-013, P-02): se a gravação falhar, a
  * operação inteira falha, e o alerta não se perde. Os alertas também saem como {@code AlertaGerado}
- * (SPEC-015, Q-09).
+ * (SPEC-015, Q-09), e os registros como {@code RegistroGravado} (SPEC-018, Q-08).
  */
 @Component
 class ParticipationServerEvents {
@@ -112,8 +112,6 @@ class ParticipationServerEvents {
 
   private void save(ServerEvent event, UUID sessionId, UUID participationId) {
     store.save(event);
-    if (event.isAlert()) {
-      events.publishEvent(MonitoringAlerts.of(event, sessionId, participationId));
-    }
+    events.publishEvent(MonitoringAlerts.stored(event, sessionId, participationId));
   }
 }

@@ -36,35 +36,43 @@ class ParticipationTransitions {
 
   /** Chamado dentro da transação do caso de uso, depois de {@link #load}. */
   Participation apply(Participation current, UnaryOperator<Participation> transition) {
-    var session =
-        sessions.findSession(current.sessionId()).orElseThrow(ParticipationNotFoundException::new);
-    if (session.isFinished()) {
-      throw new ParticipationConflictException(SESSION_FINISHED);
-    }
+    requireOpenSession(current);
     var next = transition.apply(current);
     store.save(next);
     return next;
   }
 
+  /** Sessão finalizada: 409 (SPEC-013, Q-09; SPEC-028, seção 7.5). */
+  void requireOpenSession(Participation participation) {
+    var session =
+        sessions
+            .findSession(participation.sessionId())
+            .orElseThrow(ParticipationNotFoundException::new);
+    if (session.isFinished()) {
+      throw new ParticipationConflictException(SESSION_FINISHED);
+    }
+  }
+
   /**
-   * Conexão aberta do pedido; a última quando houver mais de uma. Sem conexão aberta (encerrada
-   * pela T15 ou pela T54), 409: os eventos da transição e o {@code participant_left} precisam de
-   * uma conexão, e a exceção desfaz a transição já aplicada.
+   * Conexão ativa: a aberta mais antiga, que é a única na participação pendente e a monitorada na
+   * aprovada, mesmo com uma conexão aguardando a troca (SPEC-028, seção 7.2, Q-08). Sem conexão
+   * aberta, 409: os eventos da transição e o {@code participant_left} precisam de uma conexão, e a
+   * exceção desfaz a transição já aplicada.
    */
   Connection openConnection(UUID participationId) {
     var open = store.findOpenConnections(participationId);
     if (open.isEmpty()) {
       throw new ParticipationConflictException(NO_OPEN_CONNECTION);
     }
-    return open.getLast();
+    return open.getFirst();
   }
 
-  /** Encerra as conexões abertas e devolve a última encerrada. */
+  /** Encerra as conexões abertas, inclusive a que aguarda a troca, e devolve a ativa encerrada. */
   Connection closeConnections(UUID participationId, Instant at) {
-    var last = openConnection(participationId);
+    var active = openConnection(participationId);
     for (var open : store.findOpenConnections(participationId)) {
       store.saveConnection(open.close(at));
     }
-    return last.close(at);
+    return active.close(at);
   }
 }

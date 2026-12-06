@@ -557,7 +557,8 @@ class ParticipationApiIntegrationTest {
   // ---------------------------------------------------------------- Q-06
 
   @Test
-  @DisplayName("Q-06 — novo pedido: pendente em outro computador troca a conexão; aprovado é 409")
+  @DisplayName(
+      "Q-06 — novo pedido: pendente em outro computador troca a conexão; aprovado pede a troca")
   void novoPedidoConformeOEstado() throws Exception {
     var session = createSession();
     var participant = Participant.next();
@@ -575,9 +576,13 @@ class ParticipationApiIntegrationTest {
             send("POST", "/api/v1/participations/" + id + "/approve", professorA(), null)
                 .statusCode())
         .isEqualTo(200);
+    // Em outro computador, a participação aprovada pede a troca (T54, SPEC-028): 201 e pendente.
     var afterApproval =
         send("POST", "/api/v1/enrollments", participant.token(), enrollBody(session.code()));
-    assertThat(afterApproval.statusCode()).isEqualTo(409);
+    assertThat(afterApproval.statusCode()).as(afterApproval.body()).isEqualTo(201);
+    var swap = json(afterApproval);
+    assertThat(swap.path("participation_id").asString()).isEqualTo(id);
+    assertThat(swap.path("status").asString()).isEqualTo("pending");
     assertThat(participationRow(id).get("status_participacao")).isEqualTo("confirmado");
   }
 

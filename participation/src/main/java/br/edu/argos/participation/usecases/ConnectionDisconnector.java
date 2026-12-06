@@ -1,6 +1,7 @@
 package br.edu.argos.participation.usecases;
 
 import br.edu.argos.participation.api.ParticipanteDesconectado;
+import br.edu.argos.participation.domain.OpenConnections;
 import br.edu.argos.participation.domain.ParticipationStatus;
 import br.edu.argos.participation.domain.Presence;
 import br.edu.argos.participation.ports.ParticipationStore;
@@ -38,6 +39,11 @@ class ConnectionDisconnector {
     }
     var participation = store.find(connection.participationId()).orElse(null);
     if (participation == null || participation.status() != ParticipationStatus.APPROVED) {
+      return false;
+    }
+    // A conexão que aguarda a troca de computador não é monitorada (SPEC-028, Q-05).
+    if (OpenConnections.of(participation, store.findOpenConnections(participation.id()))
+        .isAwaiting(connection.id())) {
       return false;
     }
     var session = sessions.findMonitoringState(participation.sessionId()).orElse(null);

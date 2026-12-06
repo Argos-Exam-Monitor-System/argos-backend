@@ -30,6 +30,8 @@ public record ServerEvent(
   public static final String HMAC_KEY_REISSUED = "hmac_key_reissued";
   public static final String EVENT_CHAIN_BROKEN = "event_chain_broken";
   public static final String CLIENT_RESTARTED_OFFLINE = "client_restarted_offline";
+  public static final String COMPUTER_SWITCH_AUTHORIZED = "computer_switch_authorized";
+  public static final String SIMULTANEOUS_CONNECTION = "simultaneous_connection";
 
   /** Motivos de {@code event_chain_broken} (SPEC-015, seção 7.9, Q-07). */
   public static final String SEQUENCE_GAP = "sequence_gap";
@@ -107,6 +109,39 @@ public record ServerEvent(
         PARTICIPANT_RECONNECTED,
         EventClassification.RECORD,
         "{}",
+        occurredAt,
+        occurredAt);
+  }
+
+  /**
+   * Troca de computador autorizada pelo professor: registro na conexão nova, com a conexão
+   * encerrada pela troca (API-Q-04; SPEC-028, seção 7.5, Q-04). O professor fica em {@code
+   * conexoes.troca_autorizada_por_id}.
+   */
+  public static ServerEvent computerSwitchAuthorized(
+      UUID connectionId, UUID previousConnectionId, Instant occurredAt) {
+    return new ServerEvent(
+        UUID.randomUUID(),
+        connectionId,
+        COMPUTER_SWITCH_AUTHORIZED,
+        EventClassification.RECORD,
+        "{\"previous_connection_id\":\"" + previousConnectionId + "\"}",
+        occurredAt,
+        occurredAt);
+  }
+
+  /**
+   * O mesmo participante em dois clientes: alerta na conexão que passou a dar sinal, com a outra
+   * conexão aberta (RF-34, RN-19; CT-052; SPEC-028, seção 7.7, Q-06).
+   */
+  public static ServerEvent simultaneousConnection(
+      UUID connectionId, UUID otherConnectionId, Instant occurredAt) {
+    return new ServerEvent(
+        UUID.randomUUID(),
+        connectionId,
+        SIMULTANEOUS_CONNECTION,
+        EventClassification.ALERT,
+        "{\"other_connection_id\":\"" + otherConnectionId + "\"}",
         occurredAt,
         occurredAt);
   }

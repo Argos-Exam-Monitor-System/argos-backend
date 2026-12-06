@@ -4,9 +4,11 @@ import br.edu.argos.auth.api.AuthenticatedUser;
 import br.edu.argos.auth.api.CurrentUser;
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.participation.api.IngressoSolicitado;
+import br.edu.argos.participation.api.TrocaDeComputadorSolicitada;
 import br.edu.argos.participation.api.UsuarioWindowsDivergente;
 import br.edu.argos.participation.domain.Computer;
 import br.edu.argos.participation.domain.Connection;
+import br.edu.argos.participation.domain.OpenConnections;
 import br.edu.argos.participation.domain.Participation;
 import br.edu.argos.participation.domain.ParticipationStatus;
 import br.edu.argos.participation.domain.WindowsUser;
@@ -16,6 +18,7 @@ import br.edu.argos.participation.ports.ParticipationStore;
 import br.edu.argos.sessions.api.SessionAccessCodes;
 import br.edu.argos.sessions.api.SessionDirectory;
 import java.time.Instant;
+import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Pedido de ingresso (RF-02, RF-04 a RF-06, RF-18, RF-19; SPEC-013, seção 7.3). Cria a participação
  * pendente e a conexão do computador; depois de recusa ou saída, a mesma participação volta a
- * pendente (PT-PD-09, PT-PD-05).
+ * pendente (PT-PD-09, PT-PD-05). Na participação aprovada, volta à conexão ativa no mesmo
+ * computador ou cria a conexão que aguarda a troca de computador (API-Q-04; SPEC-028, seção 7.3).
  */
 @Service
 public class EnrollUseCase {
@@ -33,6 +37,7 @@ public class EnrollUseCase {
   private final SessionAccessCodes accessCodes;
   private final SessionDirectory sessions;
   private final ParticipationStore store;
+  private final SimultaneousConnections simultaneous;
   private final ApplicationEventPublisher events;
 
   EnrollUseCase(
@@ -41,12 +46,14 @@ public class EnrollUseCase {
       SessionAccessCodes accessCodes,
       SessionDirectory sessions,
       ParticipationStore store,
+      SimultaneousConnections simultaneous,
       ApplicationEventPublisher events) {
     this.users = users;
     this.currentUser = currentUser;
     this.accessCodes = accessCodes;
     this.sessions = sessions;
     this.store = store;
+    this.simultaneous = simultaneous;
     this.events = events;
   }
 
@@ -77,6 +84,11 @@ public class EnrollUseCase {
             now);
     var current = store.lockOrCreate(candidate);
     var created = current.id().equals(candidate.id());
+    if (!created && current.status() == ParticipationStatus.APPROVED) {
+      var approved = current.requestAgain(command.noticeAcceptedAt(), session.isInProgress());
+      store.save(approved);
+      return enrollApproved(approved, computer, command, mismatch, now);
+    }
     var reopened = !created && current.status() != ParticipationStatus.PENDING;
     var participation =
         created
@@ -98,13 +110,7 @@ public class EnrollUseCase {
             reopened,
             now));
     if (connection.newMismatch()) {
-      events.publishEvent(
-          new UsuarioWindowsDivergente(
-              participation.id(),
-              participation.sessionId(),
-              connection.current().id(),
-              connection.current().windowsUser(),
-              now));
+      publishMismatch(participation, connection.current(), now);
     }
     return new EnrollmentResult(
         participation.id(), connection.current().id(), participation.status());
@@ -137,6 +143,92 @@ public class EnrollUseCase {
         Connection.open(participation.id(), computer.id(), command.environment(), mismatch, now);
     store.saveConnection(opened);
     return new ConnectionChange(opened, mismatch);
+  }
+
+  /**
+   * Pedido de participação aprovada (API-Q-04; SPEC-028, seção 7.3, Q-01). No computador da conexão
+   * ativa, volta à sessão sem nova aprovação (RF-22) e encerra a conexão que aguardava a troca; no
+   * computador da conexão que aguarda, repete o pedido de troca; em outro, encerra a que aguardava
+   * e cria a conexão nova, que aguarda a autorização do professor (RN-22). A conexão que aguarda
+   * recebe {@code pending} (P-02 opção a).
+   */
+  private EnrollmentResult enrollApproved(
+      Participation participation,
+      Computer computer,
+      EnrollmentCommand command,
+      boolean mismatch,
+      Instant now) {
+    var open = OpenConnections.of(participation, store.findOpenConnections(participation.id()));
+    var active =
+        open.active()
+            .orElseThrow(() -> new IllegalStateException("Participação aprovada sem conexão."));
+    var awaiting = open.awaiting();
+
+    if (active.computerId().equals(computer.id())) {
+      awaiting.ifPresent(previous -> close(previous.id(), now));
+      if (mismatch && !active.windowsUserMismatch()) {
+        var marked =
+            lockConnection(active.id())
+                .markWindowsUserMismatch(command.environment().windowsUser());
+        store.saveConnection(marked);
+        publishMismatch(participation, marked, now);
+      }
+      return new EnrollmentResult(participation.id(), active.id(), ParticipationStatus.APPROVED);
+    }
+
+    Connection requested;
+    boolean newMismatch;
+    boolean arrived;
+    if (awaiting.isPresent() && awaiting.get().computerId().equals(computer.id())) {
+      var previous = lockConnection(awaiting.get().id());
+      arrived = !previous.givesSignal(now);
+      requested = previous.refresh(command.environment(), mismatch, now);
+      newMismatch = mismatch && !previous.windowsUserMismatch();
+    } else {
+      awaiting.ifPresent(previous -> close(previous.id(), now));
+      requested =
+          Connection.open(participation.id(), computer.id(), command.environment(), mismatch, now);
+      newMismatch = mismatch;
+      arrived = true;
+    }
+    store.saveConnection(requested);
+
+    events.publishEvent(
+        new TrocaDeComputadorSolicitada(
+            participation.id(),
+            participation.sessionId(),
+            participation.participantId(),
+            requested.id(),
+            computer.id(),
+            now));
+    if (newMismatch) {
+      publishMismatch(participation, requested, now);
+    }
+    if (arrived) {
+      simultaneous.check(participation, requested, active, now);
+    }
+    return new EnrollmentResult(participation.id(), requested.id(), ParticipationStatus.PENDING);
+  }
+
+  /** Conexão com bloqueio, para não cruzar com o heartbeat (SPEC-014, Q-06). */
+  private Connection lockConnection(UUID connectionId) {
+    return store
+        .findConnectionForUpdate(connectionId)
+        .orElseThrow(() -> new IllegalStateException("Conexão inexistente."));
+  }
+
+  private void close(UUID connectionId, Instant now) {
+    store.saveConnection(lockConnection(connectionId).close(now));
+  }
+
+  private void publishMismatch(Participation participation, Connection connection, Instant now) {
+    events.publishEvent(
+        new UsuarioWindowsDivergente(
+            participation.id(),
+            participation.sessionId(),
+            connection.id(),
+            connection.windowsUser(),
+            now));
   }
 
   /**

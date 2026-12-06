@@ -19,18 +19,19 @@ import org.springframework.context.ApplicationContext;
 /**
  * Sem a {@link SessionOwnerLookup} do tipo de recurso, as rotas que dependem dele negam o acesso a
  * todos, inclusive ao coordenador (SPEC-007, seção 7.6; CA-09). A sessão tem implementação desde a
- * T13 (SPEC-011) e a participação desde a T14 (SPEC-013); evento, relatório e evidência continuam
- * fechados até a T21, a T27 e a T23.
+ * T13 (SPEC-011), a participação desde a T14 (SPEC-013) e o evento desde a T21 (SPEC-018);
+ * relatório e evidência continuam fechados até a T27 e a T23.
  */
 class SessionOwnershipFailClosedTest extends ApiHttpTest {
 
   @Autowired private ApplicationContext context;
 
   @Test
-  void runsOnlyWithTheSessionAndParticipationLookups() {
+  void runsOnlyWithTheSessionParticipationAndEventLookups() {
     assertThat(context.getBeansOfType(SessionOwnerLookup.class).values())
         .extracting(SessionOwnerLookup::resource)
-        .containsExactlyInAnyOrder(SessionResource.SESSION, SessionResource.PARTICIPATION);
+        .containsExactlyInAnyOrder(
+            SessionResource.SESSION, SessionResource.PARTICIPATION, SessionResource.EVENT);
   }
 
   @TestFactory
@@ -39,8 +40,9 @@ class SessionOwnershipFailClosedTest extends ApiHttpTest {
         ApiAuthorizationMatrixTest.operationsWith(Rule.SESSION_READ, Rule.SESSION_CONDUCT).stream()
             .filter(operation -> !operation.contains(" /api/v1/sessions/{id}"))
             .filter(operation -> !operation.contains(" /api/v1/participations/{id}"))
+            .filter(operation -> !operation.contains(" /api/v1/events/{id}"))
             .toList();
-    assertThat(operations).hasSize(4);
+    assertThat(operations).hasSize(3);
     var tests = new ArrayList<DynamicTest>();
     for (var operation : operations) {
       for (var caller : new Caller[] {Caller.PROFESSOR_A, Caller.COORDINATOR}) {

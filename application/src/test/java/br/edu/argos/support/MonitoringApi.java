@@ -100,7 +100,24 @@ public final class MonitoringApi {
   }
 
   public Enrolled enroll(Session session) throws Exception {
-    var participant = Participant.next();
+    return enroll(session, Participant.next(), null);
+  }
+
+  /**
+   * Pedido com outro usuário do Windows, que gera o alerta do servidor {@code
+   * windows_user_mismatch} (RN-05A); {@code null} usa a matrícula.
+   */
+  public Enrolled enroll(Session session, String windowsUser) throws Exception {
+    return enroll(session, Participant.next(), windowsUser);
+  }
+
+  /** Novo pedido do mesmo participante, como depois da recusa (SPEC-013, PT-PD-09). */
+  public Enrolled enroll(Session session, Participant participant) throws Exception {
+    return enroll(session, participant, null);
+  }
+
+  private Enrolled enroll(Session session, Participant participant, String windowsUser)
+      throws Exception {
     var response =
         send(
             "POST",
@@ -114,7 +131,7 @@ public final class MonitoringApi {
                     session.code(),
                     Instant.now().truncatedTo(ChronoUnit.SECONDS),
                     (UUID.randomUUID().toString() + UUID.randomUUID()).replace("-", ""),
-                    participant.registration(),
+                    windowsUser == null ? participant.registration() : windowsUser,
                     EMPTY_INITIAL_STATE));
     assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
     var body = json(response);

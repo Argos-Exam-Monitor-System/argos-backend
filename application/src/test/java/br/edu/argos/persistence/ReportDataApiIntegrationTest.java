@@ -248,7 +248,8 @@ class ReportDataApiIntegrationTest {
       assertThat(send("POST", path, DATA_KEY, null).statusCode()).isEqualTo(403);
     }
     assertThat(send("GET", "/api/v1/catalog", DATA_KEY, null).statusCode()).isEqualTo(401);
-    assertThat(send("GET", "/.well-known/jwks.json", DATA_KEY, null).statusCode()).isEqualTo(403);
+    assertThat(send("GET", "/.well-known/openid-configuration", DATA_KEY, null).statusCode())
+        .isEqualTo(403);
     assertThat(
             send(
                     "POST",
@@ -258,7 +259,7 @@ class ReportDataApiIntegrationTest {
                     DATA_KEY,
                     null)
                 .statusCode())
-        .isEqualTo(403);
+        .isEqualTo(401);
   }
 
   private UUID finishedSession() {

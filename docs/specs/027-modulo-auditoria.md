@@ -622,7 +622,7 @@ commit, push, PR, merge nem alteração em outro repositório. A issue não est�
 | T27 / T51 | [Issue #22](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/22) nomeia `RelatorioSolicitado`; `messaging.md` define ids, tipo, solicitante e data. Controller é só exemplo | Listener implementado pelo contrato; nenhum produtor fictício. Teste E2E de relatório BLOCKED |
 | API T05 / T07 | `/api/v1/audit`, filtros session_id/user_id/action/from/to, Page, ProblemDetail; matriz COORDINATION já existente | Rota real substitui o exemplo, mantendo nomes e autorização; professor não recebe acesso institucional |
 | Plano de Testes v5.6 | Original convertido em `argos-infra/docs/project/testes/plano-de-testes.md`, tabela 10: NFR-10, RNF-10, “Tentativa de alteração não autorizada” → “Alteração impedida e consulta preservada” | Teste automatizado executa essa parte para a trilha audit; não afirma PASS integral do histórico ARGOS |
-| Migrations | V1 técnica, V2 modelo/registry, V3 catálogo já ocupadas | V4 exclusivamente com índices de consulta da auditoria; V2 não modificada |
+| Migrations | V1 técnica, V2 modelo/registry, V3 catálogo, V4 eventos (T20) e V5 reserva de relatório (T48) já ocupadas | V6 exclusivamente com índices de consulta da auditoria; V2 não modificada |
 | Análise estática | Spotless, Checkstyle e verificação arquitetural presentes | Preservados. JaCoCo e SpotBugs não estão integrados neste checkout; não foram adicionados nem simulados |
 
 SHA-256 da V2 no HEAD e após a implementação, idêntico:
@@ -691,7 +691,7 @@ participação; `SessaoEncerrada` e `EndSessionUseCase`; testes `WithoutDatabase
 `ApiAuthorizationMatrixTest`, `SessionsApiIntegrationTest`,
 `PostgreSQLMigrationIntegrationTest` e `ApplicationModulesTest`; README, índice de specs,
 OpenAPI e documentação de arquitetura/mensageria. Novos: módulos acima,
-`V4__audit_query_indexes.sql`, `AuditIntegrationTest` e `docs/contracts/application-events.md`.
+`V6__audit_query_indexes.sql`, `AuditIntegrationTest` e `docs/contracts/application-events.md`.
 As mudanças nos testes existentes preservam verificações e adaptam a propriedade da entidade,
 a nova migration, a identidade dos eventos e o repositório real da consulta.
 
@@ -752,7 +752,7 @@ e `/audit/{id}` são negados (403 para usuários autenticados), inclusive ao coo
 Filtros combinam por AND. Ordem fixa `ocorrido_em DESC, id DESC`; não há parâmetro de sort.
 O contrato existente já define os filtros; por isso não se acrescentaram filtros por entidade.
 Criteria/JPA aplica filtros e paginação no PostgreSQL, com parâmetros, sem carregar a tabela.
-A consulta usa transação read-only. A V4 indexa a ordem padrão e os prefixos sessão, autor e
+A consulta usa transação read-only. A V6 indexa a ordem padrão e os prefixos sessão, autor e
 ação com a mesma ordem temporal, sem tocar dados ou constraints da V2.
 
 Envelope: `items`, `page`, `size`, `total_items`, `total_pages`; somente DTOs. UUIDs, datas,
@@ -825,7 +825,7 @@ depois das 24 tentativas indevidas.
 ### Comandos executados e resultados esperados/observados
 
 Na raiz do backend, JDK 21 e Docker acessível. Testcontainers cria PostgreSQL
-`postgres:16.6-alpine` e Flyway executa V1–V4 reais. Não usar profile `test` para os testes de
+`postgres:16.6-alpine` e Flyway executa V1–V6 reais. Não usar profile `test` para os testes de
 persistência: ele exclui datasource. Nenhum teste abaixo foi ignorado.
 
 | Comando exato | Esperado | Observado |
@@ -926,7 +926,7 @@ OIDC configurados, depois do `clean verify`:
 java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-Esperado: aplicação inicia, Flyway aplica até V4 e Hibernate valida o schema. A configuração
+Esperado: aplicação inicia, Flyway aplica até V6 e Hibernate valida o schema. A configuração
 local e as credenciais ficam fora dos arquivos versionados. Não iniciar outro processo na
 mesma porta se a API já estiver rodando.
 
@@ -1022,8 +1022,8 @@ SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'auditoria' ORDER B
 ```
 
 Esperado: auditorias das ações executadas; autores internos corretos e nulo apenas no
-automático/legado sem autoria; publicações concluídas após sucesso; V1–V4 válidas; PK da V2
-e quatro índices da V4. Os testes de falha/recovery consultam o registry durante a falha e
+automático/legado sem autoria; publicações concluídas após sucesso; V1–V6 válidas; PK da V2
+e quatro índices da V6. Os testes de falha/recovery consultam o registry durante a falha e
 após recuperação, mas não expõem essa operação pela API.
 
 ### Comparação com todos os requisitos da issue #27
@@ -1066,7 +1066,7 @@ Descrição sugerida:
 > consulta paginada e filtrável restrita ao coordenador. Registra eventos oficiais de
 > participação, encerramento e pedido de relatório após commit, com autor/horário de origem
 > e idempotência pela PK. Acrescenta somente o contrato público de relatório; o produtor T27
-> e seu E2E continuam pendentes. Inclui V4 de índices, OpenAPI e evidências parciais NFR-10/T42.
+> e seu E2E continuam pendentes. Inclui V6 de índices, OpenAPI e evidências parciais NFR-10/T42.
 >
 > Validação: `./mvnw clean verify` — 784 testes, 0 falhas, 0 erros, 0 ignorados; PostgreSQL
 > Testcontainers, Flyway real, autorização, rollback, recuperação do registry e arquitetura.

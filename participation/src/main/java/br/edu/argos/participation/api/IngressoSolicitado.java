@@ -23,7 +23,32 @@ public record IngressoSolicitado(
     boolean windowsUserMismatch,
     boolean lateEntry,
     boolean reopened,
-    Instant requestedAt) {
+    Instant requestedAt,
+    UUID eventId) {
+
+  /** Identidade criada na origem. Eventos legados desserializados podem não ter eventId. */
+  public IngressoSolicitado(
+      UUID participationId,
+      UUID sessionId,
+      UUID participantId,
+      UUID connectionId,
+      UUID computerId,
+      boolean windowsUserMismatch,
+      boolean lateEntry,
+      boolean reopened,
+      Instant requestedAt) {
+    this(
+        participationId,
+        sessionId,
+        participantId,
+        connectionId,
+        computerId,
+        windowsUserMismatch,
+        lateEntry,
+        reopened,
+        requestedAt,
+        UUID.randomUUID());
+  }
 
   public IngressoSolicitado {
     Objects.requireNonNull(participationId, "participationId");

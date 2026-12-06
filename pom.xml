@@ -27,6 +27,7 @@
     <module>evidence</module>
     <module>realtime</module>
     <module>reports</module>
+    <module>audit</module>
     <module>application</module>
   </modules>
 
@@ -103,6 +104,16 @@
       <dependency>
         <groupId>br.edu.argos</groupId>
         <artifactId>realtime</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>reports</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>audit</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

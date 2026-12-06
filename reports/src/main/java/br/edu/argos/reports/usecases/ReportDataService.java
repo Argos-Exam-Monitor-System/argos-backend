@@ -1,8 +1,8 @@
 package br.edu.argos.reports.usecases;
 
 import br.edu.argos.auth.api.UserDirectory;
-import br.edu.argos.events.api.ReportEventReader;
 import br.edu.argos.evidence.api.ReportEvidenceReader;
+import br.edu.argos.monitoring.api.ReportEventReader;
 import br.edu.argos.participation.api.ReportParticipationReader;
 import br.edu.argos.reports.api.ReportDataQueries;
 import br.edu.argos.sessions.api.ReportSessionReader;

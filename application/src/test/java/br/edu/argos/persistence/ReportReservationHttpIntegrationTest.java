@@ -37,6 +37,7 @@ class ReportReservationHttpIntegrationTest {
   static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
 
   private static final String KEY = UUID.randomUUID().toString();
+  private static final String DATA_KEY = UUID.randomUUID().toString();
   private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
   @LocalServerPort private int port;
@@ -52,6 +53,7 @@ class ReportReservationHttpIntegrationTest {
     registry.add(ApiHttpTest.EPHEMERAL_SECRETS_PROPERTY, () -> "true");
     registry.add(ApiHttpTest.EVENT_CONSUMER_STARTUP_PROPERTY, () -> "false");
     registry.add("ARGOS_REPORT_RESERVATION_API_KEY", () -> KEY);
+    registry.add("ARGOS_REPORT_DATA_API_KEY", () -> DATA_KEY);
   }
 
   @Test
@@ -80,7 +82,7 @@ class ReportReservationHttpIntegrationTest {
     assertThat(send("GET", "/api/v1/reports/" + report.id(), null, KEY, null).statusCode())
         .isEqualTo(401);
     var session = "/api/v1/internal/sessions/" + report.session();
-    assertThat(send("GET", session + "/report-data", null, KEY, jwt).statusCode()).isEqualTo(403);
+    assertThat(send("GET", session + "/report-data", null, KEY, jwt).statusCode()).isEqualTo(401);
     assertThat(
             send(
                     "GET",
@@ -89,7 +91,7 @@ class ReportReservationHttpIntegrationTest {
                     KEY,
                     jwt)
                 .statusCode())
-        .isEqualTo(403);
+        .isEqualTo(401);
   }
 
   @Test

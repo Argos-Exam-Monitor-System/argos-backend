@@ -5,7 +5,6 @@ import br.edu.argos.evidence.api.ReportEvidenceReader;
 import br.edu.argos.monitoring.api.ReportEventReader;
 import br.edu.argos.monitoring.ports.ClientEventStore;
 import br.edu.argos.monitoring.ports.EventBatchPublisher;
-import br.edu.argos.monitoring.ports.EventQueryStore;
 import br.edu.argos.monitoring.ports.ServerEventStore;
 import br.edu.argos.participation.ports.ParticipationStore;
 import br.edu.argos.persistence.report.ReportGenerationReservations;
@@ -28,7 +27,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * SessionsApiIntegrationTest} e SPEC-013, {@code ParticipationApiIntegrationTest}). A publicação do
  * lote de eventos também vira mock, porque o profile não tem RabbitMQ (SPEC-015, Q-13; o
  * comportamento real fica em {@code EventBatchApiIntegrationTest}). Cada tarefa que criar uma porta
- * com banco ou com broker a acrescenta aqui.
+ * com banco ou com broker a acrescenta aqui. A T52 substitui também o repositório interno de
+ * auditoria, conforme B3; sua persistência real é exercitada por AuditIntegrationTest.
  */
 @Documented
 @Inherited
@@ -46,7 +46,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       EventBatchPublisher.class,
       ReportGenerationReservations.class,
       ReportEventReader.class,
-      EventQueryStore.class,
-      ReportEvidenceReader.class
+      ReportEvidenceReader.class,
+      br.edu.argos.audit.persistence.AuditRepository.class
     })
 public @interface WithoutDatabase {}

@@ -100,39 +100,58 @@ public final class MonitoringApi {
   }
 
   public Enrolled enroll(Session session) throws Exception {
-    return enroll(session, Participant.next(), null);
+    return enrollOn(session, Participant.next(), computerHash());
   }
 
   /**
-   * Pedido com outro usuário do Windows, que gera o alerta do servidor {@code
-   * windows_user_mismatch} (RN-05A); {@code null} usa a matrícula.
+   * Pedido de ingresso do participante no computador do hash (SPEC-028): o mesmo participante pode
+   * pedir em outro computador. Sem {@code windowsUser}, usa a matrícula.
    */
-  public Enrolled enroll(Session session, String windowsUser) throws Exception {
-    return enroll(session, Participant.next(), windowsUser);
-  }
-
-  /** Novo pedido do mesmo participante, como depois da recusa (SPEC-013, PT-PD-09). */
-  public Enrolled enroll(Session session, Participant participant) throws Exception {
-    return enroll(session, participant, null);
-  }
-
-  private Enrolled enroll(Session session, Participant participant, String windowsUser)
+  public HttpResponse<String> enroll(
+      Session session, Participant participant, String computerHash, String windowsUser)
       throws Exception {
-    var response =
-        send(
-            "POST",
-            "/api/v1/enrollments",
-            participant.token(),
-            """
-            {"code":"%s","notice_accepted_at":"%s","computer_id_hash":"%s","hostname":"LAB01-PC07",
-             "windows_user":"%s","os":"Windows 11 Pro 23H2","initial_state":%s}
-            """
-                .formatted(
-                    session.code(),
-                    Instant.now().truncatedTo(ChronoUnit.SECONDS),
-                    (UUID.randomUUID().toString() + UUID.randomUUID()).replace("-", ""),
-                    windowsUser == null ? participant.registration() : windowsUser,
-                    EMPTY_INITIAL_STATE));
+    return send(
+        "POST",
+        "/api/v1/enrollments",
+        participant.token(),
+        """
+        {"code":"%s","notice_accepted_at":"%s","computer_id_hash":"%s","hostname":"LAB01-PC07",
+         "windows_user":"%s","os":"Windows 11 Pro 23H2","initial_state":%s}
+        """
+            .formatted(
+                session.code(),
+                Instant.now().truncatedTo(ChronoUnit.SECONDS),
+                computerHash,
+                windowsUser == null ? participant.registration() : windowsUser,
+                EMPTY_INITIAL_STATE));
+  }
+
+  /** Pedido no computador do hash, que precisa responder 201. */
+  public Enrolled enrollOn(Session session, Participant participant, String computerHash)
+      throws Exception {
+    return enrolled(enroll(session, participant, computerHash, null), participant);
+  }
+
+  /** Hash sintético de computador, com 64 caracteres hexadecimais. */
+  public static String computerHash() {
+    return (UUID.randomUUID().toString() + UUID.randomUUID()).replace("-", "");
+  }
+
+  /** Autorização da troca de computador pelo professor do token (SPEC-028, seção 7.5). */
+  public HttpResponse<String> authorize(String token, String participationId, String connectionId)
+      throws Exception {
+    return send(
+        "POST",
+        "/api/v1/participations/" + participationId + "/connections/" + connectionId + "/authorize",
+        token,
+        null);
+  }
+
+  public void approve(Enrolled enrolled) throws Exception {
+    decide(enrolled, "/approve");
+  }
+
+  private static Enrolled enrolled(HttpResponse<String> response, Participant participant) {
     assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
     var body = json(response);
     return new Enrolled(

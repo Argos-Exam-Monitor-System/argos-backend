@@ -4,10 +4,12 @@ import br.edu.argos.monitoring.domain.ServerEvent;
 import br.edu.argos.monitoring.ports.ServerEventStore;
 import br.edu.argos.monitoring.usecases.MonitoringAlerts;
 import br.edu.argos.participation.api.ChaveHmacEntregue;
+import br.edu.argos.participation.api.ConexaoSimultanea;
 import br.edu.argos.participation.api.ParticipanteDesconectado;
 import br.edu.argos.participation.api.ParticipanteReconectado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
 import br.edu.argos.participation.api.SequenciaRegredida;
+import br.edu.argos.participation.api.TrocaDeComputadorAutorizada;
 import br.edu.argos.participation.api.UsuarioWindowsDivergente;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
@@ -16,10 +18,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Eventos do servidor da participação (SPEC-013, seções 7.4 e 7.6; SPEC-014, seções 7.5 e 7.6;
- * SPEC-015, seção 7.9). O ouvinte é síncrono e grava na transação do pedido, da saída, do heartbeat
- * ou da desconexão (SPEC-013, P-02): se a gravação falhar, a operação inteira falha, e o alerta não
- * se perde. Os alertas também saem como {@code AlertaGerado} (SPEC-015, Q-09), e os registros como
- * {@code RegistroGravado} (SPEC-018, Q-08).
+ * SPEC-015, seção 7.9; SPEC-028, seções 7.5 e 7.7). O ouvinte é síncrono e grava na transação do
+ * pedido, da saída, do heartbeat ou da desconexão (SPEC-013, P-02): se a gravação falhar, a
+ * operação inteira falha, e o alerta não se perde. Os alertas também saem como {@code AlertaGerado}
+ * (SPEC-015, Q-09).
  */
 @Component
 class ParticipationServerEvents {
@@ -88,8 +90,30 @@ class ParticipationServerEvents {
         event.participationId());
   }
 
+  /** Troca de computador autorizada (API-Q-04; SPEC-028, Q-04). */
+  @EventListener
+  void on(TrocaDeComputadorAutorizada event) {
+    save(
+        ServerEvent.computerSwitchAuthorized(
+            event.connectionId(), event.previousConnectionId(), event.authorizedAt()),
+        event.sessionId(),
+        event.participationId());
+  }
+
+  /** Conexão simultânea (CT-052; SPEC-028, Q-06). */
+  @EventListener
+  void on(ConexaoSimultanea event) {
+    save(
+        ServerEvent.simultaneousConnection(
+            event.connectionId(), event.otherConnectionId(), event.detectedAt()),
+        event.sessionId(),
+        event.participationId());
+  }
+
   private void save(ServerEvent event, UUID sessionId, UUID participationId) {
     store.save(event);
-    events.publishEvent(MonitoringAlerts.stored(event, sessionId, participationId));
+    if (event.isAlert()) {
+      events.publishEvent(MonitoringAlerts.of(event, sessionId, participationId));
+    }
   }
 }

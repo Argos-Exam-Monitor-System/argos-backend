@@ -68,8 +68,9 @@ class EventBatchController {
   @ApiResponse(
       responseCode = "403",
       description =
-          "A conexão é de outro participante, ou a participação está pendente, recusada ou foi"
-              + " encerrada sem ter sido aprovada.")
+          "A conexão é de outro participante, a participação está pendente, recusada ou foi"
+              + " encerrada sem ter sido aprovada, ou a conexão aguarda a autorização da troca de"
+              + " computador (T54).")
   @ApiResponse(responseCode = "404", description = "Conexão inexistente.")
   @ApiResponse(
       responseCode = "409",

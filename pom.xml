@@ -23,9 +23,10 @@
     <module>sessions</module>
     <module>presets</module>
     <module>participation</module>
-    <module>events</module>
+    <module>monitoring</module>
     <module>evidence</module>
     <module>realtime</module>
+    <module>reports</module>
     <module>application</module>
   </modules>
 
@@ -50,6 +51,11 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>reports</artifactId>
+        <version>${project.version}</version>
+      </dependency>
       <dependency>
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>
@@ -86,7 +92,7 @@
       </dependency>
       <dependency>
         <groupId>br.edu.argos</groupId>
-        <artifactId>events</artifactId>
+        <artifactId>monitoring</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Saída voluntária pedida pelo cliente do próprio participante (PT-PD-05, 0312-Q9; CT-079). Encerra
  * a participação e a conexão sem alerta de desconexão e publica {@link ParticipanteSaiu}; o módulo
- * {@code events} grava {@code participant_left}. Para voltar, o aluno pede ingresso de novo.
+ * {@code monitoring} grava {@code participant_left}. Para voltar, o aluno pede ingresso de novo.
  */
 @Service
 public class LeaveParticipationUseCase {

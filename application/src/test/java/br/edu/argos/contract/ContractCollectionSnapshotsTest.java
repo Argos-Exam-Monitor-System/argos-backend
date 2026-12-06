@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.edu.argos.contract.common.CommonDtos;
-import br.edu.argos.contract.connection.ConnectionDtos;
+import br.edu.argos.monitoring.http.dto.EventBatchDtos;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ class ContractCollectionSnapshotsTest {
     original.put("name", "exemplo.exe");
     original.put("optional", null);
     var event =
-        new ConnectionDtos.ClientEvent(
+        new EventBatchDtos.ClientEvent(
             null, null, null, null, null, null, null, null, original, null, null, null);
 
     original.clear();

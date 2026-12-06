@@ -805,6 +805,50 @@ Não foi executado outro merge, commit ou operação remota.
   não mesclado permanece; resoluções preparadas no índice, com o merge original
   aguardando commit pelo responsável. CI remoto e publicação de artefato não executados.
 
+### Nova sincronização com develop (06/12/2026, `4a0860d`)
+
+- Merge iniciado pelo responsável: HEAD `1161f16`, MERGE_HEAD `4a0860d`, na branch
+  `feature/jacoco-spotbugs-ci`. Resolvidos os conflitos em `HttpSecurityConfiguration`,
+  `ConnectionDtos` e no índice de specs, preservando as funcionalidades novas de develop
+  e a configuração de JaCoCo/SpotBugs da branch.
+- Mantidas as cadeias de segurança de relatórios, o JWKS público apenas para GET e a
+  precedência das rotas internas. Removidas declarações desnecessárias de `throws Exception`.
+- Mantida a migração de DTOs para `auth`, `participation` e `monitoring`. As cópias
+  defensivas foram transferidas para `JwkSet`, `EventBatchRequest` e `ClientEvent`;
+  `ContractCollectionSnapshotsTest` passou a usar o DTO efetivo de eventos.
+- Primeiro `./mvnw -B clean verify`: falha em participation por 19 apontamentos do
+  SpotBugs. Log: `/tmp/argos-merge-develop-verify.log`. Diagnóstico adicional de todos os
+  módulos com `./mvnw -B test-compile spotbugs:spotbugs`, sem executar a suíte nem alterar
+  a configuração das verificações: 32 apontamentos no total, sendo 19 em participation,
+  cinco em monitoring, quatro em reports e quatro em application.
+  Log: `/tmp/argos-merge-develop-analysis.log`.
+- Aplicadas cópias defensivas às regras de reconhecimento, conexões da projeção de
+  participação, listas de dados de relatório e mapa do evento de domínio. Preservados
+  ordem, valores e aceitação de null onde já existia. Reutilizado `SecureRandom` na
+  configuração do segredo efêmero, mantendo sorteio criptograficamente seguro.
+- Campos serializáveis das exceções de monitoring deixaram de ser `transient`, para
+  preservar `Retry-After` e índices após serialização. Na reserva de relatórios,
+  adotada a interface `JdbcOperations` para a dependência de operações de banco e usado
+  o retorno de `requireActive` para tornar explícita a reserva validada ao analisador.
+- Acrescentadas regressões para cópia do mapa do evento, serialização dos detalhes de
+  erro e rejeição de conclusão sem reserva ativa. Nenhuma migration, versão de
+  dependência, exclusão de análise ou política de falha foi alterada nesta resolução.
+- Validação final: `./mvnw -B clean verify`, exit 0, BUILD SUCCESS, 5 min 10 s.
+  Surefire: **881 testes, zero falhas, zero erros, zero ignorados**. Integrações com
+  PostgreSQL e RabbitMQ executadas via Docker/Testcontainers, fora do sandbox para
+  permitir acesso aos sockets e ao agente de testes.
+  Log: `/tmp/argos-merge-develop-verify-2.log`.
+- Spotless e Checkstyle aprovados; nove XMLs de SpotBugs inspecionados, todos com zero
+  `BugInstance`. As três regressões novas passaram, assim como o teste de snapshot
+  atualizado, a matriz de autorização e as integrações de relatórios.
+- HTML e XML agregados JaCoCo presentes e não vazios, com os nove grupos:
+  `application`, `reports`, `auth`, `sessions`, `presets`, `participation`, `monitoring`,
+  `evidence` e `realtime`. Cobertura: 22593/23605 instruções (95,71%), 4808/5001 linhas
+  (96,14%) e 1092/1346 branches (81,13%). Sem gate de cobertura ou novas exclusões.
+- Migrations idênticas a MERGE_HEAD. `git diff --check` e `git diff --cached --check`
+  aprovados, sem arquivos não mesclados. Resoluções e ajustes preparados no índice;
+  o merge aguarda commit pelo responsável. Commit, push e CI remoto não executados.
+
 ## 12. Definition of Done
 
 - [x] JaCoCo integrado ao Maven.

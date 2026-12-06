@@ -60,7 +60,8 @@ class OpenApiConfiguration {
                         + " exemplos fixos: cada rota ganha a regra na sua tarefa. As rotas"
                         + " /api/v1 exigem o access token do Keycloak; o papel e, nas rotas de"
                         + " sessão, o dono da sessão decidem o acesso (SPEC-007, issue #7). As"
-                        + " rotas internas e o JWKS continuam fechadas (403) até a T51 e a T15."
+                        + " duas rotas internas report-data exigem a chave da T51. As demais"
+                        + " rotas internas e o JWKS continuam fechados (403)."
                         + " JSON em snake_case, ids UUID e datas ISO-8601 em UTC. Eventos e"
                         + " alertas são insumos para análise humana e não determinam fraude."))
         // Relativo: o "Try it out" usa a mesma origem em que o Swagger foi aberto (revisão de
@@ -105,8 +106,8 @@ class OpenApiConfiguration {
                         .in(SecurityScheme.In.HEADER)
                         .name("X-API-Key")
                         .description(
-                            "Chave do Serviço de Relatórios. Vale só em /api/v1/internal/**,"
-                                + " onde o JWT não vale. Validação: T51.")));
+                            "Chave do Serviço de Relatórios para os dois GETs report-data (T51)."
+                                + " Essas rotas ignoram o JWT.")));
   }
 
   /** Aplica as convenções de papéis e de erros a todas as operações. */
@@ -146,6 +147,13 @@ class OpenApiConfiguration {
     }
     if (usesScheme(operation, ContractRoles.API_KEY_SCHEME)) {
       addIfMissing(responses, "401", "API key ausente ou inválida.");
+      responses
+          .get("401")
+          .addHeaderObject(
+              HttpHeaders.WWW_AUTHENTICATE,
+              new Header().schema(new StringSchema().example("ApiKey")));
+      addIfMissing(
+          responses, "503", "Chave da T51 não configurada ou compartilhada com a reserva.");
     }
     responses.forEach(
         (status, response) -> {

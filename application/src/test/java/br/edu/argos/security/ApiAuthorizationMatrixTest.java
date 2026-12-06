@@ -43,6 +43,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -71,7 +73,10 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     SESSION_READ,
     SESSION_CONDUCT,
     COORDINATION,
-    CLOSED
+    REPORT_DATA,
+    CLOSED,
+    /** Rota pública que não lê o header Authorization: o JWKS (SPEC-014, seção 7.7). */
+    PUBLIC
   }
 
   enum Caller {
@@ -141,11 +146,11 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
           entry("GET /api/v1/evidence/{id}/content", Rule.SESSION_READ),
           entry("GET /api/v1/coordination/sessions", Rule.COORDINATION),
           entry("GET /api/v1/audit", Rule.COORDINATION),
-          entry("GET /api/v1/internal/sessions/{id}/report-data", Rule.CLOSED),
+          entry("GET /api/v1/internal/sessions/{id}/report-data", Rule.REPORT_DATA),
           entry(
               "GET /api/v1/internal/sessions/{id}/participations/{participationId}/report-data",
-              Rule.CLOSED),
-          entry("GET /.well-known/jwks.json", Rule.CLOSED));
+              Rule.REPORT_DATA),
+          entry("GET /.well-known/jwks.json", Rule.PUBLIC));
 
   /** Quem passa em cada regra, entre os chamadores com token válido (seção 7.5). */
   static final Map<Rule, Set<Caller>> ALLOWED =
@@ -162,13 +167,21 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
           Rule.COORDINATION,
           EnumSet.of(Caller.COORDINATOR, Caller.COORDINATOR_OWNER),
           Rule.CLOSED,
-          EnumSet.noneOf(Caller.class));
+          EnumSet.noneOf(Caller.class),
+          Rule.PUBLIC,
+          EnumSet.allOf(Caller.class));
 
   @Autowired private UserDirectory users;
   @Autowired private PresetStore presets;
   @Autowired private CatalogStore catalog;
   @Autowired private SessionStore sessions;
   @Autowired private ParticipationStore participations;
+
+  @DynamicPropertySource
+  static void reportDataKey(DynamicPropertyRegistry registry) {
+    var key = UUID.randomUUID().toString();
+    registry.add("ARGOS_REPORT_DATA_API_KEY", () -> key);
+  }
 
   @BeforeEach
   void examplePresets() {
@@ -276,8 +289,14 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
   }
 
   static Outcome expected(Rule rule, Caller caller) {
+    if (rule == Rule.REPORT_DATA) {
+      return Outcome.UNAUTHORIZED;
+    }
     if (rule == Rule.CLOSED) {
       return Outcome.FORBIDDEN;
+    }
+    if (rule == Rule.PUBLIC) {
+      return Outcome.SUCCESS;
     }
     if (!caller.validToken) {
       return Outcome.UNAUTHORIZED;
@@ -307,7 +326,9 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
         assertProblem(response, responses.path("401"), path);
         assertThat(response.headers().allValues("WWW-Authenticate"))
             .containsExactly(
-                caller == Caller.NO_TOKEN ? "Bearer" : "Bearer error=\"invalid_token\"");
+                MATRIX.get(operation) == Rule.REPORT_DATA
+                    ? "ApiKey"
+                    : caller == Caller.NO_TOKEN ? "Bearer" : "Bearer error=\"invalid_token\"");
       }
       case FORBIDDEN -> {
         assertThat(response.statusCode()).isEqualTo(403);
@@ -381,7 +402,10 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
 
   /** Caso oficial que a combinação verifica (seção 9.4), ou NFR-02 nas demais. */
   private static String caseOf(String operation, Rule rule, Caller caller) {
-    var dashboard = rule != Rule.PARTICIPANT && rule != Rule.CLOSED;
+    if (rule == Rule.REPORT_DATA) {
+      return "CT-118";
+    }
+    var dashboard = rule != Rule.PARTICIPANT && rule != Rule.CLOSED && rule != Rule.PUBLIC;
     var session = rule == Rule.SESSION_READ || rule == Rule.SESSION_CONDUCT;
     if (!caller.validToken && dashboard) {
       return "CT-002";

@@ -23,5 +23,19 @@ public final class Examples {
   public static final String COMPUTER_ID_HASH =
       "5f2b9c8e4a1d7f3b6e0c9a8d2f4b1e7c3a6d9f0b2e5c8a1d4f7b0e3c6a9d2f5b";
 
+  public static final String DEADLINE = "2026-12-03T15:00:00Z";
+  public static final String CATALOG_ITEM_ID = "c1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7f8";
+  public static final String HMAC_KEY = "ZXhlbXBsby1kZS1jaGF2ZS1obWFjLTMyLWJ5dGVzISE=";
+  public static final String BLACKLIST_SIGNATURE = "ZXhlbXBsby1kZS1hc3NpbmF0dXJh";
+  public static final String KEY_ID = "argos-2026-12";
+  public static final String PROOF_TOKEN =
+      "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImFyZ29zLTIwMjYtMTIifQ"
+          + ".eyJpc3MiOiJhcmdvcy1hcGkiLCJhdWQiOiJhcmdvcy1ldmlkZW5jZSIsImp0aSI6IjBlMWQyYzNiLTRhNTkt"
+          + "NDY4Ny05NTY0LTczODI5MWEwYjFjMiIsImlhdCI6MTc5NjMwMjc1MCwiZXhwIjoxNzk2MzEwNjAwLCJzZXNz"
+          + "aW9uX2lkIjoiOWQ4YzdiNmEtNWY0ZS00ZDNjLThiMmEtMWYwZTlkOGM3YjZhIiwicGFydGljaXBhdGlvbl9p"
+          + "ZCI6IjVhOGYwYzJlLTFiM2QtNGU1Zi04YTliLTBjMWQyZTNmNGE1YiIsImNvbm5lY3Rpb25faWQiOiI3YjFk"
+          + "M2M1ZS0yZjRhLTRiNmMtOWQ4ZS0wYTFiMmMzZDRlNWYifQ"
+          + ".ZXhlbXBsby1kZS1hc3NpbmF0dXJh";
+
   private Examples() {}
 }

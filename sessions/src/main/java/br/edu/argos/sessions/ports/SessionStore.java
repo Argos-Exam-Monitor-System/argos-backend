@@ -24,6 +24,15 @@ public interface SessionStore {
 
   void saveBlacklistVersion(BlacklistVersion version);
 
+  /** Versão da blacklist da sessão. */
+  Optional<BlacklistVersion> findBlacklistVersion(UUID sessionId, int version);
+
+  /** Grava a assinatura de uma versão existente (SPEC-011, P-01; SPEC-014, Q-09). */
+  void saveBlacklistSignature(UUID versionId, String signature);
+
+  /** Sessões em andamento (SPEC-014, seção 7.6). */
+  List<Session> findInProgress();
+
   /** Sessões do professor, das mais recentes para as mais antigas. */
   SessionPage findByTeacher(UUID teacherId, SessionStatus status, int page, int size);
 

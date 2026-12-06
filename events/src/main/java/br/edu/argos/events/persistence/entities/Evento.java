@@ -1,8 +1,8 @@
 package br.edu.argos.events.persistence.entities;
 
-import br.edu.argos.events.api.ReportEventReader.Classification;
-import br.edu.argos.events.api.ReportEventReader.Details;
-import br.edu.argos.events.api.ReportEventReader.Origin;
+import br.edu.argos.monitoring.api.ReportEventReader.Classification;
+import br.edu.argos.monitoring.api.ReportEventReader.Details;
+import br.edu.argos.monitoring.api.ReportEventReader.Origin;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

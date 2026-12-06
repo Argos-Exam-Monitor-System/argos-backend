@@ -1,8 +1,8 @@
 package br.edu.argos.reports.api;
 
 import br.edu.argos.auth.api.UserProfile;
-import br.edu.argos.events.api.ReportEventReader;
 import br.edu.argos.evidence.api.ReportEvidenceReader;
+import br.edu.argos.monitoring.api.ReportEventReader;
 import br.edu.argos.participation.api.ReportParticipationReader;
 import br.edu.argos.sessions.api.ReportSessionReader;
 import java.util.List;

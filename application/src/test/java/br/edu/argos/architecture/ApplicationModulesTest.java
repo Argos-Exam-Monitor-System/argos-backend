@@ -21,7 +21,7 @@ class ApplicationModulesTest {
             "sessions",
             "presets",
             "participation",
-            "events",
+            "monitoring",
             "evidence",
             "realtime",
             "reports");
@@ -38,21 +38,21 @@ class ApplicationModulesTest {
             "sessions", Set.of("auth :: api", "presets :: api"),
             "presets", Set.of("auth :: api"),
             "participation", Set.of("auth :: api", "sessions :: api"),
-            "events", Set.of("sessions :: api", "participation :: api"),
-            "evidence", Set.of("events :: api", "auth :: api"),
+            "monitoring", Set.of("sessions :: api", "participation :: api"),
+            "evidence", Set.of("monitoring :: api", "auth :: api"),
             "reports",
                 Set.of(
                     "auth :: api",
                     "sessions :: api",
                     "participation :: api",
-                    "events :: api",
+                    "monitoring :: api",
                     "evidence :: api"),
             "realtime",
                 Set.of(
                     "auth :: api",
                     "sessions :: api",
                     "participation :: api",
-                    "events :: api",
+                    "monitoring :: api",
                     "evidence :: api"));
 
     for (var entry : allowedDependencies.entrySet()) {

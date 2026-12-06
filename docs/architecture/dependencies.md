@@ -8,17 +8,17 @@
 | `sessions` | `auth`, `presets` | `auth :: api`, `presets :: api` |
 | `presets` | `auth` | `auth :: api` |
 | `participation` | `auth`, `sessions` | `auth :: api`, `sessions :: api` |
-| `events` | `sessions`, `participation` | `sessions :: api`, `participation :: api` |
-| `evidence` | `events`, `auth` | `events :: api`, `auth :: api` |
-| `realtime` | APIs dos módulos necessários | `auth :: api`, `sessions :: api`, `participation :: api`, `events :: api`, `evidence :: api` |
-| `reports` | `auth`, `sessions`, `participation`, `events`, `evidence` | `auth :: api`, `sessions :: api`, `participation :: api`, `events :: api`, `evidence :: api` |
+| `monitoring` | `sessions`, `participation` | `sessions :: api`, `participation :: api` |
+| `evidence` | `monitoring`, `auth` | `monitoring :: api`, `auth :: api` |
+| `realtime` | APIs dos módulos necessários | `auth :: api`, `sessions :: api`, `participation :: api`, `monitoring :: api`, `evidence :: api` |
+| `reports` | `auth`, `sessions`, `participation`, `monitoring`, `evidence` | `auth :: api`, `sessions :: api`, `participation :: api`, `monitoring :: api`, `evidence :: api` |
 | `application` | Todos os módulos funcionais | Composição/boot, fora dos módulos funcionais |
 
-A lista de `realtime` é um teto; não autoriza dependências reversas dos módulos de negócio para ele. Em `auth`, a lista vazia é intencional: omitir `allowedDependencies` usaria o padrão permissivo do Modulith.
+O módulo `monitoring` se chamava `events` até a T20 (B3, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md)); a renomeação não mudou a matriz. A lista de `realtime` é um teto; não autoriza dependências reversas dos módulos de negócio para ele. Em `auth`, a lista vazia é intencional: omitir `allowedDependencies` usaria o padrão permissivo do Modulith.
 
 ## Grafo permitido
 
-Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas correspondem às dependências Maven efetivamente implementadas: as de `application`, desde a T12 `presets → auth`, desde a T13 `sessions → auth` e `sessions → presets` e desde a T14 `participation → auth`, `participation → sessions` e `events → participation`.
+Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas correspondem às dependências Maven efetivamente implementadas: as de `application`, desde a T12 `presets → auth`, desde a T13 `sessions → auth` e `sessions → presets`, desde a T14 `participation → auth`, `participation → sessions` e `monitoring → participation`, e desde a T15 `monitoring → sessions`. A T20 não acrescentou aresta (P-05).
 
 ```mermaid
 flowchart TD
@@ -26,28 +26,28 @@ flowchart TD
     application --> sessions
     application --> presets
     application --> participation
-    application --> events
+    application --> monitoring
     application --> evidence
     application --> realtime
     application --> reports
     reports -- "api usada (T51)" --> auth
     reports -- "api usada (T51)" --> sessions
     reports -- "api usada (T51)" --> participation
-    reports -- "api usada (T51)" --> events
+    reports -- "api usada (T51)" --> monitoring
     reports -- "api usada (T51)" --> evidence
     sessions -- "api usada (T13)" --> auth
     sessions -- "api usada (T13)" --> presets
     presets -- "api usada (T12)" --> auth
     participation -- "api usada (T14)" --> auth
     participation -- "api usada (T14)" --> sessions
-    events -. "api permitida" .-> sessions
-    events -- "api usada (T14)" --> participation
-    evidence -. "api permitida" .-> events
+    monitoring -- "api usada (T15, T20)" --> sessions
+    monitoring -- "api usada (T14, T20)" --> participation
+    evidence -. "api permitida" .-> monitoring
     evidence -. "api permitida" .-> auth
     realtime -. "api permitida" .-> auth
     realtime -. "api permitida" .-> sessions
     realtime -. "api permitida" .-> participation
-    realtime -. "api permitida" .-> events
+    realtime -. "api permitida" .-> monitoring
     realtime -. "api permitida" .-> evidence
 ```
 
@@ -59,7 +59,9 @@ O grafo é acíclico. `reports` compõe as consultas da T51 pelas interfaces nom
 - Cada JAR funcional declara `spring-modulith-api` para suas anotações. Não há starters de banco, web ou segurança espalhados pelos módulos.
 - Exceção da [SPEC-010](../specs/010-catalogo-e-presets.md): `presets` declara `auth` (para `auth :: api`: `UserDirectory`), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations` e `swagger-annotations-jakarta`, sem starters, porque é o primeiro módulo com rotas e repositórios reais. `auth` declara `spring-data-jpa` para registrar o usuário em `Usuarios`.
 - Exceção da [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md): `sessions` declara `auth` (`UserDirectory`, `SessionOwnerLookup`), `presets` (`PresetBlacklistSource`, para montar a blacklist da sessão), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `swagger-annotations-jakarta` e `slf4j-api`, sem starters.
-- Exceção da [SPEC-013](../specs/013-participacao-ingresso.md): `participation` declara `auth` (`UserDirectory`, `CurrentUser`, `SessionOwnerLookup`), `sessions` (`SessionAccessCodes`, `SessionDirectory`, `SessaoEncerrada`), `spring-modulith-events-api` (`@ApplicationModuleListener`), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `jackson-databind` (situação inicial em JSON) e `swagger-annotations-jakarta`, sem starters. `events` declara `participation` (eventos de `participation :: api`) e `spring-data-jpa`, para gravar os eventos do servidor.
+- Exceção da [SPEC-013](../specs/013-participacao-ingresso.md): `participation` declara `auth` (`UserDirectory`, `CurrentUser`, `SessionOwnerLookup`), `sessions` (`SessionAccessCodes`, `SessionDirectory`, `SessaoEncerrada`), `spring-modulith-events-api` (`@ApplicationModuleListener`), `spring-data-jpa`, `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `jackson-databind` (situação inicial em JSON) e `swagger-annotations-jakarta`, sem starters. `events` (hoje `monitoring`) declara `participation` (eventos de `participation :: api`) e `spring-data-jpa`, para gravar os eventos do servidor.
+- Exceção da [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md): `auth` declara `spring-web` e `swagger-annotations-jakarta` para a rota pública `GET /.well-known/jwks.json` e usa o `nimbus-jose-jwt` que já vem de `spring-security-oauth2-jose` (sem versão gerenciada pelo Boot 4) para o token da prova em ES256; o contrato `auth :: api` (`ApiSigner`, `ApiSignature`, `ProofTokenIssuer`, `ProofTokenRequest`) continua sem tipos do Spring ou do nimbus. `sessions` declara `jackson-databind` para ler e canonicalizar o conteúdo da versão da blacklist. `events` (hoje `monitoring`) declara `sessions` porque o JSON canônico (`CanonicalJson`, RFC 8785) passou de `events.domain.integrity` para `sessions :: api` (P-02): a blacklist e a cadeia de HMAC usam a mesma canonicalização, e `events → sessions` já era permitido. `participation` consome `auth :: api` (assinatura e token) e `sessions :: api` (`SessionMonitoring`).
+- Exceção da [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md): `monitoring` declara `spring-rabbit` (publicação e consumo de `api.eventos.processar`), `spring-jdbc` (gravação com `ON CONFLICT DO NOTHING` e `pg_advisory_xact_lock`), `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `jackson-databind`, `swagger-annotations-jakarta` e `slf4j-api`, sem starters, para a rota do lote. Consome `participation :: api` (`EventSourceAuthorization`, `EventSourceDirectory`, `ConnectionHmacKeys`, `SequenciaRegredida`) e `sessions :: api` (`SessionMonitoring.findBlacklistVersion`); o dono da conexão é conferido em `participation`, então `monitoring` continua sem `auth` (P-05). `application` declara `spring-boot-starter-amqp` e, nos testes, `testcontainers-rabbitmq`.
 - Exceção da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md): `auth` declara também `spring-security-oauth2-resource-server` e `spring-security-oauth2-jose`, sem starter, para validar o token do Keycloak e converter os papéis em `auth.security.oidc`. O contrato `auth :: api` continua sem tipos do Spring.
 - `application` declara os JARs funcionais, Web MVC, Validation, Security, OAuth2 Resource Server e Actuator. O controller e os DTOs da T51 ficam na composição HTTP em `application`.
 - Somente os testes de `application` recebem `spring-boot-starter-test` e `spring-modulith-core` (incluindo ArchUnit).
@@ -84,6 +86,6 @@ Maven garante disponibilidade no classpath e detecta ciclos entre projetos. Modu
 
 `application` é a composição, não um módulo de negócio verificado por `allowedDependencies`. Sua responsabilidade deve continuar limitada a bootstrap e configurações transversais. A verificação não implementa autorização de usuário, validação temporal de sessões nem regras de negócio: essas garantias precisarão ser construídas e testadas nos casos de uso.
 
-A porta `SessionOwnerLookup` de `auth :: api` (SPEC-007) é implementada pelo módulo dono de cada recurso; a da sessão está em `sessions` desde a T13 (SPEC-011) e a da participação em `participation` desde a T14 (SPEC-013). `sessions`, `participation` e `evidence` podem implementá-la pela matriz atual. `events` não pode, porque não depende de `auth`: a T21 decide entre um adaptador em `application`, que usa `events :: api`, e ampliar a matriz com uma ADR. Em `reports`, a T51 usa `auth :: api` para projetar usuários. A porta de propriedade dos relatórios públicos cabe à T27.
+A porta `SessionOwnerLookup` de `auth :: api` (SPEC-007) é implementada pelo módulo dono de cada recurso; a da sessão está em `sessions` desde a T13 (SPEC-011) e a da participação em `participation` desde a T14 (SPEC-013). `sessions`, `participation` e `evidence` podem implementá-la pela matriz atual. `monitoring` não pode, porque não depende de `auth`: a T21 decide entre um adaptador em `application`, que usa `monitoring :: api`, e ampliar a matriz com uma ADR. Em `reports`, a T51 usa `auth :: api` para projetar usuários. A porta de propriedade dos relatórios públicos cabe à T27.
 
 Use APIs públicas ou eventos internos conforme o fluxo; coloque eventos consumidos por outros módulos no contrato `api` do publicador. Não publique entidades de persistência ou DTOs HTTP como contratos intermodulares. Nenhum broker externo é necessário para a comunicação interna do monólito.

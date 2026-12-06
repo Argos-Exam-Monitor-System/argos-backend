@@ -74,7 +74,9 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     SESSION_CONDUCT,
     COORDINATION,
     REPORT_DATA,
-    CLOSED
+    CLOSED,
+    /** Rota pública que não lê o header Authorization: o JWKS (SPEC-014, seção 7.7). */
+    PUBLIC
   }
 
   enum Caller {
@@ -148,7 +150,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
           entry(
               "GET /api/v1/internal/sessions/{id}/participations/{participationId}/report-data",
               Rule.REPORT_DATA),
-          entry("GET /.well-known/jwks.json", Rule.CLOSED));
+          entry("GET /.well-known/jwks.json", Rule.PUBLIC));
 
   /** Quem passa em cada regra, entre os chamadores com token válido (seção 7.5). */
   static final Map<Rule, Set<Caller>> ALLOWED =
@@ -165,7 +167,9 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
           Rule.COORDINATION,
           EnumSet.of(Caller.COORDINATOR, Caller.COORDINATOR_OWNER),
           Rule.CLOSED,
-          EnumSet.noneOf(Caller.class));
+          EnumSet.noneOf(Caller.class),
+          Rule.PUBLIC,
+          EnumSet.allOf(Caller.class));
 
   @Autowired private UserDirectory users;
   @Autowired private PresetStore presets;
@@ -291,6 +295,9 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     if (rule == Rule.CLOSED) {
       return Outcome.FORBIDDEN;
     }
+    if (rule == Rule.PUBLIC) {
+      return Outcome.SUCCESS;
+    }
     if (!caller.validToken) {
       return Outcome.UNAUTHORIZED;
     }
@@ -398,7 +405,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     if (rule == Rule.REPORT_DATA) {
       return "CT-118";
     }
-    var dashboard = rule != Rule.PARTICIPANT && rule != Rule.CLOSED;
+    var dashboard = rule != Rule.PARTICIPANT && rule != Rule.CLOSED && rule != Rule.PUBLIC;
     var session = rule == Rule.SESSION_READ || rule == Rule.SESSION_CONDUCT;
     if (!caller.validToken && dashboard) {
       return "CT-002";

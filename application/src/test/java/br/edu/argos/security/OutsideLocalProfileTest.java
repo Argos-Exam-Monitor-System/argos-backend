@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import br.edu.argos.contract.common.ExampleContract;
+import br.edu.argos.contract.internal.ReportReservationController;
 import br.edu.argos.security.ApiAuthorizationMatrixTest.Rule;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
@@ -47,6 +48,9 @@ import org.springframework.web.bind.annotation.RestController;
     properties = {
       "server.address=127.0.0.1",
       "spring.flyway.enabled=false",
+      "argos.security.allow-ephemeral-secrets=true",
+      // Sem consumir do broker local da máquina, se houver um (SPEC-015).
+      "spring.rabbitmq.listener.simple.auto-startup=false",
       // Banco declarado, nunca alcançado: o contexto sobe com os repositórios JPA de qualquer
       // módulo, sem depender de quais tarefas já criaram portas com banco, e nenhum caso
       // deste teste chega ao banco.
@@ -92,7 +96,9 @@ class OutsideLocalProfileTest {
             context.getBeansWithAnnotation(RestController.class).values().stream()
                 .map(bean -> bean.getClass().getName())
                 .filter(name -> name.startsWith(CONTRACT_PACKAGE + ".")))
-        .containsExactly(CONTRACT_PACKAGE + ".internal.InternalController");
+        .containsExactlyInAnyOrder(
+            CONTRACT_PACKAGE + ".internal.InternalController",
+            ReportReservationController.class.getName());
   }
 
   @Test

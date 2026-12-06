@@ -51,6 +51,16 @@ public final class SessionEntityMapper {
     return entity;
   }
 
+  public static BlacklistVersion toDomain(VersaoBlacklistSessao entity) {
+    return new BlacklistVersion(
+        entity.getId(),
+        entity.getSessaoId(),
+        entity.getVersao(),
+        entity.getConteudo(),
+        entity.getAssinatura(),
+        entity.getCriadoEm());
+  }
+
   public static VersaoBlacklistSessao toEntity(BlacklistVersion version) {
     return new VersaoBlacklistSessao(
         version.id(),

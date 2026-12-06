@@ -23,7 +23,7 @@
     <module>sessions</module>
     <module>presets</module>
     <module>participation</module>
-    <module>events</module>
+    <module>monitoring</module>
     <module>evidence</module>
     <module>realtime</module>
     <module>reports</module>
@@ -87,7 +87,7 @@
       </dependency>
       <dependency>
         <groupId>br.edu.argos</groupId>
-        <artifactId>events</artifactId>
+        <artifactId>monitoring</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

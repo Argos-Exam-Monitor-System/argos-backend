@@ -52,7 +52,7 @@
   "paths" : {
     "/.well-known/jwks.json" : {
       "get" : {
-        "description" : "Rota pública. O Serviço de Evidências valida o token da prova, e o cliente confere a assinatura da blacklist, pelo `kid` (T15). Caminho e uso pelo cliente: Proposta.",
+        "description" : "Rota pública. O Serviço de Evidências valida o token da prova, e o cliente confere a assinatura da blacklist, pelo `kid` (ES256; API-Q-07).",
         "operationId" : "jwks",
         "responses" : {
           "200" : {
@@ -298,7 +298,7 @@
     },
     "/api/v1/connections/{id}/events" : {
       "post" : {
-        "description" : "**Papéis:** participante.\n\nExige token do participante dono da conexão e participação aprovada; senão 401 ou 403 e nada é publicado (T20). O lote vai para a fila `api.eventos.processar`, e o 202 só é devolvido depois da confirmação do broker. Sem 202, o cliente mantém os eventos na fila local e reenvia. O evento de print traz `evidence_id` e `evidence_sha256`; o arquivo é gravado no MinIO com a chave `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`. Eventos ocorridos antes do fim e enviados depois são aceitos (CT-095).",
+        "description" : "**Papéis:** participante.\n\nExige token do participante dono da conexão e participação aprovada; senão 401 ou 403 e nada é publicado (T20). O lote vai para a fila `api.eventos.processar`, e o 202 só é devolvido depois da confirmação do broker. Sem 202, o cliente mantém os eventos na fila local e reenvia; o reenvio do mesmo evento não duplica (RNF-07). O evento de print traz `evidence_id` e `evidence_sha256`; o arquivo é gravado no MinIO com a chave `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`. Eventos ocorridos antes do fim e enviados depois são aceitos (CT-095); ocorridos depois do fim, 422 (RNF-24). A API confere a cadeia de HMAC e a sequência, reaplica a blacklist da versão do evento e registra os indícios como eventos do servidor, para análise humana (RF-39, RNF-21).",
         "operationId" : "sendEvents",
         "parameters" : [ {
           "description" : "Id da conexão.",
@@ -351,7 +351,7 @@
                 }
               }
             },
-            "description" : "Lote ou evento inválido."
+            "description" : "Lote ou evento inválido: `type` fora do catálogo, `connection_id` diferente da rota, `id` ou `sequence` repetidos no lote."
           },
           "401" : {
             "content" : {
@@ -394,7 +394,7 @@
                 }
               }
             },
-            "description" : "Papel ou propriedade do recurso não permite a operação."
+            "description" : "A conexão é de outro participante, ou a participação está pendente, recusada ou foi encerrada sem ter sido aprovada."
           },
           "404" : {
             "content" : {
@@ -428,7 +428,28 @@
                 }
               }
             },
-            "description" : "Proposta: conexão encerrada ou substituída por troca de computador."
+            "description" : "Conexão substituída por outra mais recente da mesma participação, ou sessão ainda não iniciada."
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Os dados são válidos, mas não podem ser aplicados.",
+                  "errors" : [ {
+                    "field" : "nome_do_campo",
+                    "message" : "não deve ser nulo"
+                  } ],
+                  "instance" : "/api/v1/connections/{id}/events",
+                  "status" : 422,
+                  "title" : "Requisição não processável",
+                  "type" : "urn:argos:problem:unprocessable"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description" : "Evento ocorrido fora do período da sessão (RNF-24)."
           },
           "429" : {
             "content" : {
@@ -495,7 +516,7 @@
     },
     "/api/v1/connections/{id}/heartbeat" : {
       "post" : {
-        "description" : "**Papéis:** participante.\n\nEnviado a cada 3 a 5 segundos (RNF-31). Sem heartbeat por 15 segundos, o participante fica desconectado e a API gera um alerta (T15). Só o dono da conexão chama esta rota. O monitoramento só ocorre com a sessão em andamento (RN-06).",
+        "description" : "**Papéis:** participante.\n\nEnviado a cada 3 a 5 segundos (RNF-31). Sem heartbeat por 15 segundos, o participante fica desconectado e a API gera um alerta (T15). Só o dono da conexão chama esta rota. O monitoramento só ocorre com a sessão em andamento (RN-06). Numa conexão encerrada que ainda é a mais recente da participação (recusa, saída ou fim da sessão), a resposta traz o estado, sem credenciais.",
         "operationId" : "heartbeat",
         "parameters" : [ {
           "description" : "Id da conexão.",
@@ -591,7 +612,7 @@
                 }
               }
             },
-            "description" : "Papel ou propriedade do recurso não permite a operação."
+            "description" : "A conexão é de outro participante."
           },
           "404" : {
             "content" : {
@@ -625,7 +646,7 @@
                 }
               }
             },
-            "description" : "Proposta: conexão encerrada ou substituída por troca de computador."
+            "description" : "Conexão substituída por outra mais recente da mesma participação."
           }
         },
         "security" : [ {
@@ -4498,7 +4519,7 @@
         "description" : "Referência a um item do catálogo."
       },
       "ClientEvent" : {
-        "required" : [ "classification", "connection_id", "data", "hmac", "id", "occurred_at", "sequence", "type" ],
+        "required" : [ "classification", "connection_id", "data", "id", "occurred_at", "sequence", "type" ],
         "type" : "object",
         "properties" : {
           "blacklist_item" : {
@@ -4520,7 +4541,7 @@
           },
           "connection_id" : {
             "type" : "string",
-            "description" : "Conexão; igual ao `{id}` da rota, senão 400 (Proposta).",
+            "description" : "Conexão; igual ao `{id}` da rota, senão 400.",
             "format" : "uuid",
             "example" : "7b1d3c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f"
           },
@@ -4548,18 +4569,18 @@
           "hmac" : {
             "pattern" : "[0-9a-f]{64}",
             "type" : "string",
-            "description" : "HMAC encadeado em hex (RNF-21), na forma canônica do contrato de eventos e integridade do argos-infra (decisões T16 e 0412-HMAC).",
+            "description" : "HMAC encadeado em hex (RNF-21), na forma canônica do contrato de eventos e integridade do argos-infra (decisões T16 e 0412-HMAC). Ausente só nos eventos gerados sem a chave depois de reinício sem rede, com a sequência contínua; a API registra `client_restarted_offline` (PT-PD-06).",
             "example" : "9b8a7f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a19087f6e5d4c3b2a"
           },
           "id" : {
             "type" : "string",
-            "description" : "Id gerado pelo cliente; torna a retransmissão idempotente (RNF-07).",
+            "description" : "Id gerado pelo cliente; torna a retransmissão idempotente (RNF-07). Repetido no mesmo lote, 400.",
             "format" : "uuid",
             "example" : "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
           },
           "occurred_at" : {
             "type" : "string",
-            "description" : "Horário de ocorrência calculado a partir do `server_time` (RNF-08).",
+            "description" : "Horário de ocorrência calculado a partir do `server_time` (RNF-08). Precisa estar entre o início da sessão e o fim da conexão, com tolerância de 5 segundos, e não depois do recebimento; senão 422 (RNF-24).",
             "format" : "date-time",
             "example" : "2026-12-03T13:05:03Z"
           },
@@ -4567,7 +4588,7 @@
             "minimum" : 0,
             "exclusiveMinimum" : true,
             "type" : "integer",
-            "description" : "Sequência contínua por conexão, começando em 1 (Proposta; RNF-08).",
+            "description" : "Sequência contínua por conexão, começando em 1 (RNF-08). Repetida no mesmo lote, 400. A mesma sequência com outro `id` já gravada não é gravada de novo e gera o alerta do servidor `event_chain_broken`.",
             "format" : "int64",
             "example" : 42
           },
@@ -4575,7 +4596,7 @@
             "maxLength" : 80,
             "minLength" : 0,
             "type" : "string",
-            "description" : "Tipo do evento. O catálogo de tipos ainda não foi fechado (Q-10).",
+            "description" : "Tipo do evento, do catálogo de eventos do cliente do contrato de eventos e integridade do argos-infra (API-Q-10). Fora dele, 400.",
             "example" : "process_started"
           }
         },
@@ -4850,7 +4871,7 @@
             "example" : "2026-12-03T13:05:04Z"
           }
         },
-        "description" : "Lote aceito e publicado com confirmação do broker (Proposta)."
+        "description" : "Lote aceito e publicado com confirmação do broker."
       },
       "EventBatchRequest" : {
         "required" : [ "events" ],
@@ -4956,7 +4977,7 @@
           },
           "has_credentials" : {
             "type" : "boolean",
-            "description" : "O cliente já tem em memória o token da prova e a chave HMAC.",
+            "description" : "O cliente já tem em memória a chave HMAC (e o token da prova). Com `false` e monitoramento autorizado, a API entrega uma chave HMAC nova.",
             "example" : false
           },
           "last_sequence" : {
@@ -4984,13 +5005,13 @@
           },
           "deadline" : {
             "type" : "string",
-            "description" : "Horário-limite vigente. O cliente encerra a coleta nele, mesmo sem rede (RNF-24).",
+            "description" : "Horário-limite vigente. O cliente encerra a coleta nele, mesmo sem rede (RNF-24). Uma alteração chega no heartbeat seguinte (CT-017).",
             "format" : "date-time",
             "example" : "2026-12-03T15:00:00Z"
           },
           "hmac_key" : {
             "type" : "string",
-            "description" : "Chave HMAC em base64, mantida só em memória pelo cliente (RNF-21). Cada entrega é uma chave nova, usada a partir de `last_sequence` + 1 (Revisão de 01/12; PD-06 do Plano v5.6).",
+            "description" : "Chave HMAC de 32 bytes em base64, mantida só em memória pelo cliente (RNF-21). Cada entrega é uma chave nova, usada a partir de `last_sequence` + 1, e gera o evento do servidor `hmac_key_reissued` (PD-06 do Plano v5.6).",
             "example" : "ZXhlbXBsby1kZS1jaGF2ZS1obWFjLTMyLWJ5dGVzISE="
           },
           "participation_status" : {
@@ -4998,7 +5019,7 @@
           },
           "proof_token" : {
             "type" : "string",
-            "description" : "Token da prova: JWT com chave assimétrica (B6) que o cliente apresenta ao Serviço de Evidências no envio do print. O `kid` do cabeçalho aponta para o JWKS. O payload segue o schema `ProofTokenClaims`: `iss`, `aud`, `jti`, `iat`, `exp`, `session_id`, `participation_id` e `connection_id`; o serviço monta a chave do print com essas claims. `exp` é o horário-limite vigente mais 10 minutos (RN-18). Vem no primeiro heartbeat depois da aprovação ou de um reinício, e de novo quando o horário-limite muda ou a sessão é encerrada (Proposta).",
+            "description" : "Token da prova: JWT ES256 (B6) que o cliente apresenta ao Serviço de Evidências no envio do print. O `kid` do cabeçalho aponta para o JWKS. O payload segue o schema `ProofTokenClaims`: `iss`, `aud`, `jti`, `iat`, `exp`, `session_id`, `participation_id` e `connection_id`; o serviço monta a chave do print com essas claims. `exp` é o horário-limite vigente mais 10 minutos (RN-18). Vem em todo heartbeat com monitoramento autorizado, então acompanha a alteração do horário-limite; o cliente guarda o mais recente. Depois do fim, nenhum token novo: o último vale até o próprio `exp`.",
             "example" : "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImFyZ29zLTIwMjYtMTIifQ.eyJpc3MiOiJhcmdvcy1hcGkiLCJhdWQiOiJhcmdvcy1ldmlkZW5jZSIsImp0aSI6IjBlMWQyYzNiLTRhNTktNDY4Ny05NTY0LTczODI5MWEwYjFjMiIsImlhdCI6MTc5NjMwMjc1MCwiZXhwIjoxNzk2MzEwNjAwLCJzZXNzaW9uX2lkIjoiOWQ4YzdiNmEtNWY0ZS00ZDNjLThiMmEtMWYwZTlkOGM3YjZhIiwicGFydGljaXBhdGlvbl9pZCI6IjVhOGYwYzJlLTFiM2QtNGU1Zi04YTliLTBjMWQyZTNmNGE1YiIsImNvbm5lY3Rpb25faWQiOiI3YjFkM2M1ZS0yZjRhLTRiNmMtOWQ4ZS0wYTFiMmMzZDRlNWYifQ.ZXhlbXBsby1kZS1hc3NpbmF0dXJh"
           },
           "server_time" : {
@@ -5011,7 +5032,7 @@
             "$ref" : "#/components/schemas/SessionStatus"
           }
         },
-        "description" : "Estado que o cliente precisa para monitorar (T15). `blacklist` vem só quando a versão muda; `proof_token` e `hmac_key` vêm só quando o cliente ainda não os tem."
+        "description" : "Estado que o cliente precisa para monitorar (T15). `blacklist`, `proof_token` e `hmac_key` só vêm com monitoramento autorizado: sessão em andamento, participação aprovada e conexão aberta (RN-06). `blacklist` vem só quando a versão do pedido é outra; `proof_token`, em todo heartbeat autorizado; `hmac_key`, só com `has_credentials=false`."
       },
       "InitialState" : {
         "required" : [ "browser_extensions", "monitors", "network", "programs", "proxy", "vscode_extensions" ],
@@ -5087,7 +5108,7 @@
             "example" : "-FM2kVUNzUF6a94g16MCTWxpAJ__o8mIbGAGyF6YTCY"
           }
         },
-        "description" : "Chave pública. O algoritmo é definido na T15 (Q-07)."
+        "description" : "Chave pública EC P-256 da API, usada em ES256 no token da prova e na blacklist (API-Q-07)."
       },
       "JwkSet" : {
         "required" : [ "keys" ],
@@ -5610,7 +5631,7 @@
           },
           "exp" : {
             "type" : "integer",
-            "description" : "Expiração, em segundos desde 1970-01-01T00:00:00Z: horário-limite vigente mais 10 minutos (RN-18). Se a sessão terminar antes, o heartbeat entrega um token com o fim real mais 10 minutos, e a API ainda confere o prazo ao consumir `api.evidencias.recebidas`, porque um token antigo continua válido até o próprio `exp`.",
+            "description" : "Expiração, em segundos desde 1970-01-01T00:00:00Z: horário-limite vigente mais 10 minutos (RN-18). Depois do fim, a API não emite token novo (SPEC-014, Q-08): o último continua válido até o próprio `exp`, que nunca é anterior ao fim mais 10 minutos, e a API confere o prazo de 10 minutos depois do fim ao consumir `api.evidencias.recebidas` (T23).",
             "format" : "int64",
             "example" : 1796310600
           },
@@ -5644,7 +5665,7 @@
             "example" : "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
           }
         },
-        "description" : "Payload do token da prova (JWT). Proposta da revisão de 01/12; o algoritmo de assinatura segue em aberto (Q-07). O Serviço de Evidências valida a assinatura pelo JWKS, confere `aud` e `exp` e monta a chave do print com `session_id`, `participation_id` e o `evidence_id` da rota de envio."
+        "description" : "Payload do token da prova (JWT ES256, emitido pela T15; API-Q-07). Claims da revisão de 01/12. O Serviço de Evidências valida a assinatura pelo JWKS, confere `aud` e `exp` e monta a chave do print com `session_id`, `participation_id` e o `evidence_id` da rota de envio."
       },
       "ProxyInfo" : {
         "type" : "object",
@@ -6332,7 +6353,7 @@
         "properties" : {
           "items" : {
             "type" : "array",
-            "description" : "Itens do preset mais os sinais gerais, sempre ativos (RN-19).",
+            "description" : "Itens do preset mais os sinais gerais, sempre ativos (RN-19), em JSON canônico.",
             "items" : {
               "$ref" : "#/components/schemas/BlacklistItem"
             }
@@ -6344,7 +6365,7 @@
           },
           "signature" : {
             "type" : "string",
-            "description" : "Assinatura da API em base64url. Conteúdo assinado e algoritmo: T15 (Q-07).",
+            "description" : "Assinatura ES256 da API: R ‖ S (64 bytes, RFC 7518, seção 3.4) em base64url sem preenchimento.",
             "example" : "ZXhlbXBsby1kZS1hc3NpbmF0dXJh"
           },
           "version" : {
@@ -6354,7 +6375,7 @@
             "example" : 2
           }
         },
-        "description" : "Blacklist da sessão, versionada e assinada pela API (RNF-29)."
+        "description" : "Blacklist da sessão, versionada e assinada pela API (RNF-29). A assinatura ES256 cobre os bytes UTF-8 do JSON canônico (RFC 8785) de `{version, items}` (API-Q-07)."
       },
       "TimelineEntry" : {
         "required" : [ "classification", "data", "event_id", "occurred_at", "origin", "received_at", "type" ],

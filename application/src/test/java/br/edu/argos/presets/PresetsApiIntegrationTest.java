@@ -98,6 +98,9 @@ class PresetsApiIntegrationTest {
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
     registry.add(ApiHttpTest.ISSUER_PROPERTY, () -> FakeIssuer.shared().issuer());
+    registry.add(ApiHttpTest.EPHEMERAL_SECRETS_PROPERTY, () -> "true");
+    registry.add(ApiHttpTest.EVENT_CONSUMER_STARTUP_PROPERTY, () -> "false");
+    registry.add("argos.participation.presence-initial-delay", () -> "PT1H");
   }
 
   @Test

@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * Uma conexão passou a ter usuário do Windows diferente da matrícula do SUAP (RF-05, RN-05A;
  * SPEC-013, seção 7.4). Publicado uma vez por conexão, na transação do pedido, para que o módulo
- * {@code events} grave o alerta do servidor {@code windows_user_mismatch} (PT-PD-01). Só esse
+ * {@code monitoring} grave o alerta do servidor {@code windows_user_mismatch} (PT-PD-01). Só esse
  * ouvinte, síncrono, recebe o usuário do Windows; os demais eventos não o carregam.
  *
  * @param windowsUser usuário do Windows como o cliente enviou

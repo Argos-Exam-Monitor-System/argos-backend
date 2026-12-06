@@ -23,6 +23,8 @@ class IssuerRequiredTest {
     "--server.port=0",
     "--spring.main.banner-mode=off",
     "--spring.flyway.enabled=false",
+    // Chave de assinatura e segredo HMAC efêmeros: a falta do emissor continua sendo a única causa.
+    "--argos.security.allow-ephemeral-secrets=true",
     "--spring.datasource.url=jdbc:postgresql://127.0.0.1:1/argos-sem-banco",
     "--spring.datasource.username=argos",
     "--spring.datasource.password=argos",

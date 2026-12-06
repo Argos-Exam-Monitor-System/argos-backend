@@ -5,6 +5,7 @@ import br.edu.argos.sessions.api.SessionDirectory;
 import br.edu.argos.sessions.api.SessionState;
 import br.edu.argos.sessions.api.SessionView;
 import br.edu.argos.sessions.domain.Session;
+import br.edu.argos.sessions.domain.SessionStatus;
 import br.edu.argos.sessions.ports.SessionStore;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,12 +49,14 @@ class SessionDirectoryService implements SessionDirectory, ReportSessionReader {
   }
 
   private static SessionView view(Session session) {
-    var state =
-        switch (session.status()) {
-          case CREATED -> SessionState.CREATED;
-          case IN_PROGRESS -> SessionState.IN_PROGRESS;
-          case FINISHED -> SessionState.FINISHED;
-        };
-    return new SessionView(session.id(), session.teacherId(), state);
+    return new SessionView(session.id(), session.teacherId(), state(session.status()));
+  }
+
+  static SessionState state(SessionStatus status) {
+    return switch (status) {
+      case CREATED -> SessionState.CREATED;
+      case IN_PROGRESS -> SessionState.IN_PROGRESS;
+      case FINISHED -> SessionState.FINISHED;
+    };
   }
 }

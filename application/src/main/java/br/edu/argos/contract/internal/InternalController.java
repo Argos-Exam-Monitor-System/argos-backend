@@ -1,117 +1,38 @@
 package br.edu.argos.contract.internal;
 
-import br.edu.argos.contract.common.CommonDtos.UserRef;
-import br.edu.argos.contract.common.ContractEnums.ClosureType;
-import br.edu.argos.contract.common.ContractEnums.EventClassification;
-import br.edu.argos.contract.common.ContractEnums.EventOrigin;
-import br.edu.argos.contract.common.ContractEnums.EvidenceStatus;
-import br.edu.argos.contract.common.ContractEnums.ParticipationStatus;
 import br.edu.argos.contract.common.ContractRoles;
-import br.edu.argos.contract.common.ExampleContract;
 import br.edu.argos.contract.common.ExampleValues;
 import br.edu.argos.contract.internal.InternalDtos.ParticipantReportData;
-import br.edu.argos.contract.internal.InternalDtos.ReportAlert;
-import br.edu.argos.contract.internal.InternalDtos.ReportComputer;
-import br.edu.argos.contract.internal.InternalDtos.ReportEvidence;
-import br.edu.argos.contract.internal.InternalDtos.ReportParticipant;
-import br.edu.argos.contract.internal.InternalDtos.ReportSession;
 import br.edu.argos.contract.internal.InternalDtos.SessionReportData;
-import br.edu.argos.contract.internal.InternalDtos.TimelineEntry;
+import br.edu.argos.reports.api.ReportDataQueries;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 
-/** Contrato de exemplo das rotas internas do Serviço de Relatórios (T51) (SPEC-006). */
+/** Contrato das rotas internas do Serviço de Relatórios (T51) (SPEC-006). */
 @RestController
-@ExampleContract
 @RequestMapping("/api/v1/internal/sessions/{id}")
 @Tag(name = "Internal")
 @SecurityRequirement(name = ContractRoles.API_KEY_SCHEME)
 class InternalController {
 
-  static final ReportSession SESSION =
-      new ReportSession(
-          ExampleValues.SESSION,
-          ExampleValues.SESSION_TITLE,
-          ExampleValues.CLASS_GROUP,
-          "Avaliação prática de laços e funções.",
-          new UserRef(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME),
-          ExampleValues.at(ExampleValues.CREATED_AT),
-          ExampleValues.at(ExampleValues.STARTED_AT),
-          ExampleValues.at(ExampleValues.ENDED_AT),
-          ExampleValues.at(ExampleValues.DEADLINE),
-          ClosureType.deadline);
+  private final ReportDataQueries reports;
+  private final InternalReportMapper mapper;
 
-  static final ReportParticipant PARTICIPANT =
-      new ReportParticipant(
-          ExampleValues.PARTICIPANT,
-          ExampleValues.PARTICIPATION,
-          ExampleValues.REGISTRATION,
-          ExampleValues.PARTICIPANT_NAME,
-          ParticipationStatus.ended,
-          false,
-          ExampleValues.at(ExampleValues.REQUESTED_AT),
-          ExampleValues.at(ExampleValues.ENDED_AT),
-          List.of(
-              new ReportComputer(
-                  ExampleValues.COMPUTER,
-                  ExampleValues.HOSTNAME,
-                  ExampleValues.CONNECTION,
-                  ExampleValues.at(ExampleValues.REQUESTED_AT),
-                  ExampleValues.at(ExampleValues.ENDED_AT))));
-
-  static final ReportEvidence EVIDENCE =
-      new ReportEvidence(
-          ExampleValues.EVIDENCE,
-          ExampleValues.EVIDENCE_STORAGE_KEY,
-          ExampleValues.EVIDENCE_SHA256,
-          EvidenceStatus.received);
-
-  static final ReportAlert ALERT =
-      new ReportAlert(
-          ExampleValues.EVENT,
-          ExampleValues.PARTICIPANT,
-          ExampleValues.PARTICIPATION,
-          ExampleValues.CONNECTION,
-          EventOrigin.client,
-          "process_started",
-          "Programa de IA Exemplo",
-          ExampleValues.at(ExampleValues.OCCURRED_AT),
-          ExampleValues.at(ExampleValues.REVIEWED_AT),
-          ExampleValues.TEACHER,
-          EVIDENCE);
-
-  static final List<TimelineEntry> TIMELINE =
-      List.of(
-          new TimelineEntry(
-              ExampleValues.RECORD_EVENT,
-              EventOrigin.client,
-              "window_focus_changed",
-              EventClassification.record,
-              null,
-              ExampleValues.at(ExampleValues.RECORD_OCCURRED_AT),
-              ExampleValues.at(ExampleValues.RECEIVED_AT),
-              Map.of("window_title", "Documento sem título"),
-              null),
-          new TimelineEntry(
-              ExampleValues.EVENT,
-              EventOrigin.client,
-              "process_started",
-              EventClassification.alert,
-              "Programa de IA Exemplo",
-              ExampleValues.at(ExampleValues.OCCURRED_AT),
-              ExampleValues.at(ExampleValues.RECEIVED_AT),
-              Map.of("name", "iaexemplo.exe"),
-              EVIDENCE));
+  InternalController(ReportDataQueries reports, ObjectMapper json) {
+    this.reports = reports;
+    this.mapper = new InternalReportMapper(json);
+  }
 
   @GetMapping("/report-data")
   @Operation(
@@ -124,7 +45,7 @@ class InternalController {
   SessionReportData sessionReportData(
       @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
           UUID id) {
-    return new SessionReportData(SESSION, List.of(PARTICIPANT), List.of(ALERT));
+    return reports.session(id).map(mapper::session).orElseThrow(InternalController::notFound);
   }
 
   @GetMapping("/participations/{participationId}/report-data")
@@ -139,7 +60,7 @@ class InternalController {
   @ApiResponse(responseCode = "200", description = "Dados do participante.")
   @ApiResponse(
       responseCode = "404",
-      description = "Sessão inexistente ou participação de outra sessão.")
+      description = "Sessão ou participação inexistente, ou participação de outra sessão.")
   ParticipantReportData participantReportData(
       @Parameter(description = "Id da sessão.", example = ExampleValues.SESSION_ID) @PathVariable
           UUID id,
@@ -148,6 +69,13 @@ class InternalController {
               example = ExampleValues.PARTICIPATION_ID)
           @PathVariable
           UUID participationId) {
-    return new ParticipantReportData(SESSION, PARTICIPANT, List.of(ALERT), TIMELINE);
+    return reports
+        .individual(id, participationId)
+        .map(mapper::individual)
+        .orElseThrow(InternalController::notFound);
+  }
+
+  private static ResponseStatusException notFound() {
+    return new ResponseStatusException(HttpStatus.NOT_FOUND);
   }
 }

@@ -129,9 +129,12 @@ A política está na [SPEC-007](docs/specs/007-seguranca-jwt-papeis-e-erros.md):
 - Cada operação tem uma regra na matriz da seção 7.5 da spec. Nas rotas de uma sessão, o dono é
   informado pela porta `SessionOwnerLookup` (`auth :: api`). Enquanto nenhum módulo a implementar,
   essas rotas respondem 403 a todos.
-- `/api/v1/internal/**` continua fechada (403), com ou sem token, até a T51. `GET
-  /.well-known/jwks.json` é público desde a T15 e não lê o header `Authorization`; o resto de
-  `/.well-known/**` continua fechado.
+- Os dois GETs `report-data` da [T51](docs/specs/016-rotas-internas-dados-relatorio.md)
+  usam `X-API-Key` com `ARGOS_REPORT_DATA_API_KEY` e ignoram o JWT.
+  Distribua o segredo externamente ao Report em `REPORT_API_KEY`.
+  As demais rotas de `/api/v1/internal/**`, fora as da reserva de geração da T48, continuam
+  fechadas (403), com ou sem token. `GET /.well-known/jwks.json` é público desde a T15 e não lê o
+  header `Authorization`; o resto de `/.well-known/**` continua fechado.
 - `/actuator/health` é anônimo. Com o springdoc ligado (somente no profile `local`), `GET` em
   `/v3/api-docs/**` e `/swagger-ui/**` também. O restante fora de `/api/**` é negado com 403.
 - Os erros seguem o ProblemDetail publicado: 401 com `WWW-Authenticate`, 403, 400 e 422 com

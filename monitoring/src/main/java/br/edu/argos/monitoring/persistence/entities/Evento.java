@@ -1,5 +1,8 @@
 package br.edu.argos.monitoring.persistence.entities;
 
+import br.edu.argos.monitoring.api.ReportEventReader.Classification;
+import br.edu.argos.monitoring.api.ReportEventReader.Details;
+import br.edu.argos.monitoring.api.ReportEventReader.Origin;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -101,5 +104,27 @@ public class Evento {
     this.recebidoEm = recebidoEm;
     this.assinatura = assinatura;
     this.divergenciaClassificacao = divergenciaClassificacao;
+  }
+
+  public Details reportDetails() {
+    return new Details(
+        id,
+        conexaoId,
+        numeroSequencia,
+        switch (origem) {
+          case cliente -> Origin.CLIENT;
+          case servidor -> Origin.SERVER;
+        },
+        tipoEvento,
+        switch (classificacao) {
+          case registro -> Classification.RECORD;
+          case alerta -> Classification.ALERT;
+        },
+        itemBlacklist,
+        ocorridoEm,
+        recebidoEm,
+        dadosEvento,
+        analisadoEm,
+        analisadoPorId);
   }
 }

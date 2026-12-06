@@ -26,6 +26,7 @@
     <module>monitoring</module>
     <module>evidence</module>
     <module>realtime</module>
+    <module>reports</module>
     <module>application</module>
   </modules>
 
@@ -45,6 +46,11 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>reports</artifactId>
+        <version>${project.version}</version>
+      </dependency>
       <dependency>
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>

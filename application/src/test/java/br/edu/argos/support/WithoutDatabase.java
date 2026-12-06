@@ -1,6 +1,8 @@
 package br.edu.argos.support;
 
 import br.edu.argos.auth.api.UserDirectory;
+import br.edu.argos.evidence.api.ReportEvidenceReader;
+import br.edu.argos.monitoring.api.ReportEventReader;
 import br.edu.argos.monitoring.ports.ClientEventStore;
 import br.edu.argos.monitoring.ports.EventBatchPublisher;
 import br.edu.argos.monitoring.ports.ServerEventStore;
@@ -41,6 +43,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       ServerEventStore.class,
       ClientEventStore.class,
       EventBatchPublisher.class,
-      ReportGenerationReservations.class
+      ReportGenerationReservations.class,
+      ReportEventReader.class,
+      ReportEvidenceReader.class
     })
 public @interface WithoutDatabase {}

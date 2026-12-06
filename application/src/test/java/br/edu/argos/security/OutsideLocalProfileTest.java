@@ -96,7 +96,9 @@ class OutsideLocalProfileTest {
             context.getBeansWithAnnotation(RestController.class).values().stream()
                 .map(bean -> bean.getClass().getName())
                 .filter(name -> name.startsWith(CONTRACT_PACKAGE + ".")))
-        .containsExactly(ReportReservationController.class.getName());
+        .containsExactlyInAnyOrder(
+            CONTRACT_PACKAGE + ".internal.InternalController",
+            ReportReservationController.class.getName());
   }
 
   @Test

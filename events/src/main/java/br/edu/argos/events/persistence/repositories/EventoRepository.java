@@ -1,7 +1,7 @@
-package br.edu.argos.events.persistence.repositories;
+package br.edu.argos.monitoring.persistence.repositories;
 
-import br.edu.argos.events.persistence.entities.Evento;
-import br.edu.argos.events.persistence.entities.TipoClassificacaoEvento;
+import br.edu.argos.monitoring.persistence.entities.Evento;
+import br.edu.argos.monitoring.persistence.entities.TipoClassificacaoEvento;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;

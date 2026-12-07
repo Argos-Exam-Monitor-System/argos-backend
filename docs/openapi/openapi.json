@@ -661,10 +661,10 @@
     },
     "/api/v1/coordination/sessions" : {
       "get" : {
-        "description" : "**Papéis:** coordenador.\n\nTodas as sessões, de qualquer professor, inclusive em andamento, em modo consulta (RF-49, RN-11, RN-12). Nenhuma escrita é aceita pela coordenação (T28).",
+        "description" : "**Papéis:** coordenador.\n\nTodas as sessões, de qualquer professor, inclusive em andamento, em modo consulta (RF-49, RN-11, RN-12), das mais recentes para as mais antigas pela data de criação. Os filtros se somam. A coordenação lê cada sessão pelas rotas de sessão; nenhuma rota de condução aceita o coordenador em sessão de outro professor (T28).",
         "operationId" : "listAllSessions",
         "parameters" : [ {
-          "description" : "Filtra pelo professor responsável.",
+          "description" : "Filtra pelo professor responsável (`teacher.id`).",
           "in" : "query",
           "name" : "teacher_id",
           "required" : false,
@@ -673,7 +673,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "Filtra pela turma.",
+          "description" : "Filtra pela turma: igualdade sem diferenciar maiúsculas e minúsculas e sem os espaços das pontas. Vazio não filtra.",
           "in" : "query",
           "name" : "class_group",
           "required" : false,
@@ -683,7 +683,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "Início do período (data de criação da sessão, Proposta).",
+          "description" : "Início do período pela data de criação da sessão, inclusivo.",
           "in" : "query",
           "name" : "from",
           "required" : false,
@@ -692,7 +692,7 @@
             "format" : "date-time"
           }
         }, {
-          "description" : "Fim do período (data de criação da sessão, Proposta).",
+          "description" : "Fim do período pela data de criação da sessão, exclusivo. Antes de `from`: 400.",
           "in" : "query",
           "name" : "to",
           "required" : false,
@@ -2729,7 +2729,7 @@
     },
     "/api/v1/sessions" : {
       "get" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nSomente as sessões do usuário do token, inclusive para o coordenador. A visão institucional fica em /api/v1/coordination/sessions (Proposta).",
+        "description" : "**Papéis:** professor, coordenador.\n\nSomente as sessões do usuário do token, inclusive para o coordenador. A visão institucional fica em /api/v1/coordination/sessions.",
         "operationId" : "listSessions",
         "parameters" : [ {
           "description" : "Filtra pelo estado (Proposta).",

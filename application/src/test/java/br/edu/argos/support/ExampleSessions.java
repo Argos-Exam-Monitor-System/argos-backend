@@ -57,6 +57,9 @@ public final class ExampleSessions {
     lenient()
         .when(sessions.findByTeacher(any(), any(), anyInt(), anyInt()))
         .thenReturn(new SessionPage(List.of(session), 0, 50, 1, 1));
+    lenient()
+        .when(sessions.findAll(any(), anyInt(), anyInt()))
+        .thenReturn(new SessionPage(List.of(session), 0, 50, 1, 1));
     lenient().when(users.findSubject(TEACHER.id())).thenReturn(Optional.of(TestUsers.PROFESSOR_A));
     lenient().when(users.findCurrentUser()).thenReturn(Optional.of(TEACHER));
   }

@@ -20,6 +20,7 @@ import org.springframework.web.ErrorResponseException;
 final class SessionProblems {
 
   static final String PRESET_UNAVAILABLE = "preset inexistente ou excluído";
+  static final String PERIOD_ENDS_BEFORE_START = "deve ser igual ou posterior a from";
   static final String UNREGISTERED_USER =
       "Não foi possível registrar o usuário: o token não traz uma matrícula válida.";
 
@@ -39,6 +40,11 @@ final class SessionProblems {
       case AccessCodeUnavailableException unavailable ->
           new ErrorResponseException(HttpStatus.SERVICE_UNAVAILABLE);
     };
+  }
+
+  /** {@code to} antes de {@code from} na visão institucional (SPEC-023, Q-04). */
+  static ErrorResponseException periodEndsBeforeStart() {
+    return withErrors(HttpStatus.BAD_REQUEST, "to", PERIOD_ENDS_BEFORE_START);
   }
 
   private static ErrorResponseException withDetail(HttpStatus status, String detail) {

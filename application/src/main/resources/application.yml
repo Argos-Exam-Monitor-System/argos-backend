@@ -16,8 +16,10 @@ spring:
       resourceserver:
         jwt:
           # Emissor do realm (SPEC-007, seção 7.2). Obrigatório fora do profile local: sem
-          # KEYCLOAK_ISSUER_URI a aplicação não sobe. A descoberta só acontece no primeiro token.
+          # KEYCLOAK_ISSUER_URI a aplicação não sobe. Não realiza discovery remoto.
           issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          # Vazio usa o endpoint padrão do realm configurado; pode ser endereço interno autorizado.
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
   web:
     # Mensagens de validação sempre em português, independentemente do Accept-Language (SPEC-007).
     locale: pt_BR
@@ -51,6 +53,19 @@ spring:
         missing-queues-fatal: false
 
 argos:
+  metrics:
+    api-key: ${ARGOS_METRICS_API_KEY:}
+    allow-loopback: false
+  resilience:
+    sliding-window-size: 10
+    minimum-number-of-calls: 5
+    failure-rate-threshold: 50
+    wait-duration-in-open-state: PT10S
+    permitted-calls-in-half-open-state: 2
+    max-attempts: 3
+    retry-wait-duration: PT0.2S
+    connect-timeout: PT2S
+    read-timeout: PT3S
   signing:
     # Chave privada EC P-256 da API em PEM PKCS#8 (SPEC-014, Q-11). Obrigatória fora dos profiles
     # local e test; o valor fica só no ambiente.
@@ -86,13 +101,18 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       show-details: never
       show-components: never
       probes:
-        enabled: false
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
 
 # Contrato OpenAPI (SPEC-006): desligado por padrão; somente o profile local liga.
 springdoc:

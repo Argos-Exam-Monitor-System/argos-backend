@@ -47,6 +47,7 @@ class ArgosApplicationTest {
     // A cadeia da documentação só existe com o springdoc ligado.
     assertThat(context.getBeansOfType(SecurityFilterChain.class))
         .containsOnlyKeys(
+            "metricsSecurityFilterChain",
             "reportDataSecurityFilterChain",
             "reportReservationSecurityFilterChain",
             "publicKeysSecurityFilterChain",
@@ -63,7 +64,8 @@ class ArgosApplicationTest {
 
     assertThat(response.statusCode()).isEqualTo(200);
     assertThat(objectMapper.readTree(response.body()))
-        .isEqualTo(objectMapper.readTree("{\"status\":\"UP\"}"));
+        .isEqualTo(
+            objectMapper.readTree("{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}"));
     assertThat(response.headers().firstValue("X-Content-Type-Options")).contains("nosniff");
   }
 

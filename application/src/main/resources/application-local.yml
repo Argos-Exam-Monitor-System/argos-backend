@@ -26,6 +26,8 @@ springdoc:
     enabled: true
 
 argos:
+  metrics:
+    allow-loopback: true
   security:
     # Chave de assinatura e segredo HMAC efêmeros quando as variáveis faltam (SPEC-014, Q-11).
     allow-ephemeral-secrets: true

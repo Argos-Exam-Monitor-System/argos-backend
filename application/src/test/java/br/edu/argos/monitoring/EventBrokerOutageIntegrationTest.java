@@ -11,6 +11,7 @@ import br.edu.argos.support.MonitoringApi.Enrolled;
 import br.edu.argos.support.SimulatedClient;
 import br.edu.argos.support.SimulatedClient.Draft;
 import br.edu.argos.support.TestBroker;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
@@ -49,6 +50,7 @@ class EventBrokerOutageIntegrationTest {
   @LocalServerPort private int port;
 
   @Autowired private JdbcTemplate jdbc;
+  @Autowired private MeterRegistry metrics;
 
   private MonitoringApi api;
 
@@ -83,10 +85,19 @@ class EventBrokerOutageIntegrationTest {
 
     BROKER.stopApp();
     try {
+      var acceptedBefore = metrics.counter("argos.events.accepted").count();
+      var rejectedBefore = metrics.counter("argos.batches.rejected").count();
       var refused = api.events(enrolled, body);
 
       assertThat(refused.statusCode()).as(refused.body()).isEqualTo(503);
       assertThat(refused.headers().firstValue("Retry-After")).hasValue("10");
+      assertThat(metrics.counter("argos.events.accepted").count()).isEqualTo(acceptedBefore);
+      await()
+          .atMost(Duration.ofSeconds(5))
+          .untilAsserted(
+              () ->
+                  assertThat(metrics.counter("argos.batches.rejected").count())
+                      .isEqualTo(rejectedBefore + 1));
       // A API continua de pé; só o lote depende do broker (management.health.rabbit desligado).
       assertThat(api.send("GET", "/actuator/health", null, null).statusCode()).isEqualTo(200);
     } finally {
@@ -113,6 +124,7 @@ class EventBrokerOutageIntegrationTest {
     var enrolled = startedParticipation();
     var client = api.client(enrolled);
     // Um lote antes da pausa deixa um canal aberto, para a publicação não esperar a abertura.
+    var acceptedBeforeWarmup = metrics.counter("argos.events.accepted").count();
     assertThat(
             api.events(
                     enrolled,
@@ -127,12 +139,22 @@ class EventBrokerOutageIntegrationTest {
 
     HttpResponse<String> unconfirmed;
     HttpResponse<String> overloaded;
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () ->
+                assertThat(metrics.counter("argos.events.accepted").count())
+                    .isEqualTo(acceptedBeforeWarmup + 1));
+    var acceptedBeforePause = metrics.counter("argos.events.accepted").count();
+    var rejectedBeforePause = metrics.counter("argos.batches.rejected").count();
     BROKER.pause();
     try {
       var waiting = CompletableFuture.supplyAsync(() -> send(enrolled, body));
       Thread.sleep(500);
       overloaded = api.events(enrolled, body);
       unconfirmed = waiting.get(20, TimeUnit.SECONDS);
+      // Enquanto o broker está pausado, não houve consumo/commit do evento sem confirmação.
+      assertThat(metrics.counter("argos.events.accepted").count()).isEqualTo(acceptedBeforePause);
     } finally {
       BROKER.unpause();
     }
@@ -141,6 +163,12 @@ class EventBrokerOutageIntegrationTest {
     assertThat(overloaded.headers().firstValue("Retry-After")).hasValue("5");
     assertThat(unconfirmed.statusCode()).as(unconfirmed.body()).isEqualTo(503);
     assertThat(unconfirmed.headers().firstValue("Retry-After")).hasValue("10");
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () ->
+                assertThat(metrics.counter("argos.batches.rejected").count())
+                    .isEqualTo(rejectedBeforePause + 2));
 
     // Sem 202 o cliente mantém o lote e reenvia; a mensagem sem confirmação pode ter chegado,
     // e o consumo idempotente grava o evento uma vez (MQ-004, NFR-07).

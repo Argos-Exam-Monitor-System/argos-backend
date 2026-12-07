@@ -7,7 +7,7 @@
 | Identificador da spec | 023 (número da issue, como a 027 e a 028) |
 | Issue | #23 — T28 · Histórico e coordenação |
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/23 |
-| Status | EM TESTES (implementado em 07/12, sem commit; `./mvnw clean verify` local verde com 978 testes; PD P-01 a P-04 pela opção (a) e Propostas Q-01 a Q-14 aprovadas em 07/12; commit, PR, CI e revisão pendentes) |
+| Status | EM REVISÃO (PR #53 para `develop`, aberto em 07/12; `./mvnw clean verify` local verde com 978 testes; teste manual 118/118; PD P-01 a P-04 pela opção (a) e Propostas Q-01 a Q-14 aprovadas em 07/12; CI e revisão pendentes) |
 | Versão da especificação | 1.1.0 (1.0.0 aprovada em 07/12; a 1.1.0 registra a implementação) |
 | Responsável | @Nathan1227n |
 | Sprint | Sprint 8 · 05/12 |

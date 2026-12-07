@@ -319,7 +319,7 @@ Os seguintes valores constituem uma proposta inicial, sujeita à validação dos
 | Failure rate threshold | 50% |
 | Wait duration in open state | 10 segundos |
 | Permitted calls in half-open state | 2 |
-| Retry max attempts | 3, incluindo a chamada inicial |
+| Retry max attempts | 2, incluindo a chamada inicial (revisão de 07/12: com 3, o pior caso com o Keycloak travado chegava a ~15 s por requisição até o circuito abrir; com 2, ~10 s) |
 | Retry wait duration | 200 ms |
 | Connect timeout | 2 segundos |
 | Read timeout | 3 segundos |

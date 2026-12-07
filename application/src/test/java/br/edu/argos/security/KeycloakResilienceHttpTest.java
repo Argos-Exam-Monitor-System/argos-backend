@@ -99,11 +99,11 @@ class KeycloakResilienceHttpTest {
           .contains("urn:argos:problem:service-unavailable")
           .doesNotContain("Exception", "127.0.0.1");
     }
-    assertThat(ISSUER.jwksRequests() - before).isEqualTo(15);
+    assertThat(ISSUER.jwksRequests() - before).isEqualTo(10);
     assertThat(circuits.circuitBreaker("keycloak").getState()).isEqualTo(CircuitBreaker.State.OPEN);
     assertThat(circuits.circuitBreaker("minio").getState()).isEqualTo(CircuitBreaker.State.CLOSED);
     assertThat(get("/api/v1/catalog", token, null).statusCode()).isEqualTo(503);
-    assertThat(ISSUER.jwksRequests() - before).isEqualTo(15);
+    assertThat(ISSUER.jwksRequests() - before).isEqualTo(10);
     assertThat(get("/actuator/health/liveness", null, null).statusCode()).isEqualTo(200);
     var scrape = get("/actuator/prometheus", "malformado", "chave-sintetica-metricas");
     assertThat(scrape.statusCode()).isEqualTo(200);

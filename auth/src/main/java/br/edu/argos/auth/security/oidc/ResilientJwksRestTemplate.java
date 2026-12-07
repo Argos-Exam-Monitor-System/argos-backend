@@ -30,7 +30,7 @@ final class ResilientJwksRestTemplate extends RestTemplate {
       HttpMethod method,
       RequestCallback callback,
       ResponseExtractor<T> extractor) {
-    // Circuito externo: uma falha por operação lógica, após até três tentativas HTTP.
+    // Circuito externo: uma falha por operação lógica, depois das tentativas do Retry.
     // Circuito aberto rejeita antes de entrar no Retry.
     try {
       return circuit.executeSupplier(

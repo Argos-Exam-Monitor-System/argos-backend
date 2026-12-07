@@ -106,7 +106,7 @@ falha. Circuito aberto rejeita antes do Retry e não produz HTTP adicional.
 | `argos.resilience.failure-rate-threshold` | 50% | `ARGOS_RESILIENCE_FAILURE_RATE_THRESHOLD` |
 | `argos.resilience.wait-duration-in-open-state` | PT10S | `ARGOS_RESILIENCE_WAIT_DURATION_IN_OPEN_STATE` |
 | `argos.resilience.permitted-calls-in-half-open-state` | 2 | `ARGOS_RESILIENCE_PERMITTED_CALLS_IN_HALF_OPEN_STATE` |
-| `argos.resilience.max-attempts` | 3 totais | `ARGOS_RESILIENCE_MAX_ATTEMPTS` |
+| `argos.resilience.max-attempts` | 2 totais | `ARGOS_RESILIENCE_MAX_ATTEMPTS` |
 | `argos.resilience.retry-wait-duration` | PT0.2S | `ARGOS_RESILIENCE_RETRY_WAIT_DURATION` |
 | `argos.resilience.connect-timeout` | PT2S, positivo | `ARGOS_RESILIENCE_CONNECT_TIMEOUT` |
 | `argos.resilience.read-timeout` | PT3S, positivo | `ARGOS_RESILIENCE_READ_TIMEOUT` |

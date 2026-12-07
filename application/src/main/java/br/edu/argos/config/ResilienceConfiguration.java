@@ -44,7 +44,7 @@ class ResilienceConfiguration {
 
   @Bean
   RetryRegistry retryRegistry(
-      @Value("${argos.resilience.max-attempts:3}") int attempts,
+      @Value("${argos.resilience.max-attempts:2}") int attempts,
       @Value("${argos.resilience.retry-wait-duration:PT0.2S}") Duration wait) {
     var config =
         RetryConfig.custom()

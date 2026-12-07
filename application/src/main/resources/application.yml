@@ -62,7 +62,9 @@ argos:
     failure-rate-threshold: 50
     wait-duration-in-open-state: PT10S
     permitted-calls-in-half-open-state: 2
-    max-attempts: 3
+    # Tentativas totais, com a inicial. Com o Keycloak travado, o pior caso por requisição é
+    # max-attempts × (connect-timeout + read-timeout) até o circuito abrir: 2 × 5 s ≈ 10 s.
+    max-attempts: 2
     retry-wait-duration: PT0.2S
     connect-timeout: PT2S
     read-timeout: PT3S

@@ -54,6 +54,40 @@ public sealed interface DashboardUpdate {
     }
   }
 
+  /**
+   * Mensagem {@code relatorio}: pedido ({@code PENDING}) e cada mudança de estado aplicada
+   * (SPEC-022, seção 7.8, Q-10).
+   */
+  record ReportUpdate(
+      UUID reportId,
+      UUID sessionId,
+      UUID participationId,
+      ReportType type,
+      ReportStatus status,
+      Instant occurredAt)
+      implements DashboardUpdate {
+
+    public ReportUpdate {
+      Objects.requireNonNull(reportId, "reportId");
+      Objects.requireNonNull(sessionId, "sessionId");
+      Objects.requireNonNull(type, "type");
+      Objects.requireNonNull(status, "status");
+      Objects.requireNonNull(occurredAt, "occurredAt");
+    }
+  }
+
+  enum ReportType {
+    GENERAL,
+    INDIVIDUAL
+  }
+
+  enum ReportStatus {
+    PENDING,
+    PROCESSING,
+    READY,
+    FAILED
+  }
+
   enum ParticipantChange {
     REQUESTED,
     APPROVED,

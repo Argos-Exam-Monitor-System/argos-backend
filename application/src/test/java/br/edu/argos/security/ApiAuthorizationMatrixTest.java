@@ -17,10 +17,13 @@ import br.edu.argos.presets.domain.Preset;
 import br.edu.argos.presets.domain.PresetItem;
 import br.edu.argos.presets.ports.CatalogStore;
 import br.edu.argos.presets.ports.PresetStore;
+import br.edu.argos.reports.ports.ReportFiles;
+import br.edu.argos.reports.ports.ReportStore;
 import br.edu.argos.sessions.ports.SessionStore;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.ExampleEvents;
 import br.edu.argos.support.ExampleParticipations;
+import br.edu.argos.support.ExampleReports;
 import br.edu.argos.support.ExampleRequests;
 import br.edu.argos.support.ExampleSessionOwners;
 import br.edu.argos.support.ExampleSessions;
@@ -179,6 +182,8 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
   @Autowired private SessionStore sessions;
   @Autowired private ParticipationStore participations;
   @Autowired private EventQueryStore events;
+  @Autowired private ReportStore reports;
+  @Autowired private ReportFiles reportFiles;
   @Autowired private br.edu.argos.audit.persistence.AuditRepository audit;
 
   @DynamicPropertySource
@@ -219,6 +224,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     ExampleSessions.stub(sessions, users);
     ExampleParticipations.stub(participations, sessions, users);
     ExampleEvents.stub(events);
+    ExampleReports.stub(reports, reportFiles);
   }
 
   @Test

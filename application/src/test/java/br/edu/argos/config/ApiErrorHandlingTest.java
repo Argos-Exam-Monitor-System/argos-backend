@@ -9,8 +9,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.auth.api.UserSummary;
 import br.edu.argos.contract.common.ExampleValues;
+import br.edu.argos.participation.ports.ParticipationStore;
+import br.edu.argos.sessions.ports.SessionStore;
 import br.edu.argos.support.ApiHttpTest;
+import br.edu.argos.support.ExampleParticipations;
 import br.edu.argos.support.ExampleRequests;
+import br.edu.argos.support.ExampleSessions;
 import br.edu.argos.support.WithoutDatabase;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -51,6 +55,11 @@ class ApiErrorHandlingTest {
 
   /** Mock de {@code WithoutDatabase}: o preset válido chega ao caso de uso da T12. */
   @Autowired private UserDirectory users;
+
+  /** Mocks de {@code WithoutDatabase}: o pedido de relatório válido chega ao caso de uso da T27. */
+  @Autowired private SessionStore sessions;
+
+  @Autowired private ParticipationStore participations;
 
   private MockMvc mvc;
 
@@ -102,6 +111,14 @@ class ApiErrorHandlingTest {
                 "/api/v1/sessions/" + ExampleValues.SESSION_ID + "/reports",
                 "{\"type\":\"individual\"}"),
             400);
+    var general =
+        problem(
+            postJson(
+                "/api/v1/sessions/" + ExampleValues.SESSION_ID + "/reports",
+                "{\"type\":\"general\",\"participation_id\":\""
+                    + ExampleValues.PARTICIPATION_ID
+                    + "\"}"),
+            400);
     var preset =
         problem(
             postJson(
@@ -124,6 +141,9 @@ class ApiErrorHandlingTest {
         .containsExactly(
             Map.of(
                 "field", "participation_id", "message", "é obrigatório no relatório individual"));
+    assertThat(errors(general))
+        .containsExactly(
+            Map.of("field", "participation_id", "message", "não se aplica ao relatório geral"));
     assertThat(errors(preset))
         .containsExactly(
             Map.of(
@@ -147,13 +167,16 @@ class ApiErrorHandlingTest {
     var freeItem =
         "{\"name\":\"P\",\"items\":[{\"free_item\":{\"type\":\"domain_url\",\"value\":\"a.invalid\"}}]}";
 
+    ExampleSessions.stub(sessions, users);
+    ExampleParticipations.stub(participations, sessions, users);
+    when(users.registerCurrentUser())
+        .thenReturn(
+            Optional.of(new UserSummary(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME)));
+
     assertThat(
             status(
                 postJson("/api/v1/sessions/" + ExampleValues.SESSION_ID + "/reports", individual)))
         .isEqualTo(202);
-    when(users.registerCurrentUser())
-        .thenReturn(
-            Optional.of(new UserSummary(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME)));
 
     assertThat(status(postJson("/api/v1/presets", freeItem))).isEqualTo(201);
   }

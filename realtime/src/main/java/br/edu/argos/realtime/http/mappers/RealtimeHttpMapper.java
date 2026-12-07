@@ -8,9 +8,12 @@ import br.edu.argos.realtime.http.dto.SharedSchemas.EvidenceStatus;
 import br.edu.argos.realtime.http.dto.SharedSchemas.Page;
 import br.edu.argos.realtime.http.dto.SharedSchemas.ParticipantRef;
 import br.edu.argos.realtime.http.dto.SharedSchemas.ParticipationStatus;
+import br.edu.argos.realtime.http.dto.SharedSchemas.ReportStatus;
+import br.edu.argos.realtime.http.dto.SharedSchemas.ReportType;
 import br.edu.argos.realtime.http.dto.SharedSchemas.SessionStatus;
 import br.edu.argos.realtime.http.dto.StreamDtos.ParticipantChange;
 import br.edu.argos.realtime.http.dto.StreamDtos.ParticipantMessage;
+import br.edu.argos.realtime.http.dto.StreamDtos.ReportMessage;
 import br.edu.argos.realtime.http.dto.StreamDtos.SessionChange;
 import br.edu.argos.realtime.http.dto.StreamDtos.SessionMessage;
 import br.edu.argos.realtime.usecases.DashboardUpdate;
@@ -104,6 +107,16 @@ public class RealtimeHttpMapper {
                   SessionStatus.valueOf(lower(session.status())),
                   session.deadline(),
                   session.occurredAt()));
+      case DashboardUpdate.ReportUpdate report ->
+          new Message(
+              "relatorio",
+              new ReportMessage(
+                  report.reportId(),
+                  report.sessionId(),
+                  report.participationId(),
+                  ReportType.valueOf(lower(report.type())),
+                  ReportStatus.valueOf(lower(report.status())),
+                  report.occurredAt()));
     };
   }
 

@@ -7,9 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import br.edu.argos.auth.api.UserDirectory;
 import br.edu.argos.monitoring.ports.EventQueryStore;
 import br.edu.argos.participation.ports.ParticipationStore;
+import br.edu.argos.reports.ports.ReportFiles;
+import br.edu.argos.reports.ports.ReportStore;
 import br.edu.argos.sessions.ports.SessionStore;
 import br.edu.argos.support.ExampleEvents;
 import br.edu.argos.support.ExampleParticipations;
+import br.edu.argos.support.ExampleReports;
 import br.edu.argos.support.ExampleRequests;
 import br.edu.argos.support.ExampleSessionOwners;
 import br.edu.argos.support.ExampleSessions;
@@ -53,12 +56,15 @@ class SecurityTestJwtTest {
   @Autowired private UserDirectory users;
   @Autowired private ParticipationStore participations;
   @Autowired private EventQueryStore events;
+  @Autowired private ReportStore reports;
+  @Autowired private ReportFiles reportFiles;
 
   @BeforeEach
   void setUp() {
     ExampleSessions.stub(sessions, users);
     ExampleParticipations.stub(participations, sessions, users);
     ExampleEvents.stub(events);
+    ExampleReports.stub(reports, reportFiles);
     mvc =
         MockMvcBuilders.webAppContextSetup(context)
             .apply(SecurityMockMvcConfigurers.springSecurity())

@@ -59,26 +59,35 @@ mesmo objeto duas vezes cria duas publicações e, no Modulith 2.1.2 observado, 
 uma pendente, embora a auditoria fique única. Produtores publicam uma vez; a recuperação
 usa o registry. A concorrência da PK é testada separadamente com transações reais.
 
-## Pedido de relatório ainda sem produtor
+## Pedido e estado do relatório
 
-O novo JAR `reports` contém somente o contrato necessário à T52:
+O módulo `reports` publica, em `reports :: api`:
 
 ```java
 RelatorioSolicitado(UUID reportId, UUID sessionId, UUID participationId,
     Type type, UUID requestedBy, Instant requestedAt)
 // Type.general ou Type.individual; participationId obrigatório no individual.
+
+RelatorioAtualizado(UUID reportId, UUID sessionId, UUID participationId,
+    RelatorioSolicitado.Type type, Status status, Instant occurredAt)
+// Status.processing, Status.ready ou Status.failed.
 ```
 
-Nome obtido na issue #22, campos nos contratos HTTP/AMQP existentes. O produtor deverá
-registrar o solicitante autenticado, gerar um `reportId` por pedido e publicar na mesma
-transação que grava `Relatorios`. A T52 não externaliza esse evento. A externalização da
-T27 deverá preservar `report_id`, `session_id`, `participation_id`, `type`, `requested_by`
-e `requested_at` no formato [existente](messaging.md#apirelatoriosgerar).
+`RelatorioSolicitado` é publicado por `POST /api/v1/sessions/{id}/reports` na mesma
+transação que grava `Relatorios`, com `requestedBy` igual ao `Usuarios.id` de quem pediu e
+um `reportId` novo por pedido ([SPEC-022](../specs/022-relatorios-na-api.md), seção 7.2).
+Ouvintes: a auditoria (T52), a externalização em
+[`api.relatorios.gerar`](messaging.md#apirelatoriosgerar) (`reports.request-publisher`, pelo
+registro de publicações) e o stream SSE (`realtime`, mensagem `relatorio` com `pending`).
 
-Os testes `reportListenerUsesTheOfficialContractAndDeduplicatesByReportId` publicam em
-transação, verificam PostgreSQL e registry e cobrem geral/individual, reentrega e pedidos
-distintos. O teste ponta a ponta de `POST /api/v1/sessions/{id}/reports` está **BLOCKED**:
-o controller atual é `@ExampleContract` e não grava nem publica. O módulo não foi simulado.
+`RelatorioAtualizado` é publicado na transação que aplica uma mensagem de
+[`api.relatorios.concluidos`](messaging.md#apirelatoriosconcluidos) e só quando o estado muda
+(Q-10). Seu único ouvinte é o `realtime`, que envia a mensagem `relatorio` depois do commit.
+A auditoria não o registra.
+
+Os testes `reportListenerUsesTheOfficialContractAndDeduplicatesByReportId` da T52 cobrem o
+ouvinte da auditoria. O fluxo ponta a ponta do pedido, da fila e do stream está em
+`ReportsApiIntegrationTest` (SPEC-022).
 
 ## Dados persistidos
 

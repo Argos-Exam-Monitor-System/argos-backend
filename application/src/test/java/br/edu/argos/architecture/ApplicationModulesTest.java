@@ -55,7 +55,8 @@ class ApplicationModulesTest {
                     "sessions :: api",
                     "participation :: api",
                     "monitoring :: api",
-                    "evidence :: api"));
+                    "evidence :: api",
+                    "reports :: api"));
 
     for (var entry : allowedDependencies.entrySet()) {
       var modulePackage =

@@ -46,6 +46,8 @@
     <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+    <!-- Cliente S3 do MinIO no módulo reports (SPEC-022, Q-07), a mesma versão do argos-report. -->
+    <aws-sdk.version>2.59.16</aws-sdk.version>
     <!-- Avaliação tardia preserva argumentos adicionais e permite invocações sem o agente. -->
     <argLine/>
     <jacocoArgLine/>
@@ -77,6 +79,13 @@
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>
         <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-sdk.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

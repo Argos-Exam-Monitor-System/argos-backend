@@ -2,6 +2,9 @@ package br.edu.argos.auth.security.oidc;
 
 import br.edu.argos.auth.api.CurrentUser;
 import br.edu.argos.auth.api.Role;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.retry.RetryRegistry;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,8 +23,27 @@ class KeycloakSecurityConfiguration {
 
   @Bean
   JwtDecoder jwtDecoder(
-      @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri) {
-    return new IssuerJwtDecoder(issuerUri);
+      @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri,
+      @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri,
+      @Value("${argos.resilience.connect-timeout:PT2S}") Duration connectTimeout,
+      @Value("${argos.resilience.read-timeout:PT3S}") Duration readTimeout,
+      CircuitBreakerRegistry circuits,
+      RetryRegistry retries) {
+    org.springframework.util.Assert.isTrue(
+        connectTimeout.isPositive(), "Connect timeout deve ser positivo.");
+    org.springframework.util.Assert.isTrue(
+        readTimeout.isPositive(), "Read timeout deve ser positivo.");
+    var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+    factory.setConnectTimeout(connectTimeout);
+    factory.setReadTimeout(readTimeout);
+    var rest =
+        new ResilientJwksRestTemplate(
+            factory, circuits.circuitBreaker("keycloak"), retries.retry("keycloak"));
+    var configuredJwks =
+        jwkSetUri.isBlank()
+            ? issuerUri.replaceAll("/+$", "") + "/protocol/openid-connect/certs"
+            : jwkSetUri;
+    return new IssuerJwtDecoder(issuerUri, configuredJwks, rest);
   }
 
   @Bean

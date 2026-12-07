@@ -87,7 +87,10 @@ O profile `local` escuta em `127.0.0.1:8080`. A porta `8081` é usada pelo Keycl
 curl -i http://127.0.0.1:8080/actuator/health
 ```
 
-Resposta saudável: HTTP 200 e `{"status":"UP"}`. Somente `health` está exposto pelo Actuator; detalhes e componentes ficam ocultos.
+Resposta saudável: HTTP 200, `status=UP` e grupos `liveness`/`readiness`. O Actuator expõe
+somente `health` e `prometheus`; detalhes e componentes ficam ocultos. O scrape exige chave
+própria em produção e permite loopback no profile local. Veja [métricas e resiliência](docs/observability.md)
+e o [roteiro do Insomnia da T35](docs/testing/020-insomnia.md).
 
 Os profiles são:
 
@@ -144,8 +147,10 @@ A política está na [SPEC-007](docs/specs/007-seguranca-jwt-papeis-e-erros.md):
 
 O emissor vem de `KEYCLOAK_ISSUER_URI`. No profile `local`, o padrão é
 `http://localhost:8081/realms/argos-dev` (Keycloak do `argos-infra`). Fora dele a variável é
-obrigatória, e a aplicação não sobe sem ela. A API sobe com o Keycloak fora do ar: a configuração e as chaves só são
-buscadas no primeiro token. O `iss` do token segue o endereço usado no login. Faça o login da
+obrigatória, e a aplicação não sobe sem ela. A API sobe com o Keycloak fora do ar: não faz
+discovery e só consulta o JWKS configurado quando precisa de uma chave. `KEYCLOAK_JWK_SET_URI`
+permite configurar esse endereço; vazio usa o endpoint de certs do realm do emissor. A validação
+do issuer permanece obrigatória. O transporte tem Retry/Circuit Breaker e o cache padrão é preservado. O `iss` do token segue o endereço usado no login. Faça o login da
 dashboard por `localhost`, e não por `127.0.0.1`: um token emitido para
 `http://127.0.0.1:8081/realms/argos-dev` é recusado com 401 pela configuração padrão. Se precisar
 usar outro endereço, ajuste `KEYCLOAK_ISSUER_URI` para o mesmo valor do `iss`.

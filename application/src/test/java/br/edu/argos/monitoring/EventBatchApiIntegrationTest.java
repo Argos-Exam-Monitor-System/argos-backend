@@ -8,6 +8,7 @@ import static org.awaitility.Awaitility.await;
 
 import br.edu.argos.monitoring.api.AlertaGerado;
 import br.edu.argos.monitoring.api.PrintRegistrado;
+import br.edu.argos.monitoring.api.RegistroGravado;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
 import br.edu.argos.support.MonitoringApi;
@@ -15,6 +16,7 @@ import br.edu.argos.support.MonitoringApi.Enrolled;
 import br.edu.argos.support.SimulatedClient;
 import br.edu.argos.support.SimulatedClient.Draft;
 import br.edu.argos.support.TestBroker;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -37,13 +39,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -79,6 +84,9 @@ class EventBatchApiIntegrationTest {
   @Autowired private JdbcTemplate jdbc;
   @Autowired private PublishedEvents published;
   @Autowired private RabbitListenerEndpointRegistry listeners;
+  @Autowired private MeterRegistry metrics;
+  @Autowired private ApplicationEventPublisher applicationEvents;
+  @Autowired private PlatformTransactionManager transactions;
 
   private MonitoringApi api;
 
@@ -154,6 +162,104 @@ class EventBatchApiIntegrationTest {
     if (!container.isRunning()) {
       container.start();
     }
+  }
+
+  @Test
+  void businessCountersFollowNewCommittedEventsAndIgnoreRedelivery() throws Exception {
+    var enrolled = startedParticipation(PRESET_NO_AI);
+    var client = api.client(enrolled);
+    var accepted = metrics.counter("argos.events.accepted");
+    var alerts = metrics.counter("argos.alerts.generated");
+    var acceptedBefore = accepted.count();
+    var alertsBefore = alerts.count();
+    var body =
+        SimulatedClient.batch(
+            client.signed(1, Draft.record("window_focus_changed", Map.of("window_title", "Prova"))),
+            client.signed(2, Draft.alert("network_changed", null, Map.of())));
+    assertThat(api.events(enrolled, body).statusCode()).isEqualTo(202);
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () -> {
+              assertThat(accepted.count()).isEqualTo(acceptedBefore + 2);
+              assertThat(alerts.count()).isEqualTo(alertsBefore + 1);
+            });
+    assertThat(api.events(enrolled, body).statusCode()).isEqualTo(202);
+    // Aguarda um evento posterior: garante que o reenvio já foi consumido na mesma conexão.
+    var next =
+        SimulatedClient.batch(client.signed(3, Draft.record("monitoring_stopped", Map.of())));
+    assertThat(api.events(enrolled, next).statusCode()).isEqualTo(202);
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(() -> assertThat(accepted.count()).isEqualTo(acceptedBefore + 3));
+    assertThat(alerts.count()).isEqualTo(alertsBefore + 1);
+    for (var name :
+        List.of("argos.events.accepted", "argos.alerts.generated", "argos.batches.rejected")) {
+      assertThat(metrics.get(name).counter().getId().getTags()).isEmpty();
+    }
+  }
+
+  @Test
+  void rolledBackOrNonTransactionalNotificationsDoNotIncrementCounters() {
+    var accepted = metrics.counter("argos.events.accepted").count();
+    var alerts = metrics.counter("argos.alerts.generated").count();
+    var id = UUID.randomUUID();
+    var at = Instant.now();
+    var alert =
+        new AlertaGerado(
+            id,
+            id,
+            id,
+            id,
+            AlertaGerado.Origin.CLIENT,
+            "network_changed",
+            false,
+            null,
+            null,
+            null,
+            at,
+            at);
+    var record =
+        new RegistroGravado(
+            id, id, id, id, AlertaGerado.Origin.CLIENT, "monitoring_started", at, at);
+    new TransactionTemplate(transactions)
+        .executeWithoutResult(
+            status -> {
+              applicationEvents.publishEvent(alert);
+              applicationEvents.publishEvent(record);
+              assertThat(metrics.counter("argos.events.accepted").count()).isEqualTo(accepted);
+              status.setRollbackOnly();
+            });
+    applicationEvents.publishEvent(alert);
+    applicationEvents.publishEvent(record);
+    assertThat(metrics.counter("argos.events.accepted").count()).isEqualTo(accepted);
+    assertThat(metrics.counter("argos.alerts.generated").count()).isEqualTo(alerts);
+  }
+
+  @Test
+  void refusedBatchIsCountedOnceAndAuthenticationFailuresAreExcluded() throws Exception {
+    var enrolled = startedParticipation(PRESET_NO_AI);
+    var client = api.client(enrolled);
+    var counter = metrics.counter("argos.batches.rejected");
+    var before = counter.count();
+    var accepted = metrics.counter("argos.events.accepted").count();
+    var body =
+        SimulatedClient.batch(
+            client.signed(1, Draft.record("monitoring_started", Map.of()).at(Instant.EPOCH)),
+            client.signed(2, Draft.record("monitoring_stopped", Map.of()).at(Instant.EPOCH)));
+    assertThat(api.events(enrolled, body).statusCode()).isEqualTo(422);
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(() -> assertThat(counter.count()).isEqualTo(before + 1));
+    assertThat(api.events(enrolled, "{\"events\":[]}").statusCode()).isEqualTo(400);
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(() -> assertThat(counter.count()).isEqualTo(before + 2));
+    assertThat(api.send("POST", enrolled.eventsPath(), null, body).statusCode()).isEqualTo(401);
+    assertThat(metrics.counter("argos.events.accepted").count()).isEqualTo(accepted);
+    assertThat(counter.count()).isEqualTo(before + 2);
+    assertThat(api.send("GET", "/api/v1/catalog", null, null).statusCode()).isEqualTo(401);
+    assertThat(counter.count()).isEqualTo(before + 2);
   }
 
   // ---------------------------------------------------------------- CT-055, MQ-001, NFR-19

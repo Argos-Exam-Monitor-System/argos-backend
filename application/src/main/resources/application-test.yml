@@ -26,3 +26,11 @@ argos:
   security:
     # Chave de assinatura e segredo HMAC efêmeros quando as variáveis faltam (SPEC-014, Q-11).
     allow-ephemeral-secrets: true
+
+# Este profile não possui DataSource; readiness de produção continua incluindo db.
+management:
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState

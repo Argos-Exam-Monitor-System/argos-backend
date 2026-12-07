@@ -96,3 +96,12 @@ Maven garante disponibilidade no classpath e detecta ciclos entre projetos. Modu
 A porta `SessionOwnerLookup` de `auth :: api` (SPEC-007) é implementada pelo módulo dono de cada recurso; a da sessão está em `sessions` desde a T13 (SPEC-011) e a da participação em `participation` desde a T14 (SPEC-013). `sessions`, `participation` e `evidence` podem implementá-la pela matriz atual. `monitoring` não pode, porque não depende de `auth`: a T21 decide entre um adaptador em `application`, que usa `monitoring :: api`, e ampliar a matriz com uma ADR. Em `reports`, a T51 usa `auth :: api` para projetar usuários. A porta de propriedade dos relatórios públicos cabe à T27.
 
 Use APIs públicas ou eventos internos conforme o fluxo; coloque eventos consumidos por outros módulos no contrato `api` do publicador. Não publique entidades de persistência ou DTOs HTTP como contratos intermodulares. Nenhum broker externo é necessário para a comunicação interna do monólito.
+
+### Instrumentação T35 (SPEC-020)
+
+`monitoring` acrescenta `micrometer-core`, `spring-webmvc` e `jakarta.servlet-api`
+(provided) para contadores pós-commit e interceptor de recusas. `auth` acrescenta
+Resilience4j core (`circuitbreaker`, `retry`) exclusivamente no transporte de JWKS.
+`application` compõe os registries, binders e o acesso ao scrape; declara
+`micrometer-registry-prometheus` e `resilience4j-micrometer`. Nenhuma aresta entre
+módulos foi adicionada. Não existe adapter MinIO no backend atual.

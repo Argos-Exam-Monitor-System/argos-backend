@@ -25,6 +25,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
@@ -41,9 +42,12 @@ public final class FakeIssuer implements AutoCloseable {
   private static FakeIssuer shared;
 
   private final int port;
-  private final RSAKey key;
+  private volatile RSAKey key;
   private final RSAKey otherKey;
   private HttpServer server;
+  private volatile int jwksStatus = 200;
+  private final AtomicInteger jwksRequests = new AtomicInteger();
+  private final AtomicInteger transientFailures = new AtomicInteger();
 
   private FakeIssuer(int port) {
     this.port = port;
@@ -86,7 +90,14 @@ public final class FakeIssuer implements AutoCloseable {
                     + "/protocol/openid-connect/certs\"}"));
     server.createContext(
         REALM_PATH + "/protocol/openid-connect/certs",
-        exchange -> respond(exchange, new JWKSet(key.toPublicJWK()).toString()));
+        exchange -> {
+          jwksRequests.incrementAndGet();
+          var status =
+              transientFailures.getAndUpdate(value -> Math.max(0, value - 1)) > 0
+                  ? 503
+                  : jwksStatus;
+          respond(exchange, status, new JWKSet(key.toPublicJWK()).toString());
+        });
     server.start();
     return this;
   }
@@ -94,6 +105,32 @@ public final class FakeIssuer implements AutoCloseable {
   public String issuer() {
     var actualPort = server == null ? port : server.getAddress().getPort();
     return "http://127.0.0.1:" + actualPort + REALM_PATH;
+  }
+
+  /** Rotação sintética: o token seguinte exige uma chave que o decoder ainda não conhece. */
+  public void rotateKey() {
+    try {
+      key =
+          new RSAKeyGenerator(2048)
+              .keyID(UUID.randomUUID().toString())
+              .keyUse(KeyUse.SIGNATURE)
+              .algorithm(JWSAlgorithm.RS256)
+              .generate();
+    } catch (JOSEException exception) {
+      throw new IllegalStateException(exception);
+    }
+  }
+
+  public void jwksStatus(int status) {
+    jwksStatus = status;
+  }
+
+  public void failNextJwksRequests(int count) {
+    transientFailures.set(count);
+  }
+
+  public int jwksRequests() {
+    return jwksRequests.get();
   }
 
   /** Access token válido, como o Keycloak emite. */
@@ -146,7 +183,9 @@ public final class FakeIssuer implements AutoCloseable {
   private static String sign(JWTClaimsSet claims, RSAKey signingKey) {
     try {
       var jwt =
-          new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(KEY_ID).build(), claims);
+          new SignedJWT(
+              new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signingKey.getKeyID()).build(),
+              claims);
       jwt.sign(new RSASSASigner(signingKey));
       return jwt.serialize();
     } catch (JOSEException exception) {
@@ -167,9 +206,13 @@ public final class FakeIssuer implements AutoCloseable {
   }
 
   private static void respond(HttpExchange exchange, String body) throws IOException {
+    respond(exchange, 200, body);
+  }
+
+  private static void respond(HttpExchange exchange, int status, String body) throws IOException {
     var bytes = body.getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/json");
-    exchange.sendResponseHeaders(200, bytes.length);
+    exchange.sendResponseHeaders(status, bytes.length);
     try (var output = exchange.getResponseBody()) {
       output.write(bytes);
     }

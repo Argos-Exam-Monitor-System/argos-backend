@@ -18,6 +18,7 @@ import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
@@ -35,6 +36,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @Inherited
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
+@TestPropertySource(
+    properties = "management.endpoint.health.group.readiness.include=readinessState")
 @MockitoBean(
     types = {
       UserDirectory.class,

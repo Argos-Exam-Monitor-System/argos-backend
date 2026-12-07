@@ -194,6 +194,25 @@ Com o broker fora, a API sobe e responde normalmente; só o lote de eventos rece
 consumidor, os limites de publicação e o prazo das lacunas de sequência ficam em
 `argos.monitoring.*` no `application.yml`.
 
+Desde a T27 ([SPEC-022](docs/specs/022-relatorios-na-api.md)), a API também publica o pedido de
+relatório em `api.relatorios.gerar` e consome `api.relatorios.concluidos`. Com o broker fora, o
+`POST /sessions/{id}/reports` continua respondendo `202`: o pedido fica no registro de
+publicações e é reenviado quando o broker volta. As esperas e o reenvio ficam em
+`argos.reports.*`.
+
+### MinIO
+
+O download do relatório (`GET /api/v1/reports/{id}/download`) lê o PDF no bucket de relatórios
+do MinIO do `argos-infra` com o usuário de leitura da API (política `argos-api-read`). Sem
+endpoint ou credenciais, a API sobe e só o download responde `503` com `Retry-After`.
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `MINIO_ENDPOINT` | vazio | URL da API S3 do MinIO, por exemplo `http://127.0.0.1:9000`. |
+| `MINIO_API_ACCESS_KEY` | vazio | Usuário de leitura da API no MinIO. |
+| `MINIO_API_SECRET_KEY` | vazio | Senha desse usuário; nunca versionada. |
+| `MINIO_REPORTS_BUCKET` | `argos-relatorios` | Bucket dos PDFs. |
+
 ## Build, testes e qualidade
 
 ```bash
@@ -215,7 +234,7 @@ Testes em `application`:
 - `ContractNamingTest`: confere snake_case nos componentes dos DTOs de contrato e nos valores dos enums, sem subir o contexto.
 - `ApiAuthorizationMatrixTest`: percorre todas as operações de `docs/openapi/openapi.json` e falha se alguma não tiver regra. Para cada uma, chama sem token, com seis tokens inválidos, com token sem papel do ARGOS e como participante, professor dono, outro professor, coordenador e coordenador dono, e confere o status e o ProblemDetail publicado. Usa um emissor OIDC falso (`FakeIssuer`, sem Keycloak), as portas reais da sessão e da participação sobre mocks (`ExampleSessions` e `ExampleParticipations`) e portas falsas para os demais recursos, todos do professor A.
 - `SecurityTestJwtTest`: os papéis da issue #7 com o `jwt()` do `spring-security-test` (sem assinatura) e as authorities do conversor real: CT-002, CT-069, CT-091, CT-092, CT-093, NFR-02, TRN-11 e TRN-12 em rotas de exemplo.
-- `SessionOwnershipFailClosedTest`: só a sessão (T13) e a participação (T14) têm `SessionOwnerLookup`; as 4 rotas de evento, relatório e evidência negam a todos.
+- `SessionOwnershipFailClosedTest`: só a sessão (T13), a participação (T14), o evento (T21) e o relatório (T27) têm `SessionOwnerLookup`; a rota da evidência nega a todos.
 - `IdentityProviderUnavailableTest`: com o emissor fora do ar, a aplicação sobe, o health responde e o token recebe 503; quando o emissor volta, o token é aceito.
 - `CurrentUserTest`: usuário autenticado de `auth :: api` (sub, matrícula e papéis efetivos).
 - `ApiErrorHandlingTest`: 400 por validação (campos em snake_case e mensagens em português), corpo ilegível, parâmetros inválidos, e 404, 409, 422 e 500 de um controller de teste, comparados com os exemplos do `openapi.json`.
@@ -224,6 +243,7 @@ Testes em `application`:
 - `PresetsApiIntegrationTest`: casos da T12 (CT-008 a CT-011, CT-075, CT-076, CT-109, CT-110, DER-010 e TRN-20) com PostgreSQL via Testcontainers, servidor HTTP real e o emissor OIDC falso ([SPEC-010](docs/specs/010-catalogo-e-presets.md)). `PresetTest` e `FreeItemValueTest` cobrem o domínio e o formato dos itens livres.
 - `SessionsApiIntegrationTest`: casos da T13 (CT-012 a CT-016, CT-018, CT-019, DER-003, DER-009, TRN-07 e TRN-19, além do dono real da sessão) com PostgreSQL via Testcontainers, servidor HTTP real e o emissor OIDC falso ([SPEC-011](docs/specs/011-sessoes-ciclo-de-vida.md)). `SessionTest` e `AccessCodeTest` cobrem os estados, o limite de 4 h e o código.
 - `ParticipationApiIntegrationTest`: casos da T14 (CT-004 a CT-007, CT-014, CT-015, CT-024 a CT-029, CT-079, CT-092, CT-108, DER-002, DER-004, TRN-02 a TRN-04 e o fim das participações com a sessão) com PostgreSQL via Testcontainers, servidor HTTP real e o emissor OIDC falso ([SPEC-013](docs/specs/013-participacao-ingresso.md)). `ParticipationTest` e `WindowsUserTest` cobrem os estados e a comparação do usuário do Windows.
+- `ReportsApiIntegrationTest`: casos da T27 (CT-063 a CT-065, CT-085, MQ-006, MQ-012, RPT-005 a RPT-008 do lado da API, NFR-16 e DER-011 na borda, além do recibo da reserva, da DLQ e do download) com PostgreSQL, RabbitMQ e MinIO via Testcontainers; o teste faz o papel do Serviço de Relatórios ([SPEC-022](docs/specs/022-relatorios-na-api.md)). O MinIO é construído com o CLI do Docker a partir de uma cópia do `minio/Dockerfile` do argos-infra (`MinioDockerfileCopyTest`); o primeiro build compila o MinIO e leva alguns minutos. `ReportTest` cobre a tabela de transições.
 - `WithoutDatabase` (suporte): nos contextos do profile `test`, que sobem sem banco, troca as portas que dependem do banco por mocks.
 
 Execute o teste de integração (e todos os módulos necessários do reactor) com Docker disponível:
@@ -404,11 +424,11 @@ O POM raiz é pai/agregador (`packaging=pom`). Há dez projetos filhos:
 | `participation` | Pedido de ingresso, participantes, computadores, aprovação e recusa, ingresso tardio, novo pedido após recusa, saída voluntária e fim das participações com a sessão, com os eventos `IngressoSolicitado`, `ParticipanteAprovado`, `ParticipanteRecusado`, `ParticipanteSaiu` e `UsuarioWindowsDivergente` (T14, [SPEC-013](docs/specs/013-participacao-ingresso.md)). |
 | `monitoring` | Lote de eventos do cliente (`POST /api/v1/connections/{id}/events`), publicação confirmada e consumo de `api.eventos.processar`, gravação idempotente, cadeia de HMAC, lacunas de sequência, reaplicação da blacklist, eventos do servidor (`event_chain_broken`, `client_restarted_offline`) e os eventos internos `AlertaGerado` e `PrintRegistrado` (T20, [SPEC-015](docs/specs/015-eventos-recepcao-fila-e-alertas.md)). Grava também os eventos do servidor da participação e da presença (T14, T15). Era `events` até a T20 (B3). |
 | `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
-| `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
+| `realtime` | Atualizações da dashboard por SSE, consulta de eventos e alerta analisado (T21, [SPEC-018](docs/specs/018-sse-por-sessao-e-alerta-analisado.md)); mensagem `relatorio` desde a T27. |
 | `audit` | Ouvintes transacionais, tabela `auditoria` e `GET /api/v1/audit` restrito ao coordenador ([SPEC-027](docs/specs/027-modulo-auditoria.md)). |
-| `reports` | Apenas o contrato `RelatorioSolicitado` da T27 para consumo pela auditoria; produtor e geração pendentes. |
+| `reports` | Dados internos dos relatórios (T51, [SPEC-016](docs/specs/016-rotas-internas-dados-relatorio.md)); pedido, estado e download, publicação em `api.relatorios.gerar`, consumo de `api.relatorios.concluidos` e leitura do PDF no MinIO (T27, [SPEC-022](docs/specs/022-relatorios-na-api.md)). |
 
-Os nove módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor. `reports` consome as APIs de `auth`, `sessions`, `participation`, `monitoring` e `evidence` (SPEC-016), e `audit` consome `sessions :: api`, `participation :: api` e `reports :: api` (SPEC-027). `application` depende dos nove e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
+Os nove módulos funcionais são JARs comuns. As dependências Maven entre eles são `presets → auth` (SPEC-010) e `sessions → auth` e `sessions → presets` (SPEC-011), `participation → auth`, `participation → sessions` e `monitoring → participation` (SPEC-013) e `monitoring → sessions` (SPEC-014), sempre pelo `api` do fornecedor. `reports` consome as APIs de `auth`, `sessions`, `participation`, `monitoring` e `evidence` (SPEC-016), `realtime` consome também `reports :: api` (SPEC-022), e `audit` consome `sessions :: api`, `participation :: api` e `reports :: api` (SPEC-027). `application` depende dos nove e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
 
 O package base é `br.edu.argos`. Cada módulo expõe exclusivamente `<modulo>.api`, marcado com `@NamedInterface("api")`. Os packages raiz possuem `@ApplicationModule` fechado e `allowedDependencies` limitado a `outroModulo :: api`. A descoberta `explicitly-annotated`, configurada no YAML, evita que `br.edu.argos.config` seja considerado um sétimo módulo funcional.
 

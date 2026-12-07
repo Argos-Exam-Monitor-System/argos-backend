@@ -124,12 +124,23 @@ aberto. Um aviso que chega antes do evento é guardado e completado depois (EVD-
 
 ## `api.relatorios.gerar`
 
-O contrato Java interno `reports :: api` (`RelatorioSolicitado`, issue #22) e seu consumo
-pela T52 estão em [eventos de aplicação](application-events.md). A T52 não implementa
-publicação no RabbitMQ nem o produtor HTTP da T27.
+O pedido nasce do evento interno `RelatorioSolicitado` de `reports :: api` (issue #22,
+[eventos de aplicação](application-events.md)), publicado na mesma transação que grava
+`Relatorios`.
 
+A API publica esta mensagem quando registra o pedido de `POST /api/v1/sessions/{id}/reports`
+([SPEC-022](../specs/022-relatorios-na-api.md), seção 7.6, P-03):
 
-A API publica esta mensagem quando registra o pedido de `POST /api/v1/sessions/{id}/reports`.
+- Depois do commit, fora da requisição, por um `@ApplicationModuleListener` com id
+  `reports.request-publisher` no registro de publicações do Spring Modulith. A resposta `202`
+  não espera o broker (RNF-16).
+- Exchange `argos.api`, chave `api.relatorios.gerar`, `mandatory`, persistente,
+  `content_type = application/json` e `message_id` igual ao `report_id`.
+- O listener espera a confirmação do broker por até 5 s. Sem confirmação, com a mensagem
+  devolvida ou com o broker fora, a publicação fica incompleta no registro e é reenviada a cada
+  30 s, quando tem mais de 30 s (Q-13). Um reenvio depois de uma confirmação perdida pode
+  duplicar a mensagem; o Serviço de Relatórios é idempotente por `report_id`.
+
 O Serviço de Relatórios busca os dados nas rotas internas da API com a API key (T51) e lê
 os prints no MinIO pela `storage_key` que essas rotas devolvem.
 
@@ -161,10 +172,31 @@ revisão de 01/12/2026 (Q-03), porque CT-065 e RPT-005 exigem esse estado.
 | `status` | Quando | Campos adicionais |
 | --- | --- | --- |
 | `processing` | Ao começar a gerar. | — |
-| `ready` | PDF gravado em `relatorios/{sessao}/{relatorio}.pdf` (chave: **Proposta**). | `storage_key`, `sha256`, `pages` |
+| `ready` | PDF gravado em `relatorios/{sessao}/{relatorio}.pdf`, a chave exigida pela reserva de geração (`0612-reservas`). | `storage_key`, `sha256`, `pages` |
 | `failed` | Na última das três tentativas, antes de a mensagem ir para a DLQ. | `error` |
 
 A API atualiza o relatório e avisa a dashboard pela mensagem SSE `relatorio` (MQ-012).
+
+**Recibo da reserva** ([SPEC-022](../specs/022-relatorios-na-api.md), seção 7.7, P-02): o
+`ready` e o `failed` autorizados pela reserva de geração (`0612-reservas`) trazem o recibo da
+conclusão no header AMQP `receipt` (UUID). A API confere o recibo com
+`reservas_geracao_relatorio` antes de aplicar a mensagem:
+
+- `ready` exige o recibo de uma conclusão `ready` e `storage_key`, `sha256` e `pages` iguais
+  aos da finalização registrada.
+- `failed` com recibo exige o de uma conclusão `failed`.
+- `failed` sem recibo só vale enquanto a reserva não começou a finalizar nem concluiu (por
+  exemplo, a mensagem recusada pelo Serviço de Relatórios antes de reservar).
+- `processing` não tem recibo.
+
+**Consumo pela API** (Q-08, Q-09): dois consumidores, `prefetch` 1, ack manual depois do
+commit e o relatório travado (`FOR UPDATE`) durante a transação. `processing` grava
+`processamento_iniciado_em`; `ready` grava `gerado_em`, `storage_key`, `sha256` e `paginas`;
+`failed` grava `mensagem_erro` (até 500 caracteres; sem `error`, "Não foi possível gerar o
+relatório."). Campos desconhecidos são ignorados. Mensagem ilegível, de relatório
+inexistente, com `storage_key` diferente da esperada ou com recibo que não confere vai direto
+para `api.relatorios.concluidos.dlq` (`nack` sem `requeue`). Falha transitória espera 5 s e
+15 s antes do `nack` com `requeue`.
 
 **O status só anda para frente** (revisão de 02/12/2026): `pending` → `processing` →
 `ready` ou `failed`. Uma mensagem que levaria o relatório para trás é ignorada e confirmada

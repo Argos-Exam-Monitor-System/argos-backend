@@ -7,7 +7,7 @@
 | Identificador da spec | 022 |
 | Issue | #22 — T27 · Relatórios na API |
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/22 |
-| Status | EM TESTES (implementado em 06/12; `./mvnw clean verify` verde, seção 12; teste manual contra o Compose executado em 06/12; falta a revisão da equipe. PD P-02 a P-04 decididas pela opção (a) e Propostas Q-01 a Q-16 aprovadas pelo responsável em 06/12; a P-01 deixou de existir com a integração do PR #49 em 06/12) |
+| Status | EM REVISÃO (implementado em 06/12; `./mvnw clean verify` verde, seção 12; teste manual contra o Compose executado em 06/12; PR #51 aberto para o `develop` e decisões no argos-infra PR #56, aguardando revisão. PD P-02 a P-04 decididas pela opção (a) e Propostas Q-01 a Q-16 aprovadas pelo responsável em 06/12; a P-01 deixou de existir com a integração do PR #49 em 06/12) |
 | Versão da especificação | 1.0.0 (aprovada em 06/12; 0.1.0 sobre o `develop` `553db07`; a 0.2.0 passa para `01b0f3b`, com a T21 e a T54 integradas, o PR #10 do argos-report integrado e as decisões `0612-*` do argos-infra) |
 | Responsável | @Nathan1227n |
 | Sprint | Sprint 8 · 05/12 |
@@ -470,8 +470,8 @@ real (`main` do argos-report) entra no teste manual contra o Compose.
 | Q-16 · Logs só com ids e estados; `error` completo só em `debug` (7.11) | Proposta | Privacidade | APROVADA em 06/12 |
 | PR #49 (T21) e PR #48 (T54) | Dependência | Stream SSE e troca de computador | INTEGRADOS em 06/12 |
 | argos-report PR #10 (T48) | Dependência | Serviço real para o teste manual e o "testado contra a peça real"; manda o header `receipt` (P-02) | INTEGRADO no `main` do argos-report em 06/12 |
-| argos-infra (T34) | Dependência | Variáveis do MinIO no serviço `api` do `compose.prod.yaml` (Q-07); as chaves internas já estão lá (`0612-chaves-internas`) | A ABRIR |
-| Registro no argos-infra | Documentação | Depois da aprovação: PD e Propostas no `decisoes.md` (prefixo `022`) e o header `receipt` no contrato das filas, com revisão do Murilo e do Ayrton | A FAZER |
+| argos-infra (T34) | Dependência | Variáveis do MinIO no serviço `api` do `compose.prod.yaml` (Q-07); as chaves internas já estão lá (`0612-chaves-internas`) | ABERTO no argos-infra PR #56 |
+| Registro no argos-infra | Documentação | Depois da aprovação: PD e Propostas no `decisoes.md` (prefixo `022`) e o header `receipt` no contrato das filas, com revisão do Murilo e do Ayrton | ABERTO no argos-infra PR #56 (decisões `022-*`; o header `receipt` está no `messaging.md` do backend, que é o contrato das filas); falha do argos-report com o MinIO fora em argos-report#13 |
 | T30 (dashboard) | Consumidor | Tela de relatórios, `fetch` com blob no download (`API-R-01`) | Registrado |
 
 ## 12. Registro de implementação e validação

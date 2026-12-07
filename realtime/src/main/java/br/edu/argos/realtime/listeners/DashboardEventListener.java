@@ -15,9 +15,14 @@ import br.edu.argos.realtime.ports.DashboardPublisher;
 import br.edu.argos.realtime.usecases.DashboardUpdate;
 import br.edu.argos.realtime.usecases.DashboardUpdate.ParticipantChange;
 import br.edu.argos.realtime.usecases.DashboardUpdate.ParticipationStatus;
+import br.edu.argos.realtime.usecases.DashboardUpdate.ReportStatus;
+import br.edu.argos.realtime.usecases.DashboardUpdate.ReportType;
+import br.edu.argos.realtime.usecases.DashboardUpdate.ReportUpdate;
 import br.edu.argos.realtime.usecases.DashboardUpdate.SessionChange;
 import br.edu.argos.realtime.usecases.DashboardUpdates;
 import br.edu.argos.realtime.usecases.SessionLanes;
+import br.edu.argos.reports.api.RelatorioAtualizado;
+import br.edu.argos.reports.api.RelatorioSolicitado;
 import br.edu.argos.sessions.api.CodigoRegenerado;
 import br.edu.argos.sessions.api.HorarioLimiteAlterado;
 import br.edu.argos.sessions.api.SessaoEncerrada;
@@ -215,6 +220,46 @@ class DashboardEventListener {
     dispatch(
         event.sessionId(),
         () -> updates.session(SessionChange.ENDED, event.sessionId(), event.endedAt()));
+  }
+
+  /** Pedido registrado, ainda {@code pending} (SPEC-022, seção 7.8, Q-10). */
+  @EventListener
+  void on(RelatorioSolicitado event) {
+    dispatch(
+        event.sessionId(),
+        () ->
+            Optional.of(
+                new ReportUpdate(
+                    event.reportId(),
+                    event.sessionId(),
+                    event.participationId(),
+                    reportType(event.type()),
+                    ReportStatus.PENDING,
+                    event.requestedAt())));
+  }
+
+  /** Estado aplicado pelo consumo de {@code api.relatorios.concluidos} (SPEC-022, Q-10). */
+  @EventListener
+  void on(RelatorioAtualizado event) {
+    dispatch(
+        event.sessionId(),
+        () ->
+            Optional.of(
+                new ReportUpdate(
+                    event.reportId(),
+                    event.sessionId(),
+                    event.participationId(),
+                    reportType(event.type()),
+                    switch (event.status()) {
+                      case processing -> ReportStatus.PROCESSING;
+                      case ready -> ReportStatus.READY;
+                      case failed -> ReportStatus.FAILED;
+                    },
+                    event.occurredAt())));
+  }
+
+  private static ReportType reportType(RelatorioSolicitado.Type type) {
+    return type == RelatorioSolicitado.Type.general ? ReportType.GENERAL : ReportType.INDIVIDUAL;
   }
 
   private void dispatch(UUID sessionId, Supplier<Optional<DashboardUpdate>> build) {

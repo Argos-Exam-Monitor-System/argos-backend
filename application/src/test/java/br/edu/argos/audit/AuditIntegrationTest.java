@@ -7,6 +7,7 @@ import br.edu.argos.participation.api.IngressoSolicitado;
 import br.edu.argos.participation.api.ParticipanteAprovado;
 import br.edu.argos.participation.api.ParticipanteRecusado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
+import br.edu.argos.reports.ports.ReportQueue;
 import br.edu.argos.sessions.api.SessaoEncerrada;
 import br.edu.argos.sessions.api.SessionClosure;
 import br.edu.argos.sessions.usecases.CloseExpiredSessionsUseCase;
@@ -45,6 +46,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
@@ -73,6 +75,13 @@ class AuditIntegrationTest {
   @Autowired IncompleteEventPublications incomplete;
   @Autowired EndSessionUseCase endSession;
   @Autowired CloseExpiredSessionsUseCase closeExpired;
+
+  /**
+   * Este teste não tem RabbitMQ: a publicação em {@code api.relatorios.gerar} da T27 vira mock,
+   * para que a pendência medida seja a da auditoria (SPEC-022; o fluxo real está em {@code
+   * ReportsApiIntegrationTest}).
+   */
+  @MockitoBean ReportQueue reportQueue;
 
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {

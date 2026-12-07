@@ -25,7 +25,8 @@ class ContractValidationTest {
   /**
    * Pacotes com controllers e DTOs da API. A T12 moveu catálogo e presets para {@code presets}, a
    * T13 moveu a sessão para {@code sessions}, a T14 e a T15 moveram a participação e o heartbeat
-   * para {@code participation}, e a T20 moveu o lote de eventos para {@code monitoring}.
+   * para {@code participation}, a T20 moveu o lote de eventos para {@code monitoring} e a T27 moveu
+   * os relatórios para {@code reports}.
    */
   static final List<String> API_PACKAGES =
       List.of(
@@ -33,7 +34,8 @@ class ContractValidationTest {
           "br.edu.argos.presets.http",
           "br.edu.argos.sessions.http",
           "br.edu.argos.participation.http",
-          "br.edu.argos.monitoring.http");
+          "br.edu.argos.monitoring.http",
+          "br.edu.argos.reports.http");
 
   @Test
   void everyRequestBodyIsValidated() throws Exception {

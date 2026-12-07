@@ -29,7 +29,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * lote de eventos também vira mock, porque o profile não tem RabbitMQ (SPEC-015, Q-13; o
  * comportamento real fica em {@code EventBatchApiIntegrationTest}). Cada tarefa que criar uma porta
  * com banco ou com broker a acrescenta aqui. A T52 substitui também o repositório interno de
- * auditoria, conforme B3; sua persistência real é exercitada por AuditIntegrationTest.
+ * auditoria, conforme B3; sua persistência real é exercitada por AuditIntegrationTest. A T27 troca
+ * o banco, a fila e o MinIO dos relatórios (SPEC-022, Q-14; comportamento real em {@code
+ * ReportsApiIntegrationTest}).
  */
 @Documented
 @Inherited
@@ -49,6 +51,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       ReportEventReader.class,
       EventQueryStore.class,
       ReportEvidenceReader.class,
+      br.edu.argos.reports.ports.ReportStore.class,
+      br.edu.argos.reports.ports.ReportQueue.class,
+      br.edu.argos.reports.ports.ReportFiles.class,
+      br.edu.argos.reports.ports.GenerationReceipts.class,
       br.edu.argos.audit.persistence.AuditRepository.class
     })
 public @interface WithoutDatabase {}

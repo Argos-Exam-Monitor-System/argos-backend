@@ -83,9 +83,19 @@ public final class TestBroker implements Startable {
 
   /** Retira da DLQ a mensagem com o {@code message_id} dado, se ela já estiver lá. */
   public Message takeFromDlq(String messageId) {
+    return take(DLQ, messageId);
+  }
+
+  /**
+   * Esvazia a fila e devolve a última mensagem com o {@code message_id} dado, ou {@code null}. As
+   * demais mensagens lidas são descartadas.
+   */
+  public Message take(String queue, String messageId) {
     var template = admin();
     Message found = null;
-    for (var message = template.receive(DLQ); message != null; message = template.receive(DLQ)) {
+    for (var message = template.receive(queue);
+        message != null;
+        message = template.receive(queue)) {
       if (messageId.equals(message.getMessageProperties().getMessageId())) {
         found = message;
       }

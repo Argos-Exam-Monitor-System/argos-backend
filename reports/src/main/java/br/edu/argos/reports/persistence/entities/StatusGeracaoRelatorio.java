@@ -1,4 +1,4 @@
-package br.edu.argos.persistence.report;
+package br.edu.argos.reports.persistence.entities;
 
 public enum StatusGeracaoRelatorio {
   pendente,

@@ -74,6 +74,25 @@ argos:
     gap-check-interval: PT10S
     gap-grace: PT60S
     gap-watch-window: PT15M
+  reports:
+    # Relatórios (SPEC-022). Publicação em api.relatorios.gerar: espera da confirmação (P-03) e
+    # reenvio das publicações incompletas a cada intervalo, com idade mínima (Q-13).
+    publish-confirm-timeout: PT5S
+    publication-retry-interval: PT30S
+    publication-retry-age: PT30S
+    # Consumo de api.relatorios.concluidos (Q-08; MQ-RT-18).
+    consumer-concurrency: 2
+    retry-delays: 5s,15s
+    # Download: tamanho máximo do PDF lido do MinIO (Q-06).
+    max-download-size: 50MB
+    storage:
+      # MinIO do argos-infra com o usuário de leitura da API (Q-07). Sem endpoint ou credenciais,
+      # a API sobe e o download responde 503. Os valores ficam só no ambiente.
+      endpoint: ${MINIO_ENDPOINT:}
+      access-key: ${MINIO_API_ACCESS_KEY:}
+      secret-key: ${MINIO_API_SECRET_KEY:}
+      bucket: ${MINIO_REPORTS_BUCKET:argos-relatorios}
+      timeout: PT10S
   security:
     # Sem a chave ou o segredo, gera valores efêmeros em vez de recusar a subida. Só local e test.
     allow-ephemeral-secrets: false

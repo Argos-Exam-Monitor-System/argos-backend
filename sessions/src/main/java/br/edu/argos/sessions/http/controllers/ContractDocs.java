@@ -8,6 +8,7 @@ final class ContractDocs {
 
   static final String ROLES_EXTENSION = "x-argos-roles";
   static final String DASHBOARD = "[\"professor\",\"coordenador\"]";
+  static final String COORDINATOR = "[\"coordenador\"]";
   static final String BEARER_SCHEME = "bearer-jwt";
 
   private ContractDocs() {}

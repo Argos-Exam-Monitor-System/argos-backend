@@ -36,6 +36,12 @@ public interface SessionStore {
   /** Sessões do professor, das mais recentes para as mais antigas. */
   SessionPage findByTeacher(UUID teacherId, SessionStatus status, int page, int size);
 
+  /**
+   * Sessões de todos os professores que atendem ao filtro, das mais recentes para as mais antigas
+   * (SPEC-023, Q-07).
+   */
+  SessionPage findAll(SessionFilter filter, int page, int size);
+
   /** Ids das sessões não finalizadas com o horário-limite atingido. */
   List<UUID> findExpired(Instant now);
 

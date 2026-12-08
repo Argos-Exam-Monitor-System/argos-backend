@@ -91,7 +91,7 @@ class SessionController {
       summary = "Listar as sessões do professor",
       description =
           "Somente as sessões do usuário do token, inclusive para o coordenador. A visão"
-              + " institucional fica em /api/v1/coordination/sessions (Proposta).",
+              + " institucional fica em /api/v1/coordination/sessions.",
       extensions =
           @Extension(
               properties =

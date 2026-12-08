@@ -197,7 +197,7 @@ Origem: **Decidido**.
 | `evidence` | T23 | `evidence` |
 | `report` | T27 | `reports`, que a T51 cria (Issue #16) |
 | `internal` | T51 | `reports` (Issue #16) |
-| `coordination` | T28 | A definir pela T28 |
+| `coordination` | T28 | `sessions` ([SPEC-023](023-historico-e-coordenacao.md), P-01) |
 | `audit` | T52 | `audit`, que a T52 cria (Issue #27, B3) |
 
 ### 7.3 Convenções do contrato

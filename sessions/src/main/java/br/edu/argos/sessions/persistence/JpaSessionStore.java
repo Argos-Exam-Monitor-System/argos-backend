@@ -8,15 +8,20 @@ import br.edu.argos.sessions.persistence.entities.StatusSessaoAvaliacao;
 import br.edu.argos.sessions.persistence.mappers.SessionEntityMapper;
 import br.edu.argos.sessions.persistence.repositories.SessaoAvaliacaoRepository;
 import br.edu.argos.sessions.persistence.repositories.VersaoBlacklistSessaoRepository;
+import br.edu.argos.sessions.ports.SessionFilter;
 import br.edu.argos.sessions.ports.SessionPage;
 import br.edu.argos.sessions.ports.SessionStore;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 /** Sessões e versões da blacklist nas tabelas {@code sessoes_avaliacao} e {@code versoes_…}. */
@@ -102,6 +107,48 @@ class JpaSessionStore implements SessionStore {
         size,
         result.getTotalElements(),
         result.getTotalPages());
+  }
+
+  @Override
+  public SessionPage findAll(SessionFilter filter, int page, int size) {
+    var result = sessions.findAll(matching(filter), PageRequest.of(page, size, NEWEST_FIRST));
+    return new SessionPage(
+        result.getContent().stream().map(SessionEntityMapper::toDomain).toList(),
+        page,
+        size,
+        result.getTotalElements(),
+        result.getTotalPages());
+  }
+
+  /**
+   * Critérios opcionais (SPEC-023, Q-13): só os filtros presentes entram na consulta, sem parâmetro
+   * nulo para o PostgreSQL inferir o tipo.
+   */
+  private static Specification<SessaoAvaliacao> matching(SessionFilter filter) {
+    return (root, query, builder) -> {
+      var predicates = new ArrayList<Predicate>();
+      if (filter.teacherId() != null) {
+        predicates.add(builder.equal(root.get("professorId"), filter.teacherId()));
+      }
+      if (filter.classGroup() != null) {
+        predicates.add(
+            builder.equal(
+                builder.lower(builder.trim(root.<String>get("turma"))),
+                filter.classGroup().toLowerCase(Locale.ROOT)));
+      }
+      if (filter.createdFrom() != null) {
+        predicates.add(
+            builder.greaterThanOrEqualTo(root.<Instant>get("criadoEm"), filter.createdFrom()));
+      }
+      if (filter.createdTo() != null) {
+        predicates.add(builder.lessThan(root.<Instant>get("criadoEm"), filter.createdTo()));
+      }
+      if (filter.status() != null) {
+        predicates.add(
+            builder.equal(root.get("status"), SessionEntityMapper.status(filter.status())));
+      }
+      return builder.and(predicates.toArray(Predicate[]::new));
+    };
   }
 
   @Override

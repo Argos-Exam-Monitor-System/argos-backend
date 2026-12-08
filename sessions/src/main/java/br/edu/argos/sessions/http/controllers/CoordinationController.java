@@ -1,12 +1,11 @@
-package br.edu.argos.contract.coordination;
+package br.edu.argos.sessions.http.controllers;
 
-import br.edu.argos.contract.common.CommonDtos.Page;
-import br.edu.argos.contract.common.CommonDtos.UserRef;
-import br.edu.argos.contract.common.ContractEnums.SessionStatus;
-import br.edu.argos.contract.common.ContractRoles;
-import br.edu.argos.contract.common.ExampleContract;
-import br.edu.argos.contract.common.ExampleValues;
-import br.edu.argos.contract.session.SessionDtos.Session;
+import br.edu.argos.sessions.http.dto.SessionDtos.Session;
+import br.edu.argos.sessions.http.dto.SharedSchemas.Page;
+import br.edu.argos.sessions.http.dto.SharedSchemas.SessionStatus;
+import br.edu.argos.sessions.http.mappers.SessionHttpMapper;
+import br.edu.argos.sessions.ports.SessionFilter;
+import br.edu.argos.sessions.usecases.ListAllSessionsUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.extensions.Extension;
@@ -24,59 +23,59 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Contrato de exemplo da consulta institucional (T28) (SPEC-006). */
+/**
+ * Visão institucional da coordenação (T28; SPEC-023, P-01): todas as sessões, em modo consulta. O
+ * papel {@code coordenador} é exigido pela matriz de rotas da SPEC-007 (regra {@code
+ * COORDINATION}); as leituras e a condução de cada sessão continuam nas rotas de sessão.
+ */
 @RestController
-@ExampleContract
 @Tag(name = "Coordination")
-@SecurityRequirement(name = ContractRoles.BEARER_SCHEME)
+@SecurityRequirement(name = ContractDocs.BEARER_SCHEME)
 class CoordinationController {
 
-  /** Sessão de exemplo da T05; a visão institucional real é da T28. */
-  static final Session SESSION =
-      new Session(
-          ExampleValues.SESSION,
-          ExampleValues.SESSION_TITLE,
-          ExampleValues.CLASS_GROUP,
-          "Avaliação prática de laços e funções.",
-          ExampleValues.at(ExampleValues.DEADLINE),
-          ExampleValues.PRESET,
-          SessionStatus.in_progress,
-          null,
-          1,
-          new UserRef(ExampleValues.TEACHER, ExampleValues.TEACHER_NAME),
-          ExampleValues.at(ExampleValues.CREATED_AT),
-          ExampleValues.at(ExampleValues.CODE_GENERATED_AT),
-          ExampleValues.at(ExampleValues.STARTED_AT),
-          null);
+  private final ListAllSessionsUseCase listAllSessions;
+
+  CoordinationController(ListAllSessionsUseCase listAllSessions) {
+    this.listAllSessions = listAllSessions;
+  }
 
   @GetMapping("/api/v1/coordination/sessions")
   @Operation(
       summary = "Consultar todas as sessões",
       description =
           "Todas as sessões, de qualquer professor, inclusive em andamento, em modo consulta"
-              + " (RF-49, RN-11, RN-12). Nenhuma escrita é aceita pela coordenação (T28).",
+              + " (RF-49, RN-11, RN-12), das mais recentes para as mais antigas pela data de"
+              + " criação. Os filtros se somam. A coordenação lê cada sessão pelas rotas de"
+              + " sessão; nenhuma rota de condução aceita o coordenador em sessão de outro"
+              + " professor (T28).",
       extensions =
           @Extension(
               properties =
                   @ExtensionProperty(
-                      name = ContractRoles.EXTENSION,
-                      value = ContractRoles.COORDINATOR,
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.COORDINATOR,
                       parseValue = true)))
   @ApiResponse(responseCode = "200", description = "Página de sessões.")
   @ApiResponse(responseCode = "400", description = "Filtro ou paginação inválidos.")
   Page<Session> listAllSessions(
-      @Parameter(description = "Filtra pelo professor responsável.")
+      @Parameter(description = "Filtra pelo professor responsável (`teacher.id`).")
           @RequestParam(name = "teacher_id", required = false)
           UUID teacherId,
-      @Parameter(description = "Filtra pela turma.")
+      @Parameter(
+              description =
+                  "Filtra pela turma: igualdade sem diferenciar maiúsculas e minúsculas e sem os"
+                      + " espaços das pontas. Vazio não filtra.")
           @RequestParam(name = "class_group", required = false)
           @Size(max = 100)
           String classGroup,
-      @Parameter(description = "Início do período (data de criação da sessão, Proposta).")
+      @Parameter(description = "Início do período pela data de criação da sessão, inclusivo.")
           @RequestParam(required = false)
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
           Instant from,
-      @Parameter(description = "Fim do período (data de criação da sessão, Proposta).")
+      @Parameter(
+              description =
+                  "Fim do período pela data de criação da sessão, exclusivo. Antes de `from`:"
+                      + " 400.")
           @RequestParam(required = false)
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
           Instant to,
@@ -89,6 +88,11 @@ class CoordinationController {
           @Min(1)
           @Max(200)
           int size) {
-    return Page.single(SESSION);
+    if (from != null && to != null && to.isBefore(from)) {
+      throw SessionProblems.periodEndsBeforeStart();
+    }
+    var filter =
+        new SessionFilter(teacherId, classGroup, from, to, SessionHttpMapper.toStatus(status));
+    return SessionHttpMapper.toPage(listAllSessions.execute(filter, page, size));
   }
 }

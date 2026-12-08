@@ -4,18 +4,18 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-final class RelationalFixtures {
+public final class RelationalFixtures {
 
   static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-02T13:00:00.123456Z");
   static final String HASH = "a".repeat(64);
 
   private final JdbcTemplate jdbc;
 
-  RelationalFixtures(JdbcTemplate jdbc) {
+  public RelationalFixtures(JdbcTemplate jdbc) {
     this.jdbc = jdbc;
   }
 
-  UUID user() {
+  public UUID user() {
     UUID id = UUID.randomUUID();
     return user(id.toString(), id.toString().substring(0, 30), null);
   }
@@ -32,7 +32,7 @@ final class RelationalFixtures {
         NOW);
   }
 
-  UUID computer() {
+  public UUID computer() {
     return computer(UUID.randomUUID().toString());
   }
 
@@ -46,7 +46,7 @@ final class RelationalFixtures {
         NOW);
   }
 
-  UUID preset() {
+  public UUID preset() {
     return insert(
         """
         INSERT INTO presets_blacklist (id, nome, autor_tipo, criado_em)
@@ -76,7 +76,7 @@ final class RelationalFixtures {
         freeValue);
   }
 
-  UUID session(UUID professorId, UUID presetId) {
+  public UUID session(UUID professorId, UUID presetId) {
     return session(professorId, presetId, "criada", UUID.randomUUID().toString(), NOW);
   }
 
@@ -111,7 +111,7 @@ final class RelationalFixtures {
         NOW);
   }
 
-  UUID participation(UUID sessionId, UUID userId) {
+  public UUID participation(UUID sessionId, UUID userId) {
     return insert(
         """
         INSERT INTO participacoes (id, sessao_id, participante_id, status_participacao,
@@ -124,7 +124,7 @@ final class RelationalFixtures {
         NOW);
   }
 
-  UUID connection(UUID participationId, UUID computerId) {
+  public UUID connection(UUID participationId, UUID computerId) {
     return insert(
         """
         INSERT INTO conexoes (id, participacao_id, computador_id, sistema_operacional, conta_so,
@@ -136,13 +136,13 @@ final class RelationalFixtures {
         NOW);
   }
 
-  UUID event(UUID connectionId, long sequence) {
+  public UUID event(UUID connectionId, long sequence) {
     UUID id = UUID.randomUUID();
     event(id, connectionId, "cliente", sequence, HASH);
     return id;
   }
 
-  void event(UUID id, UUID connectionId, String origin, Long sequence, String signature) {
+  public void event(UUID id, UUID connectionId, String origin, Long sequence, String signature) {
     event(id, connectionId, origin, sequence, signature, null);
   }
 
@@ -192,7 +192,7 @@ final class RelationalFixtures {
         evidenceSha256);
   }
 
-  UUID evidence(UUID eventId, String hash) {
+  public UUID evidence(UUID eventId, String hash) {
     return insert(
         """
         INSERT INTO evidencias (id, evento_id, sha256, storage_key, status_evidencia, criado_em)
@@ -204,7 +204,7 @@ final class RelationalFixtures {
         NOW);
   }
 
-  UUID report(UUID sessionId, UUID participationId, UUID requesterId, String type) {
+  public UUID report(UUID sessionId, UUID participationId, UUID requesterId, String type) {
     return insert(
         """
         INSERT INTO relatorios (id, sessao_id, participacao_id, solicitado_por_id,

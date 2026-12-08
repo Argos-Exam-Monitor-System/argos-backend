@@ -79,4 +79,8 @@ public class Evidencia {
     tamanhoBytes = tamanho;
     recebidaEm = recebida;
   }
+
+  public void marcarNaoRecebida() {
+    statusEvidencia = StatusEvidencia.nao_recebida;
+  }
 }

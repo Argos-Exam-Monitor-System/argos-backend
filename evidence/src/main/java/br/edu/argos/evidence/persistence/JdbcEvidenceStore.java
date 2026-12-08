@@ -149,14 +149,77 @@ class JdbcEvidenceStore implements EvidenceStore {
   public List<UUID> dueReceipts() {
     return jdbc.sql(
             """
-            SELECT evidencia_id FROM avisos_evidencias
+            SELECT a.evidencia_id FROM avisos_evidencias a
              WHERE reconciliado_em IS NULL AND rejeicao IS NULL
                AND alerta_sem_evento_id IS NULL AND NOT origem_pendente
                AND primeiro_aviso_em <= CURRENT_TIMESTAMP - INTERVAL '10 minutes'
-             ORDER BY primeiro_aviso_em, evidencia_id
+               AND NOT EXISTS (SELECT 1 FROM evidencias e WHERE e.id = a.evidencia_id)
+             ORDER BY primeiro_aviso_em, a.evidencia_id
              LIMIT 100
             """)
         .query(UUID.class)
         .list();
+  }
+
+  @Override
+  public List<PendingCheck> dueChecks(Instant now, PendingCheck after, int limit) {
+    return jdbc.sql(
+            """
+            SELECT e.id, e.storage_key, s.finalizado_em
+              FROM evidencias e
+              JOIN eventos v ON v.id = e.evento_id
+              JOIN conexoes c ON c.id = v.conexao_id
+              JOIN participacoes p ON p.id = c.participacao_id
+              JOIN sessoes_avaliacao s ON s.id = p.sessao_id
+             WHERE s.status = 'finalizada' AND s.finalizado_em <= :now
+               AND e.status_evidencia IN ('pendente', 'nao_recebida')
+               AND ((e.status_evidencia = 'pendente'
+                       AND s.finalizado_em <= :now - INTERVAL '10 minutes')
+                    OR EXISTS (
+                        SELECT 1 FROM avisos_evidencias a WHERE a.evidencia_id = e.id
+                          AND a.reconciliado_em IS NULL AND a.rejeicao IS NULL
+                    ))
+               AND (CAST(:afterEnd AS TIMESTAMPTZ) IS NULL OR
+                    (s.finalizado_em, e.id) > (CAST(:afterEnd AS TIMESTAMPTZ), CAST(:afterId AS UUID)))
+             ORDER BY s.finalizado_em, e.id
+             LIMIT :limit
+            """)
+        .param("now", now.atOffset(ZoneOffset.UTC))
+        .param("afterEnd", after == null ? null : after.endedAt().atOffset(ZoneOffset.UTC))
+        .param("afterId", after == null ? null : after.id())
+        .param("limit", limit)
+        .query(
+            (row, index) ->
+                new PendingCheck(
+                    row.getObject("id", UUID.class),
+                    row.getString("storage_key"),
+                    row.getObject("finalizado_em", OffsetDateTime.class).toInstant()))
+        .list();
+  }
+
+  @Override
+  public boolean beforeSessionDeadline(UUID sessionId) {
+    return jdbc.sql(
+            """
+            SELECT horario_limite > clock_timestamp()
+              FROM sessoes_avaliacao WHERE id = :session
+            """)
+        .param("session", sessionId)
+        .query(Boolean.class)
+        .single();
+  }
+
+  @Override
+  public boolean hasOnlyConnection(UUID participationId, UUID connectionId) {
+    return jdbc.sql(
+            """
+            SELECT NOT EXISTS (
+                SELECT 1 FROM conexoes WHERE participacao_id = :participation AND id <> :connection
+            )
+            """)
+        .param("participation", participationId)
+        .param("connection", connectionId)
+        .query(Boolean.class)
+        .single();
   }
 }

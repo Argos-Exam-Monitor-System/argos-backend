@@ -40,6 +40,11 @@ O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os fut
 
 `br.edu.argos.ArgosApplication` inicializa o contexto e realiza o component scan de `br.edu.argos`. O projeto compõe os JARs funcionais, os starters MVC/Validation/Security/Actuator, profiles e configurações transversais em `br.edu.argos.config`. O controller e os DTOs da T51 ficam na camada HTTP de `application` e delegam as consultas a `reports :: api`.
 
+A T29 compõe o relógio e o agendador das duas rotinas em `application`. O expurgo
+usa JDBC nesse ponto de composição para coordenar a transação das tabelas
+relacionadas. A conferência de evidências permanece em `evidence` e passa pela
+reconciliação da T23. [SPEC-019](../specs/019-rotinas-agendadas.md).
+
 O profile `test` inicia o contexto sem infraestrutura externa. Os testes globais verificam arquitetura e política HTTP. O profile `local` permite iniciar o artefato empacotado em loopback. O health permanece anônimo. As rotas `/api/**` exigem o token do Keycloak e seguem a matriz rota → regra da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md), aplicada em `br.edu.argos.config` junto com o tratamento de erros em ProblemDetail; as demais URLs continuam negadas.
 
 ## Exceção temporária: contrato da API (SPEC-006)

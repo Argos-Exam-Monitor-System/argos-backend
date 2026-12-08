@@ -12,6 +12,7 @@ import io.github.resilience4j.retry.RetryRegistry;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Objects;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Component
@@ -78,6 +80,115 @@ class S3EvidenceFiles implements EvidenceFiles, DisposableBean {
     } catch (ResourceAccessException | CallNotPermittedException failure) {
       throw new Unavailable(Reason.STORAGE_UNAVAILABLE);
     }
+  }
+
+  @Override
+  public Inspection inspect(String key) {
+    if (client == null) {
+      return Unconfirmed.UNAVAILABLE;
+    }
+    try {
+      return retry.executeSupplier(() -> circuit.executeSupplier(() -> inspectObject(key)));
+    } catch (ResourceAccessException | CallNotPermittedException failure) {
+      return Unconfirmed.UNAVAILABLE;
+    }
+  }
+
+  private Inspection inspectObject(String key) {
+    HeadObjectResponse head;
+    try {
+      head = client.headObject(request -> request.bucket(bucket).key(key));
+    } catch (S3Exception failure) {
+      if (failure.statusCode() == 404 && !isDeleteMarker(failure)) {
+        return confirmAbsence(key);
+      }
+      return classify(failure);
+    } catch (SdkClientException failure) {
+      throw new ResourceAccessException("Falha no transporte do MinIO.");
+    }
+
+    Long size = head.contentLength();
+    String hash = head.metadata().get("sha256");
+    if (size == null
+        || size < 3
+        || size > EvidenceReceipt.MAX_BYTES
+        || hash == null
+        || !hash.matches("[0-9a-f]{64}")
+        || !"image/jpeg".equals(head.contentType())
+        || head.lastModified() == null
+        || (head.versionId() == null && head.eTag() == null)) {
+      return Unconfirmed.INCONCLUSIVE;
+    }
+    var request = GetObjectRequest.builder().bucket(bucket).key(key);
+    if (head.versionId() != null) {
+      request.versionId(head.versionId());
+    } else {
+      request.ifMatch(head.eTag());
+    }
+    try (var object = client.getObject(request.build())) {
+      var response = object.response();
+      if (!Objects.equals(head.versionId(), response.versionId())
+          || !Objects.equals(head.eTag(), response.eTag())
+          || !head.lastModified().equals(response.lastModified())
+          || !head.contentType().equals(response.contentType())
+          || !size.equals(response.contentLength())
+          || !hash.equals(response.metadata().get("sha256"))) {
+        object.abort();
+        return Unconfirmed.INCONCLUSIVE;
+      }
+      var bytes = object.readNBytes(size.intValue() + 1);
+      if (bytes.length != size
+          || bytes[0] != (byte) 0xff
+          || bytes[1] != (byte) 0xd8
+          || bytes[2] != (byte) 0xff
+          || !EvidenceReceipt.sha256(bytes).equals(hash)) {
+        object.abort();
+        return Unconfirmed.INCONCLUSIVE;
+      }
+      return new Found(hash, size.intValue(), head.lastModified());
+    } catch (S3Exception failure) {
+      return classify(failure);
+    } catch (SdkClientException | IOException failure) {
+      throw new ResourceAccessException("Falha na leitura do MinIO.");
+    }
+  }
+
+  private Inspection confirmAbsence(String key) {
+    try (var object =
+        client.getObject(request -> request.bucket(bucket).key(key).range("bytes=0-0"))) {
+      object.abort();
+      return Unconfirmed.INCONCLUSIVE;
+    } catch (S3Exception failure) {
+      var details = failure.awsErrorDetails();
+      if (failure.statusCode() == 404
+          && details != null
+          && "NoSuchKey".equals(details.errorCode())
+          && !isDeleteMarker(failure)) {
+        return Unconfirmed.ABSENT;
+      }
+      return classify(failure);
+    } catch (SdkClientException | IOException failure) {
+      throw new ResourceAccessException("Falha na sondagem do MinIO.");
+    }
+  }
+
+  private static boolean isDeleteMarker(S3Exception failure) {
+    var details = failure.awsErrorDetails();
+    return details != null
+        && details.sdkHttpResponse() != null
+        && details
+            .sdkHttpResponse()
+            .firstMatchingHeader("x-amz-delete-marker")
+            .filter("true"::equalsIgnoreCase)
+            .isPresent();
+  }
+
+  private static Inspection classify(S3Exception failure) {
+    return switch (failure.statusCode()) {
+      case 401, 403 -> Unconfirmed.FORBIDDEN;
+      case 429, 500, 502, 503, 504 -> throw new ResourceAccessException("MinIO indisponível.");
+      default -> Unconfirmed.INCONCLUSIVE;
+    };
   }
 
   private byte[] readObject(String key) {

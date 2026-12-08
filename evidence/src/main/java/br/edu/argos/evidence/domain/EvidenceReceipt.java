@@ -1,7 +1,10 @@
 package br.edu.argos.evidence.domain;
 
 import br.edu.argos.monitoring.api.PrintRegistrado;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.UUID;
 
 public record EvidenceReceipt(
@@ -13,6 +16,14 @@ public record EvidenceReceipt(
     UUID connectionId) {
 
   public static final int MAX_BYTES = 2_000_000;
+
+  public static String sha256(byte[] bytes) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    } catch (NoSuchAlgorithmException unavailable) {
+      throw new IllegalStateException("SHA-256 indisponível na JVM.", unavailable);
+    }
+  }
 
   public static String key(UUID sessionId, UUID participationId, UUID evidenceId) {
     return "sessoes/%s/%s/%s.jpg".formatted(sessionId, participationId, evidenceId);

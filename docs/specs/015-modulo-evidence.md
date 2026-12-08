@@ -4,11 +4,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Identificador da spec | 015 (T23, issue #15). A T20, issue #17, já usa 015. O índice qualifica as duas entradas pela tarefa e preserva as referências existentes da T20. A identificação definitiva está em revisão (§11). |
+| Identificador da spec | 015 (T23, issue #15). A T20, issue #17, já usa 015. O índice qualifica as duas entradas pela tarefa e preserva as referências existentes da T20. A identificação definitiva proposta é 029 (§11). |
 | Issue | #15 — T23 · Módulo evidence |
 | Link da issue | [argos-backend#15](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/15) |
-| Status | APROVADA |
-| Versão da especificação | 0.1.0 |
+| Status | EM TESTES (P-01 e P-02 aprovadas em 08/12/2026) |
+| Versão da especificação | 0.3.0 |
 | Responsável | @vix-git |
 | Branch | `feature/modulo-evidence`, base `develop` |
 | Dependência obrigatória | [argos-evidence#1 (T22)](https://github.com/Argos-Exam-Monitor-System/argos-evidence/issues/1), integrada ao `develop` |
@@ -20,12 +20,18 @@ A T20 já grava eventos de monitoramento com a declaração do print. A T22 já 
 valida o SHA-256 do envio, grava no MinIO e publica o recibo. Os dois fluxos são independentes
 e podem chegar à API em qualquer ordem. A consulta da T21 já projeta metadados de evidências
 e usa o evento como fonte provisória de `pending` se a linha em `evidencias` ainda estiver
-ausente. A consulta HTTP do conteúdo continua sendo a rota de exemplo da T05, com um JPEG
-de 1 × 1 e sem implementação da porta de propriedade EVIDENCE. O PR da T28 deixou a entrega
+ausente. Na revisão base, a consulta HTTP usava a rota de exemplo da T05, com um JPEG
+de 1 × 1. A T23 passou a resolver a propriedade EVIDENCE e ler os bytes do MinIO. O PR da T28 deixou a entrega
 do conteúdo e os casos EVD-008/EVD-009 para a T23. [T21](018-sse-por-sessao-e-alerta-analisado.md),
 [T28](023-historico-e-coordenacao.md), [PR #53](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/53).
 
 ### 1.1 Revisões verificadas em 08/12/2026
+
+Na preparação da implementação, o backend, o produtor T22, o cliente e a
+dashboard mantinham os SHAs abaixo. O `develop` remoto de argos-infra avançou
+para `3d5364d0ca422274a8d3ba0630f60366fc71af9a` pelos PRs #59 e #60, com
+observabilidade e decisões de histórico da T28. A conferência do Compose habitual
+usou o checkout local indicado abaixo.
 
 Os SHAs de `develop` abaixo vieram da API do GitHub. Os quatro checkouts coincidentes
 forneceram o código auditado. A revisão remota do cliente foi lida em snapshot temporário,
@@ -33,7 +39,7 @@ pois o checkout estava atrás do remoto.
 
 | Repositório | `develop` remoto e código consultado | Revisões relacionadas |
 | --- | --- | --- |
-| argos-backend | [`052572a69d66ebf7bd5c857e23d82ca9dcd203cf`](https://github.com/Argos-Exam-Monitor-System/argos-backend/commit/052572a69d66ebf7bd5c857e23d82ca9dcd203cf), também HEAD da branch de trabalho | [T06/PR #34](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/34), [T20/PR #47](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/47), [T21/PR #49](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/49), [T27/PR #51](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/51), [T35/PR #52](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/52), [T28/PR #53](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/53). |
+| argos-backend | [`052572a69d66ebf7bd5c857e23d82ca9dcd203cf`](https://github.com/Argos-Exam-Monitor-System/argos-backend/commit/052572a69d66ebf7bd5c857e23d82ca9dcd203cf), base de referência da T23 | [T06/PR #34](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/34), [T20/PR #47](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/47), [T21/PR #49](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/49), [T27/PR #51](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/51), [T35/PR #52](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/52), [T28/PR #53](https://github.com/Argos-Exam-Monitor-System/argos-backend/pull/53). |
 | argos-infra | [`409128db43957503b9b6c737915dbba547a8cfe3`](https://github.com/Argos-Exam-Monitor-System/argos-infra/commit/409128db43957503b9b6c737915dbba547a8cfe3) | [T08/PR #28](https://github.com/Argos-Exam-Monitor-System/argos-infra/pull/28), [PR #44 (decisões T20)](https://github.com/Argos-Exam-Monitor-System/argos-infra/pull/44), [PR #46 (decisões T21)](https://github.com/Argos-Exam-Monitor-System/argos-infra/pull/46), [PR #56 (MinIO na API)](https://github.com/Argos-Exam-Monitor-System/argos-infra/pull/56). |
 | argos-evidence | [`92eda3c7c659a09f41e4243faab99ca80575110b`](https://github.com/Argos-Exam-Monitor-System/argos-evidence/commit/92eda3c7c659a09f41e4243faab99ca80575110b) | [T22/PR #8](https://github.com/Argos-Exam-Monitor-System/argos-evidence/pull/8) integrado ao `develop`. [PR #9](https://github.com/Argos-Exam-Monitor-System/argos-evidence/pull/9) levou a mesma entrega ao `main`, `318f8fdb19f890c54fce3d55e6b87252dccae09d`. |
 | argos-client | [`b96d0c846aa6fbc1ea2b36a905ba45df97a693c9`](https://github.com/Argos-Exam-Monitor-System/argos-client/commit/b96d0c846aa6fbc1ea2b36a905ba45df97a693c9). Checkout local em `906dcb4d3126dbe11c9d3252f0fa58c3d87e2f71`. | [T16/T24/PR #25](https://github.com/Argos-Exam-Monitor-System/argos-client/pull/25), [T24/#12](https://github.com/Argos-Exam-Monitor-System/argos-client/issues/12), [T25/#13](https://github.com/Argos-Exam-Monitor-System/argos-client/issues/13). |
@@ -44,7 +50,7 @@ na consulta. A linha do tempo da #15 remete à T29 e ao PR #53. A da #1 remete �
 ao PR #8. A auditoria conferiu também as revisões dos PRs relacionados, a ausência de PR
 dedicado à T23 no backlog consultado e a ausência de branch remota `feature/modulo-evidence`.
 O fechamento da T22 e a integração de seus arquivos confirmam a disponibilidade do produtor.
-A integração produtor–consumidor da T23 está pendente de execução.
+O addendum aprovado da T22 foi exercitado com a API e a infraestrutura reais no Compose habitual (§12).
 [Issue da T23](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/15),
 [issue da T22](https://github.com/Argos-Exam-Monitor-System/argos-evidence/issues/1).
 
@@ -53,7 +59,7 @@ A integração produtor–consumidor da T23 está pendente de execução.
 | Componente | O que existe | O que a T23 precisa ou depende |
 | --- | --- | --- |
 | T20 / `monitoring` | `PrintRegistrado` em `monitoring :: api`, publicado por `ProcessEventBatchUseCase` após inserir cada evento novo com print, ainda dentro da transação de consumo do lote. Repetição descartada não republica. Contrato Q-09 aprovado em 05/12 na SPEC da T20, com Nathan como responsável. O PR #47 integrou o produtor. A V4 guarda `evidencia_id` e `evidencia_sha256` no evento. | Consumir o evento real, confirmar a referência ao Q-09 com Nathan na revisão da T23 e acrescentar a gravação dos alertas de evidência pelo módulo dono de `eventos`. [SPEC da T20, §7.12](015-eventos-recepcao-fila-e-alertas.md#712-eventos-internos). |
-| T22 / Serviço de Evidências | Rust/Axum, `POST /evidence/{evidence_id}`, token da prova ES256 via JWKS, JPEG de até 2.000.000 bytes, SHA-256 no header, cota de 30 pedidos por minuto por conexão. Gravação condicional, journal SQLite, recuperação de avisos que ficaram pendentes depois da gravação, publisher com confirmação. | Consumir o JSON já publicado. O PR #8 diz `PUT` no resumo do recebimento, mas issue, README, SPEC e rota Axum definem `POST`. A SPEC-001 documenta o limite de um escritor por diretório e recuperação administrativa quando há incerteza entre a gravação S3 e a confirmação no journal. Um objeto sem aviso publicado nesse caso fica fora do alcance do reconciliador da T23. [SPEC-001](https://github.com/Argos-Exam-Monitor-System/argos-evidence/blob/92eda3c7c659a09f41e4243faab99ca80575110b/docs/specs/001-servico-evidencias.md). |
+| T22 / Serviço de Evidências | Rust/Axum, `POST /evidence/{evidence_id}`, token da prova ES256 via JWKS, JPEG de até 2.000.000 bytes, SHA-256 no header, cota de 30 pedidos por minuto por conexão. Gravação condicional, journal SQLite, recuperação de avisos que ficaram pendentes depois da gravação, publisher com confirmação. | Consumir o recibo com a extensão P-02 e manter a leitura dos avisos legados. O PR #8 diz `PUT` no resumo do recebimento, mas issue, README, SPEC e rota Axum definem `POST`. A SPEC-001 documenta o limite de um escritor por diretório e recuperação administrativa quando há incerteza entre a gravação S3 e a confirmação no journal. Um objeto sem aviso publicado nesse caso fica fora do alcance do reconciliador da T23. [SPEC-001](https://github.com/Argos-Exam-Monitor-System/argos-evidence/blob/92eda3c7c659a09f41e4243faab99ca80575110b/docs/specs/001-servico-evidencias.md). |
 | T24/T25 / Cliente | O SHA remoto do PR #25 contém ingresso, heartbeat, tipos de protocolo, campos opcionais de evidência, HMAC, fila SQLite e envio dos lotes em `agent/api.rs` e `agent/engine.rs`. | A captura de JPEG, geração dos metadados a partir da captura, fila de prints e chamada de upload da T25 não aparecem no snapshot remoto de `develop`, e a auditoria não encontrou branch ou PR ativo da T25. O ensaio real do PR #25 registra a lacuna. A homologação da T23 pode usar JPEG e declaração sintéticos pelos serviços reais. O caso com print produzido pelo cliente fica condicionado à T25. [T24/T16](https://github.com/Argos-Exam-Monitor-System/argos-client/pull/25), [T25](https://github.com/Argos-Exam-Monitor-System/argos-client/issues/13). |
 | T06 / `evidence` | Entidade `Evidencia`, enum `StatusEvidencia` e `JdbcReportEvidenceReader` em uso pela T21/T51. A V2 e o DER rev. 3 mantêm PK `id`, `evento_id NOT NULL UNIQUE` com FK para `eventos`, `sha256 CHAR(64) NOT NULL` sem `UNIQUE`, e campos de chave, status, tamanho e horários. V1 é técnica, V3 carrega o catálogo, V4 estende os eventos, V5 reserva geração de relatórios e V6 acrescenta índices da auditoria. | Reaproveitar a tabela, entidade, enum e projeção. Acrescentar escrita, armazenamento durável do aviso ainda sem vínculo e consulta autorizada. Qualquer evolução usa uma nova migration na próxima versão livre. [SPEC-009](009-migracao-v2-modelo-relacional.md), [DER rev. 3](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/409128db43957503b9b6c737915dbba547a8cfe3/docs/project/modelo-de-dados/der-rev3.dbml). |
 | `sessions`, `participation` e `auth` | Sessões mantêm o encerramento efetivo. Participações vinculam sessão, participante e conexões com seus computadores. `EventSourceDirectory` resolve a conexão nas APIs do módulo, mas `EventSource` traz o fim da conexão, que pode anteceder o fim da sessão. `auth` oferece `SessionOwnerLookup`, recurso EVIDENCE, identidade JWT e JWKS para a T22. A composição HTTP já usa `SESSION_READ` no GET da evidência. | Resolver a propriedade via evento, conexão, participação e sessão. A classificação do recebimento usa o fim efetivo da sessão. O contexto deve chegar a `evidence` pelas interfaces permitidas. [Arquitetura](../architecture/dependencies.md), [T07](007-seguranca-jwt-papeis-e-erros.md), [T15](014-heartbeat-blacklist-assinada-e-token-da-prova.md). |
@@ -74,9 +80,7 @@ pela API ao professor dono da sessão ou ao coordenador.
   gravar a fixture do evento. O teste integrado usa o produtor real.
 - Consumir `api.evidencias.recebidas`, reconciliar as duas ordens de chegada, aplicar a
   comparação de SHA-256 e registrar `received`, `received_late` ou `inconsistent`.
-- Gerar `evidence_inconsistent` e, após aprovar a regra da §11, o alerta de arquivo cujo
-  evento não chegou. Registrar a regra aprovada no catálogo de tipos da T20 e na fonte de
-  verdade da infra seguindo sua governança.
+- Gerar `evidence_inconsistent` e `evidence_event_missing`. Registrar o alerta de arquivo sem evento no catálogo de tipos da T20 e documentar P-01 e P-02 na fonte de verdade da infra.
 - Fazer `GET /api/v1/evidence/{id}/content` entregar o JPEG lido pela API no MinIO e
   preservar as projeções de metadados usadas por `realtime` e `reports`.
 
@@ -127,12 +131,12 @@ pela API ao professor dono da sessão ou ao coordenador.
 | --- | --- |
 | Evento do cliente | `POST /api/v1/connections/{id}/events`, campos `evidence_id` e `evidence_sha256` juntos quando o evento declara um print. A T20 valida e persiste os eventos elegíveis. Formato e HMAC vêm do [OpenAPI](../openapi/openapi.json) e de [Eventos e integridade](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/409128db43957503b9b6c737915dbba547a8cfe3/docs/project/contratos/eventos-e-integridade.md). |
 | `monitoring.api.PrintRegistrado` | Record Java com `UUID eventId, UUID sessionId, UUID participationId, UUID connectionId, UUID evidenceId, String evidenceSha256, Instant occurredAt`. É um evento de aplicação do Modulith. [Contrato da T20, §7.12 e Q-09](015-eventos-recepcao-fila-e-alertas.md#712-eventos-internos). |
-| `api.evidencias.recebidas` | JSON com `evidence_id` (UUID), `storage_key` (texto), `sha256` (hex minúsculo de 64 caracteres emitido pela T22), `size_bytes` (inteiro positivo até 2.000.000), `received_at` (data-hora RFC 3339 UTC, emitida com milissegundos). No wire atual só existem esses cinco campos. O produtor usa `content_type=application/json`, `message_id=evidence_id`, mensagem persistente, `mandatory` e publisher confirms em até 5 s. [Contrato AMQP](../contracts/messaging.md#apievidenciasrecebidas), [Receipt](https://github.com/Argos-Exam-Monitor-System/argos-evidence/blob/92eda3c7c659a09f41e4243faab99ca80575110b/crates/argos-evidence/src/journal.rs), [publisher](https://github.com/Argos-Exam-Monitor-System/argos-evidence/blob/92eda3c7c659a09f41e4243faab99ca80575110b/crates/argos-evidence/src/publisher.rs). |
+| `api.evidencias.recebidas` | JSON com `evidence_id` (UUID), `storage_key` (texto), `sha256` (hex minúsculo de 64 caracteres emitido pela T22), `size_bytes` (inteiro positivo até 2.000.000), `received_at` (data-hora RFC 3339 UTC, emitida com milissegundos). O produtor também inclui `connection_id` (UUID da claim assinada, recuperado do journal). A API aceita o aviso legado com os cinco campos para reconciliação com o evento original inequívoco. O produtor usa `content_type=application/json`, `message_id=evidence_id`, mensagem persistente, `mandatory` e publisher confirms em até 5 s. [Contrato AMQP](../contracts/messaging.md#apievidenciasrecebidas), [Receipt](https://github.com/Argos-Exam-Monitor-System/argos-evidence/blob/92eda3c7c659a09f41e4243faab99ca80575110b/crates/argos-evidence/src/journal.rs), [publisher](https://github.com/Argos-Exam-Monitor-System/argos-evidence/blob/92eda3c7c659a09f41e4243faab99ca80575110b/crates/argos-evidence/src/publisher.rs). |
 | Chave S3 | Bucket `argos-evidence`, chave `sessoes/{session_id}/{participation_id}/{evidence_id}.jpg`. A T22 usa os IDs das claims do token da prova. Na API, derivar a chave do evento e conferir a igualdade com o aviso antes de associá-lo. [Evidências de tela, API-Q-09](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/409128db43957503b9b6c737915dbba547a8cfe3/docs/project/contratos/evidencias.md). |
 
 ### 7.2 Persistência, transações e recuperação
 
-Estratégia técnica proposta para revisão nesta SPEC.
+Estratégia implementada com a V7 e a transação da T23.
 
 1. O ouvinte de `PrintRegistrado` usa `@ApplicationModuleListener` após o commit da T20,
    com transação própria e identificação estável no registro de publicações do Modulith.
@@ -195,12 +199,12 @@ Estratégia técnica proposta para revisão nesta SPEC.
 | Chave e hash coincidem, com recibo até o encerramento efetivo ou sessão ainda aberta | `received` / `recebida`. |
 | Chave e hash coincidem, com recibo após o encerramento e dentro dos 10 min de RN-18 | `received_late` / `recebida_com_atraso`. |
 | Chave coincide, aviso elegível e hash diverge | `inconsistent` / `inconsistente` e alerta `evidence_inconsistent`, inclusive na janela extra. |
-| Aviso de sessão encerrada excede o prazo de RN-18 | Proposta P-03. Registrar recusa do recibo, preservar o estado e impedir o acesso ao JPEG por esse aviso. |
+| Aviso de sessão encerrada excede o prazo de RN-18 | P-03. Registrar recusa do recibo, preservar o estado e impedir o acesso ao JPEG por esse aviso. |
 | Ausência do arquivo após a sessão | `not_received` / `nao_recebida` já existe no esquema. A transição e sua rotina pertencem à T29. |
-| Recibo persistido sem evento após o prazo de 0312-Q2 | Proposta P-01/P-02. Checar novamente o evento original e, com conexão comprovada, emitir alerta de servidor uma vez. O recibo permanece reconciliável se o evento chegar depois. |
+| Recibo persistido sem evento após o prazo de 0312-Q2 | P-01 e P-02 aprovadas. Checar novamente o evento original e, com conexão comprovada, emitir alerta de servidor uma vez. O recibo permanece reconciliável se o evento chegar depois. |
 
 Para RN-18, propor que o horário exatamente igual ao encerramento ainda seja
-`received` e exatamente em `encerrado_em + 10 min` ainda seja elegível para
+`received` e exatamente em `finalizado_em + 10 min` ainda seja elegível para
 `received_late`. Usar o timestamp original do aviso em cada ordem de chegada, inclusive
 se o consumo for feito após a janela e quando a sessão terminar durante a reconciliação.
 Testar o fechamento concorrente e a troca de computador, usando o relógio central para as
@@ -213,7 +217,7 @@ mera repetição ou por avanço do relógio.
 
 A 0312-Q2 define a emissão de alerta, e delega o prazo e o `type` à T23.
 O registro de decisões, os dois contratos comuns, a issue e os PRs auditados não fixam
-esses valores. A **proposta P-01** é usar `evidence_event_missing` após 10 min da primeira
+esses valores. A **decisão P-01** determina `evidence_event_missing` após 10 min da primeira
 persistência do aviso pela API. Esse relógio próprio oferece uma janela completa de
 reconciliação mesmo após atraso do broker e não reinicia com duplicatas. Uma varredura dos
 avisos vencidos usa o relógio do PostgreSQL e o lock por evidência. Verifica se o evento
@@ -221,24 +225,16 @@ original já está visível em `monitoring` antes de considerar o aviso órfão.
 chegar após o alerta, reconciliar o JPEG sob a regra normal, conservar o alerta histórico
 como registro do que foi observado no prazo e impedir nova emissão pelo mesmo aviso.
 
-A **lacuna de contrato P-02** decorre do JSON publicado, que carrega sessão e participação apenas pela
-chave. Uma participação pode ter várias conexões ao longo do tempo ou simultâneas. A V2
-exige `eventos.conexao_id NOT NULL` com FK. Um alerta sem evento original ainda precisa
-de uma conexão comprovada. O journal T22 já registra o `connection_id` da claim assinada,
-mas esse campo não é serializado no recibo AMQP atual. Propor extensão aditiva acordada
-com T22 para transportar essa origem no recibo. Usar a conexão só depois de validar que
-ela pertence à sessão e à participação da chave. Quando o aviso trouxer a conexão e
-o evento original estiver disponível, conferir que os dois apontam para a mesma
-conexão. Os cinco campos atuais continuam aceitos para reconciliar com o evento
-original. Se faltar prova da conexão e do evento original, conservar o caso como
-pendência operacional com diagnóstico, sem fabricar conexão, computador ou evento
-de origem. A saída definitiva para legados sem origem demonstrável
-e a política de retenção dessa pendência precisam de aprovação. A cobertura integral do
-alerta 0312-Q2 requer o acordo inter-repositórios. A amostra de aviso sintético pode testar
-a proposta após a aprovação, sem alterar o contrato vigente nesta etapa.
-
-O alerta 0312-Q2 usa o relógio do primeiro aviso persistido. Ele não usa o
-encerramento da sessão ou o limiar de exibição da dashboard.
+A P-02 acrescenta ao recibo AMQP o `connection_id` da claim autenticada já
+persistido no SQLite da T22. A API confere se a conexão pertence à sessão e à
+participação da chave. Se houver evento original, o UUID da conexão também precisa
+coincidir com o do evento. Uma cópia enriquecida de recibo legado pode registrar
+a origem após essas verificações e com os cinco campos iguais aos da primeira
+entrega. A API conserva a primeira persistência e recusa a troca de origem já
+comprovada. Para aviso legado sem evento nem conexão demonstrável, registra a
+pendência operacional e aguarda o vínculo original. A política de retenção desse
+diagnóstico continua sujeita à governança do projeto. A ausência do evento
+registra um fato operacional e exige análise humana.
 
 ### 7.4 Mensageria e falhas
 
@@ -280,12 +276,12 @@ republicação de atraso e com RabbitMQ como único dono da contagem deste consu
   inexistente resulta em `404` conforme a convenção de propriedade da T07. Bloquear
   acesso antes de abrir o objeto e falhar fechado se a propriedade de um recurso existente
   não puder ser comprovada. Manter a matriz HTTP aplicada em todos os profiles.
-- Usar `application/problem+json` para erros. A **proposta P-05** consolida o `409`
+- Usar `application/problem+json` para erros. A **decisão P-05** consolida o `409`
   que hoje é proposta no OpenAPI para estados que não permitem download, inclusive
   `pending`, `inconsistent` e `not_received` existente. Adotar `503` com
   `Retry-After: 10` para MinIO indisponível ou circuito aberto, e `500` quando uma
   evidência liberada aponta para objeto ausente ou corrompido, seguindo o precedente
-  da T27. Nesta proposta o GET verifica tamanho e SHA-256 antes de entregar bytes,
+  da T27. O GET verifica tamanho e SHA-256 antes de entregar bytes,
   com limite de 2.000.000 e fechamento do stream. Essa proteção não modifica estado
   nem abre um alerta novo. Resposta de erro sem chave de armazenamento, detalhes S3
   ou conteúdo parcial. Usar `Cache-Control: no-store` para o JPEG.
@@ -332,7 +328,7 @@ republicação de atraso e com RabbitMQ como único dono da contagem deste consu
    aprovado de 0312-Q2 e tem origem comprovada, quando a rotina examinar a pendência,
    então registrará uma única vez o alerta de servidor aprovado para essa conexão.
    Se o evento original chegar depois, ele poderá completar o vínculo sem apagar o
-   alerta histórico. Prazo, tipo, atribuição e legados dependem de P-01 e P-02.
+   alerta histórico. Prazo, tipo, atribuição e legados seguem P-01 e P-02.
 8. **CA-08 — Atraso na interface.** Dada uma evidência `pending`, quando a pendência
    exceder 2 min, então o contrato HTTP conservará `pending` e a dashboard apresentará
    “Atrasada”. O relógio de exibição não cria transição persistida.
@@ -353,7 +349,7 @@ republicação de atraso e com RabbitMQ como único dono da contagem deste consu
 ## 9. Estratégia de testes
 
 A matriz usa os resultados esperados do Plano v5.6 e a divisão de responsabilidade
-aprovada em PT-PD-04/0312-Q7. Cada linha está **A EXECUTAR**. Para a T42, registrar
+aprovada em PT-PD-04/0312-Q7. Os resultados da execução estão no [registro para T42](../testing/015-validacao.md). Para a T42, registrar
 ID, data, executor, revisões dos componentes, ambiente, entradas sintéticas,
 resultado esperado e obtido, status, evidência sanitizada e defeito associado quando
 houver. Relatos anteriores de T06, T08, T20, T22 e T26 são referências de dependência.
@@ -382,14 +378,14 @@ houver. Relatos anteriores de T06, T08, T20, T22 e T26 são referências de depe
 
 | Camada/tipo | Cenário | Caso oficial relacionado | Prioridade | Estado |
 | --- | --- | --- | --- | --- |
-| Unitário | Parser do aviso com o recibo do produtor, campo ausente, UUID e chave inválidos, hash inválido, timestamp fora do formato e tamanhos de fronteira. | MQ-008 | Essencial | A EXECUTAR |
-| Unitário e integração | Sessão aberta, instante do fim, logo após o fim, limite de 10 min, depois do limite e fechamento concorrente. Reentregar fora da janela um recibo recebido antes do prazo. Cobrir troca de computador e encerramento antecipado com token ainda válido. | RN-18, EVD-016 (parcela T23) | Essencial | A EXECUTAR |
-| Integração AMQP | Falha transitória com sucesso na 2ª ou 3ª entrega, falha persistente com relógio medido e DLQ, e mensagem inválida com rejeição imediata. Conferir continuidade da fila, `x-delivery-count` e encaminhamento real. | MQ-008, MQ-009 | Essencial | A EXECUTAR |
-| Integração transacional | Chegadas simultâneas, duplicatas, ack perdido após commit, rollback do alerta junto do vínculo e reinício com publicação Modulith interrompida. Exercitar recuperação de print gravado antes da instalação do listener. | EVD-014, NFR-15, EVD-020 | Essencial | A EXECUTAR |
-| Integração temporal | Prazo do recibo órfão, evento na fronteira e depois do alerta, duas instâncias varrendo, duplicação e reinício. Aviso legado sem conexão e caso com duas conexões, sem atribuição por inferência. | 0312-Q2, EVD-014 | Essencial | A EXECUTAR |
-| Segurança/API | Dono e coordenador, professor alheio, aluno, token ausente/expirado/da prova, UUID inexistente, chave divergente e estados indisponíveis. Verificar que não há acesso S3 antes da autorização. | CT-061, EVD-004, EVD-008, EVD-009, NFR-13 | Essencial | A EXECUTAR |
-| Resiliência/S3 | MinIO desligado ou falha transitória controlada no teste, tempo de resposta, circuito aberto e recuperação. Cobrir objeto ausente, truncado ou com hash diferente. Consumo AMQP permanece independente e outros endpoints respondem. | NFR-17, CA-10 | Essencial | A EXECUTAR |
-| Regressão | `ReportEvidenceReader`, `EventViews`, OpenAPI gerado, política HTTP, limites Spring Modulith e rótulo “Atrasada” nos instantes 120.000/120.001 ms. Testar efeito no stream aberto se P-06 for aprovada. | CT-058, CT-061, NFR-15, 0312-Q8 | Importante | A EXECUTAR |
+| Unitário | Parser do aviso com o recibo do produtor, campo ausente, UUID e chave inválidos, hash inválido, timestamp fora do formato e tamanhos de fronteira. | MQ-008 | Essencial | Exercitado por `ReceiptMessageTest` e pelo aviso da T22 real. |
+| Unitário e integração | Sessão aberta, instante do fim, logo após o fim, limite de 10 min, depois do limite e fechamento concorrente. Reentregar fora da janela um recibo recebido antes do prazo. Cobrir troca de computador e encerramento antecipado com token ainda válido. | RN-18, EVD-016 (parcela T23) | Essencial | Fronteiras e fechamento concorrente na automação. Upload tardio real no Compose. |
+| Integração AMQP | Falha transitória com sucesso na 2ª ou 3ª entrega, falha persistente com relógio medido e DLQ, e mensagem inválida com rejeição imediata. Conferir continuidade da fila, `x-delivery-count` e encaminhamento real. | MQ-008, MQ-009 | Essencial | Três entregas, esperas e DLQ verificadas. Sucesso na segunda ou terceira como variação do ensaio. |
+| Integração transacional | Chegadas simultâneas, duplicatas, ack perdido após commit, rollback do alerta junto do vínculo e reinício com publicação Modulith interrompida. Exercitar recuperação de print gravado antes da instalação do listener. | EVD-014, NFR-15, EVD-020 | Essencial | Ordens, duplicação, reinício e recuperação do Modulith verificados. Perda de ACK como variação do ensaio. |
+| Integração temporal | Prazo do recibo órfão, evento na fronteira e depois do alerta, duas instâncias varrendo, duplicação e reinício. Aviso legado sem conexão e caso com duas conexões, sem atribuição por inferência. | 0312-Q2, EVD-014 | Essencial | Prazo real no Compose. Concorrência e legado com origem ausente ou divergente na automação. |
+| Segurança/API | Dono e coordenador, professor alheio, aluno, token ausente/expirado/da prova, UUID inexistente, chave divergente e estados indisponíveis. Verificar que não há acesso S3 antes da autorização. | CT-061, EVD-004, EVD-008, EVD-009, NFR-13 | Essencial | Papéis e estados verificados na automação e por HTTP. TLS acompanhado em NFR-13. |
+| Resiliência/S3 | MinIO desligado ou falha transitória controlada no teste, tempo de resposta, circuito aberto e recuperação. Cobrir objeto ausente, truncado ou com hash diferente. Consumo AMQP permanece independente e outros endpoints respondem. | NFR-17, CA-10 | Essencial | Indisponibilidade e recovery no Compose. Artefatos ausentes ou corrompidos na automação. |
+| Regressão | `ReportEvidenceReader`, `EventViews`, OpenAPI gerado, política HTTP, limites Spring Modulith e rótulo “Atrasada” nos instantes 120.000/120.001 ms. Testar efeito no stream aberto se P-06 for aprovada. | CT-058, CT-061, NFR-15, 0312-Q8 | Importante | Projeções, OpenAPI, segurança, arquitetura e limiar verificados. P-06 mantém a semântica vigente. |
 
 ### 9.3 Homologação no ambiente habitual
 
@@ -438,20 +434,16 @@ houver. Relatos anteriores de T06, T08, T20, T22 e T26 são referências de depe
 ## 10. Plano de implementação
 
 - [ ] Validar o contrato Q-09 com Nathan e resolver as decisões da §11.
-- [ ] Implementar a persistência do recibo e a reconciliação transacional. Cobrir
+- [x] Implementar a persistência do recibo e a reconciliação transacional. Cobrir
       invariantes da V2, fluxo de estados e dados anteriores em PostgreSQL.
-- [ ] Integrar o listener `PrintRegistrado` com recuperação do Modulith, e o consumidor
+- [x] Integrar o listener `PrintRegistrado` com recuperação do Modulith, e o consumidor
       AMQP com ack após commit, retry e DLQ. Exercitar o produtor real e duplicação.
-- [ ] Aplicar tratamento fora de ordem, alertas de servidor e rotina de recibos vencidos
-      após aprovação da regra de conexão. Cobrir reinício e concorrência.
-- [ ] Substituir a rota de exemplo pelo GET autorizado com leitura e resiliência MinIO.
+- [x] Aplicar tratamento fora de ordem, alertas de servidor e rotina de recibos vencidos
+      com P-01 e P-02. Cobrir reinício e concorrência.
+- [x] Substituir a rota de exemplo pelo GET autorizado com leitura e resiliência MinIO.
       Cobrir identidade, regressão T21/T51 e disponibilidade.
-- [ ] Atualizar o catálogo interno de servidor, o OpenAPI e a documentação técnica do
-      backend. Coordenar, em etapa autorizada, o registro da decisão e do tipo oficial
-      em `argos-infra/docs/project/contratos/eventos-e-integridade.md` e `decisoes.md`
-      via revisão da fonte de verdade. Se P-02 for aprovada, atualizar em conjunto o
-      contrato de mensageria e a documentação T22. Os tipos de alerta de servidor
-      não passam a ser aceitos nos lotes do cliente.
+- [x] Atualizar catálogo interno, OpenAPI, contrato de mensageria e documentação
+      da T22. Registrar P-01 e P-02 nos três documentos da infra para revisão coordenada.
 - [ ] Executar os testes planejados, o `./mvnw clean verify` e a homologação manual.
       Registrar evidências pela T42 e submeter os resultados para revisão.
 
@@ -464,26 +456,26 @@ houver. Relatos anteriores de T06, T08, T20, T22 e T26 são referências de depe
 | Backend `application` | Nova migration em `application/src/main/resources/db/migration/`. Composição da leitura MinIO e eventual adaptação de `ResilienceConfiguration.java` mantendo o Keycloak. Retirada do controller de exemplo em `application/src/main/java/br/edu/argos/contract/evidence/`. |
 | Backend `realtime` | Regressão de `EventViews` e da projeção de alertas. Ouvinte da atualização do print original somente se P-06 for aprovada. |
 | Contratos e testes | `docs/contracts/messaging.md`, `docs/openapi/openapi.json`, documentação de arquitetura e testes de contrato, segurança, integração e Modulith em `application/src/test/`. |
-| Fonte de verdade compartilhada | Em etapa coordenada e autorizada, `argos-infra/docs/project/contratos/eventos-e-integridade.md` e `argos-infra/docs/project/decisoes.md`. P-02 pode exigir ajuste de produtor em `argos-evidence`. Os dois repositórios foram consultados em leitura nesta etapa. |
+| Fonte de verdade compartilhada | `argos-infra/docs/project/contratos/eventos-e-integridade.md`, `docs/project/contratos/evidencias.md` e `docs/project/decisoes.md`. O produtor e sua documentação foram atualizados no argos-evidence. |
 
 ## 11. Dependências e decisões pendentes
 
-As propostas abaixo aguardam aprovação explícita. O registro de decisões da infra
+As decisões aprovadas em 08/12/2026 e as pendências de alinhamento estão abaixo. O registro de decisões da infra
 governa os contratos compartilhados (0312-Q15, 0312-Q17).
 
 | Item | Tipo | Efeito | Estado |
 | --- | --- | --- | --- |
-| T22 / argos-evidence#1 | Dependência obrigatória | O produtor e seu JSON atual estão disponíveis em `develop`. Executar MQ-008 com os dois lados reais. | INTEGRADA. Validação T23 A EXECUTAR |
-| T20 Q-09 / Nathan | Contrato intermodular | O record, a publicação e a aprovação de 05/12 estão registrados. Revisar seu consumo com Nathan sem redefinir o payload. | CONTRATO APROVADO NA T20. Alinhamento T23 pendente |
-| P-01 / 0312-Q2 | Prazo e tipo do alerta de arquivo sem evento | Propõe-se `evidence_event_missing` aos 10 min da primeira persistência do aviso pela API, com varredura a cada 30 s, sem reiniciar o prazo em reentregas. Classificar como alerta de servidor, com `evidence_id` para correlação e ocorrência na detecção. Conservar o alerta se houver reconciliação posterior. | PENDENTE |
-| P-02 / 0312-Q2 | Origem do aviso órfão e legado | Propõe-se uma extensão aditiva no recibo com o `connection_id` vindo da claim assinada e já registrado no SQLite da T22. Validar pertencimento à sessão e participação. Para legados, aceitar os cinco campos atuais e conciliar pelo evento original. Definir origem comprovável e tratamento/retenção de recibos sem evento e sem conexão verificável. Sem essa decisão o alerta completo de CA-07 fica bloqueado. | PENDENTE, com revisão de T20/T22 e da fonte de verdade |
-| P-03 / RN-18 | Fronteira e recibo depois do prazo | Propõe-se `received` até o fim efetivo, `received_late` depois do fim até o limite inclusivo de 10 min, recusa persistida após o limite, sem mudar o estado da evidência. A [issue da T29](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/19) menciona uma folga do token posterior aos 10 min. RN-18 e SPEC-014 Q-08 mandam conferir o prazo efetivo na API. A equipe precisa alinhar o texto da T29 com a fonte de verdade antes de usar essa folga como regra. | PENDENTE quanto à fronteira, à recusa e à divergência documental |
-| P-04 / DLQ | Falhas permanentes | Propõe-se a rejeição direta de recibo ilegível, inválido ou com conflito permanente conhecido, como em T20/T27. As falhas recuperáveis mantêm as três entregas da T08. Conflito descoberto depois de ack fica registrado no banco. | PENDENTE |
-| P-05 / HTTP e carga do alerta de integridade | Erros do conteúdo e dados do evento | Propõe-se `409` para conteúdo indisponível pelo estado, `503` para indisponibilidade do MinIO e `500` para objeto ausente/corrompido em evidência liberada, conforme §7.5. Para `evidence_inconsistent`, propor `data` com `evidence_id` e `event_id` do evento original, sem chave S3 ou bytes. O tipo do evento já está aprovado em PT-PD-04. | PENDENTE |
-| P-06 / atualização no stream | Projeção do print original com o stream aberto | A consulta atualiza imediatamente após commit e a dashboard recarrega ao reconectar. Propõe-se notificar `realtime` da mudança confirmada e reenviar o `Event` original, com o mesmo ID, no envelope existente (`alerta` ou `evento` conforme sua projeção). O mecanismo preserva o alerta de integridade separado e evita contar o original como novo alerta. Confirmar com T21/T26 antes de mudar a semântica de emissão. | PENDENTE |
-| P-07 / retroatividade | Eventos da T20 gravados antes do listener | Reconciliar sob demanda com aviso e evento inequívoco, conforme §7.2. Para eventos históricos sem aviso, definir se haverá preenchimento de linhas pendentes além da projeção da T21. | PENDENTE quanto ao preenchimento histórico sem aviso |
-| T25 / argos-client#13 | Homologação com print produzido pelo cliente | A T24 entrega eventos/HMAC, mas captura e upload não estão no SHA remoto auditado. Fluxo T20/T22 com JPEG sintético é executável com as peças reais quando T23 estiver implementada. | T25 ABERTA |
-| Identificador 015 | Governança do índice | Preservar os links e decisões `015-*` da T20. Referenciar esta SPEC por `015 (T23/#15)` até a equipe confirmar a numeração definitiva. | PENDENTE |
+| T22 / argos-evidence#1 | Dependência obrigatória | O produtor integrado em `develop` usa o contrato legado. A T22 com a extensão P-02 foi testada no Compose habitual. | T22 integrada. Addendum local, com PR e integração pendentes. |
+| T20 Q-09 / Nathan | Contrato intermodular | A T23 consome o record aprovado em 05/12 e entregue no `develop`. | INTEGRADO |
+| P-01 / 0312-Q2 | Prazo e tipo do alerta de arquivo sem evento | A equipe aprovou `evidence_event_missing` aos 10 min da primeira persistência do aviso pela API, com varredura a cada 30 s, sem reiniciar o prazo em reentregas. Classificar como alerta de servidor, com `evidence_id` para correlação e ocorrência na detecção. Conservar o alerta se houver reconciliação posterior. | APROVADA em 08/12 (0812-T23-P01), implementada e exercitada com a T22 real |
+| P-02 / 0312-Q2 | Origem do aviso órfão e legado | A equipe aprovou a extensão aditiva com o `connection_id` da claim assinada, recuperado do journal. A API valida sessão, participação e conexão original. Recibos legados seguem conciliáveis e podem ser enriquecidos com origem comprovada. A retenção das pendências legadas ainda precisa de decisão. | APROVADA em 08/12 (0812-T23-P02), implementada e exercitada localmente. PRs e integração pendentes. |
+| P-03 / RN-18 | Fronteira e recibo depois do prazo | Propõe-se `received` até o fim efetivo, `received_late` depois do fim até o limite inclusivo de 10 min, recusa persistida após o limite, sem mudar o estado da evidência. A [issue da T29](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/19) menciona uma folga do token posterior aos 10 min. RN-18 e SPEC-014 Q-08 mandam conferir o prazo efetivo na API. A equipe precisa alinhar o texto da T29 com a fonte de verdade antes de usar essa folga como regra. | APROVADA em 08/12 conforme RN-18. Permanece a divergência documental da T29. |
+| P-04 / DLQ | Falhas permanentes | Propõe-se a rejeição direta de recibo ilegível, inválido ou com conflito permanente conhecido, como em T20/T27. As falhas recuperáveis mantêm as três entregas da T08. Conflito descoberto depois de ack fica registrado no banco. | APROVADA em 08/12 |
+| P-05 / HTTP e carga do alerta de integridade | Erros do conteúdo e dados do evento | Propõe-se `409` para conteúdo indisponível pelo estado, `503` para indisponibilidade do MinIO e `500` para objeto ausente/corrompido em evidência liberada, conforme §7.5. Para `evidence_inconsistent`, propor `data` com `evidence_id` e `event_id` do evento original, sem chave S3 ou bytes. O tipo do evento já está aprovado em PT-PD-04. | APROVADA em 08/12 |
+| P-06 / atualização no stream | Projeção do print original com o stream aberto | A consulta atualiza imediatamente após commit e a dashboard recarrega ao reconectar. Propõe-se notificar `realtime` da mudança confirmada e reenviar o `Event` original, com o mesmo ID, no envelope existente (`alerta` ou `evento` conforme sua projeção). O mecanismo preserva o alerta de integridade separado e evita contar o original como novo alerta. Confirmar com T21/T26 antes de mudar a semântica de emissão. | VERIFICADA. REST e reconexão preservados. Atualização espontânea do original em stream aberto exige decisão específica. |
+| P-07 / retroatividade | Eventos da T20 gravados antes do listener | Reconciliar sob demanda com aviso e evento inequívoco, conforme §7.2. Eventos históricos sem aviso conservam a projeção provisória da T21. | APROVADA sob demanda. Preenchimento geral sem aviso fora da entrega. |
+| T25 / argos-client#13 | Homologação com print produzido pelo cliente | A T24 entrega eventos/HMAC, mas captura e upload não estão no SHA remoto auditado. Fluxo T20/T22 com JPEG sintético foi executado com as peças reais. | T25 ABERTA |
+| Identificador 015 | Governança do índice | Preservar os links e decisões `015-*` da T20. Referenciar esta SPEC por `015 (T23/#15)` até a equipe confirmar a numeração definitiva. | PROPOSTA. Alocar SPEC-029 à T23, livre no checkout e no `develop` remoto consultado em 08/12, seguindo a convenção numérica do template. Manter o caminho e a entrada atuais até a revisão da equipe. |
 
 A indisponibilidade do produtor ou um journal em gravação incerta pode deixar um objeto
 sem recibo publicado. A T23 detecta ausência do evento para recibos efetivamente
@@ -492,22 +484,42 @@ ambiente habitual ter topologia ou permissões anteriores à T08. Verificar conf
 e saúde antes do ensaio manual. Eventual correção operacional depende de avaliação
 própria, com preservação dos recursos existentes.
 
+### Addendum P-02 com a T22
+
+| Arquivo no argos-evidence | Mudança aplicada |
+| --- | --- |
+| `crates/argos-evidence/src/journal.rs` | Recupera o UUID da claim ES256 persistido na coluna SQLite, inclusive para linhas pendentes com JSON legado. Preserva o journal e o timestamp. |
+| `crates/argos-evidence/src/publisher.rs` e `crates/argos-evidence/src/main.rs` | Serializa os seis campos no envio imediato e na recuperação, com o mesmo exchange, routing key, `message_id`, publisher confirms e política de reenvio. |
+| `tests/runtime.py` | Verifica os seis campos, a ligação com a participação e recuperação após reinício a partir do payload de cinco campos. |
+| `README.md` e `docs/specs/001-servico-evidencias.md` | Documentam o contrato e a recuperação de avisos anteriores. |
+
+O campo é aditivo e obrigatório para o produtor atualizado. A API aceita ambas as
+versões e valida a nova origem, inclusive quando o aviso legado já foi reconciliado.
+A publicação do produtor atualizado deve ocorrer após a integração do consumidor
+compatível. Cada repositório segue com seu próprio PR. Revisores de integrações
+com leitores estritos devem conferir a aceitação do campo adicional.
+
+Em P-06, a consulta de eventos entrega o estado após o commit e o Dashboard recarrega
+o snapshot na reconexão. Um stream já aberto pode exibir o estado anterior do print
+até a atualização do snapshot. A inconsistência gera o alerta existente em SSE.
+Atualização espontânea do original exigiria um gatilho após commit com o mesmo ID,
+mudança da semântica de emissão e regressão do som, contagem e filtros da T26.
+
 ## 12. Registro de implementação e validação
 
 | Campo | Registro |
 | --- | --- |
-| Arquivos modificados | `docs/specs/015-modulo-evidence.md` e `docs/specs/README.md`. |
-| Comandos executados | Consultas de metadados, conteúdo, comentários, timeline e revisões GitHub com `gh api`, consulta Git local de branches e SHAs, leitura do snapshot remoto do cliente, e `docker compose -f compose.yaml -f compose.override.yaml --env-file .env config --services` em argos-infra. |
-| Testes executados | Validação documental de caminhos, links relativos, índice, IDs e estados da matriz. Nenhum caso funcional T23, teste de integração ou homologação manual executado. |
-| Resultados observados | Checkout de trabalho sobre o SHA remoto do backend. T20 e T22 integradas, com contratos e implementações consultados. V2 atende à PD-07. Definições versionadas preservam o quorum da T08. O Compose habitual resolve os serviços locais listados em §9.3. |
-| Evidências disponíveis | SHAs e fontes da §1, Plano v5.6, contratos da §7, resultados publicados das dependências e matriz planejada da §9. |
-| Defeitos e divergências encontrados | Colisão de SPEC 015. O resumo do PR da T22 cita `PUT` onde a implementação usa `POST`. O contrato de recibo não carrega a conexão necessária ao alerta 0312-Q2. O Compose de produção ainda omite o caminho persistente requerido pela T22. A redação de PD-04 no plano e no contrato AMQP e a folga descrita na T29 precisam ser lidas à luz do registro vigente. |
-| Limitações | Inspeção da configuração versionada e resolução do Compose, sem executar os serviços ou certificar a topologia ativa do ambiente local. Os casos da T42 permanecem A EXECUTAR. Homologação com captura e upload do cliente depende de T25. |
+| Arquivos modificados | Backend: `evidence`, `monitoring`, bloqueio de leitura do fim efetivo em `sessions`, controller HTTP, configuração, V7, testes, OpenAPI e documentação. T22: journal, publicação, fixtures e documentação. Infra: três documentos da fonte de verdade para P-01 e P-02. |
+| Comandos executados | Consultas GitHub de issues, PRs e SHAs. `./mvnw clean verify`, testes direcionados e regeneração do OpenAPI. Compose habitual, imagem T22 pelo Dockerfile versionado, API local 8080 e Vite 5173. |
+| Testes executados | `./mvnw clean verify` com 991 testes, incluindo 11 de integração da T23, e suíte Rust com 19 testes, formatação e Clippy. Integração com PostgreSQL, RabbitMQ e MinIO e fluxo real T20/T22/API no Compose habitual. Conferir o [registro para T42](../testing/015-validacao.md). |
+| Resultados observados | No fluxo real, ordem normal e invertida, reinício da API, igualdade e divergência de hash, autorização, recebimento tardio e recuperação do MinIO. Com a T22 real atualizada, a API recebeu a origem autenticada, a nova T22 recuperou o journal legado e o alerta de órfão foi publicado por SSE aos 613,971 s no ensaio completo. A reconciliação posterior preservou o alerta. |
+| Evidências disponíveis | [Roteiro do Insomnia](../testing/015-insomnia.md), [matriz T42](../testing/015-validacao.md), JSON OpenAPI gerado, resultados da suíte Maven e SHAs da §1. |
+| Divergências e limitações | Retenção das pendências legadas, folga mencionada pela T29 e revisão dos PRs permanecem abertas. TLS e print gerado pelo Cliente ARGOS são acompanhados separadamente. O GET autorizado foi repetido no Insomnia. A repetição integral do roteiro no Insomnia e a visualização na dashboard ficam para a homologação do responsável. |
 
 ## 13. Definition of Done
 
 - [ ] SPEC aprovada e decisões compartilhadas registradas pela equipe.
-- [ ] Escopo da T23 implementado em conformidade com o grafo de módulos, a V2 e as políticas de acesso.
+- [x] Escopo da T23 implementado em conformidade com o grafo de módulos, a V2 e as políticas de acesso.
 - [ ] Critérios de aceitação verificados, incluindo recibo da T22 real e homologação no ambiente habitual sem mocks das peças.
 - [ ] Casos oficiais executados e registrados individualmente, com evidências para T42 e pendências externas documentadas.
 - [ ] Contratos, catálogo, OpenAPI e análise estática revisados. CI e revisão humana registrados antes de encerrar a issue.

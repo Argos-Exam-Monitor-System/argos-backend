@@ -7,10 +7,12 @@ import br.edu.argos.sessions.api.SessionMonitoring;
 import br.edu.argos.sessions.api.SignedBlacklist;
 import br.edu.argos.sessions.domain.Session;
 import br.edu.argos.sessions.ports.SessionStore;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -32,6 +34,12 @@ class SessionMonitoringService implements SessionMonitoring {
   @Transactional(readOnly = true)
   public Optional<MonitoringState> findMonitoringState(UUID sessionId) {
     return sessions.find(sessionId).map(SessionMonitoringService::state);
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Optional<Instant> lockSessionEnd(UUID sessionId) {
+    return sessions.lockEnd(sessionId);
   }
 
   @Override

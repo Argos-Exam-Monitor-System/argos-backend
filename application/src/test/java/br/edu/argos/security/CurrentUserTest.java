@@ -6,7 +6,6 @@ import br.edu.argos.auth.api.AuthenticatedUser;
 import br.edu.argos.auth.api.CurrentUser;
 import br.edu.argos.auth.api.Role;
 import br.edu.argos.support.ApiHttpTest;
-import br.edu.argos.support.ExampleSessionOwners;
 import br.edu.argos.support.FakeIssuer;
 import br.edu.argos.support.TestUsers;
 import java.util.List;
@@ -14,7 +13,6 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -24,7 +22,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
  * Usuário autenticado exposto em {@code auth :: api} (SPEC-007, seção 7.3; CA-04 e CA-11). O token
  * passa pelo decoder e pelo conversor de produção.
  */
-@Import(ExampleSessionOwners.class)
 class CurrentUserTest extends ApiHttpTest {
 
   @Autowired private JwtDecoder decoder;

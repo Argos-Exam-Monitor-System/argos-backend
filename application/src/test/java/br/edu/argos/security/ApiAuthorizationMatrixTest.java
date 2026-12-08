@@ -22,10 +22,10 @@ import br.edu.argos.reports.ports.ReportStore;
 import br.edu.argos.sessions.ports.SessionStore;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.ExampleEvents;
+import br.edu.argos.support.ExampleEvidence;
 import br.edu.argos.support.ExampleParticipations;
 import br.edu.argos.support.ExampleReports;
 import br.edu.argos.support.ExampleRequests;
-import br.edu.argos.support.ExampleSessionOwners;
 import br.edu.argos.support.ExampleSessions;
 import br.edu.argos.support.FakeIssuer;
 import br.edu.argos.support.TestUsers;
@@ -47,7 +47,6 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
@@ -59,9 +58,9 @@ import tools.jackson.databind.node.ObjectNode;
  * faz {@link #everyDocumentedOperationHasARule()} falhar. A tabela é uma cópia independente da
  * spec, e não a tabela de produção, para que um erro de configuração apareça aqui.
  *
- * <p>Com {@link ExampleSessionOwners} e {@link ExampleSessions}, os recursos de exemplo pertencem
- * ao professor A: CT-069, CT-092 e CT-093 verificam a regra de rota. A sessão usa a porta real da
- * T13 sobre o {@code SessionStore} mockado; o caso completo com banco está no {@code
+ * <p>Com {@link ExampleEvidence} e {@link ExampleSessions}, os recursos de exemplo pertencem ao
+ * professor A: CT-069, CT-092 e CT-093 verificam a regra de rota. A sessão usa a porta real da T13
+ * sobre o {@code SessionStore} mockado; o caso completo com banco está no {@code
  * SessionsApiIntegrationTest} (SPEC-011).
  *
  * <p>As rotas de catálogo e presets já têm a implementação da T12, que depende do banco. Aqui as
@@ -69,7 +68,6 @@ import tools.jackson.databind.node.ObjectNode;
  * todo chamador é o autor: a matriz verifica só a regra de rota. As regras de autoria, cópia e
  * exclusão são verificadas com PostgreSQL em {@code PresetsApiIntegrationTest} (SPEC-010).
  */
-@Import(ExampleSessionOwners.class)
 class ApiAuthorizationMatrixTest extends ApiHttpTest {
 
   enum Rule {
@@ -190,6 +188,15 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
   static void reportDataKey(DynamicPropertyRegistry registry) {
     var key = UUID.randomUUID().toString();
     registry.add("ARGOS_REPORT_DATA_API_KEY", () -> key);
+  }
+
+  @Autowired private br.edu.argos.evidence.ports.EvidenceStore evidence;
+  @Autowired private br.edu.argos.evidence.ports.EvidenceFiles evidenceFiles;
+  @Autowired private br.edu.argos.monitoring.api.EvidenceEventDirectory evidenceEvents;
+
+  @BeforeEach
+  void exampleEvidence() {
+    ExampleEvidence.stub(evidence, evidenceFiles, evidenceEvents, users);
   }
 
   @BeforeEach

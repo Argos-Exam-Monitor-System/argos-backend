@@ -11,10 +11,10 @@ import br.edu.argos.reports.ports.ReportFiles;
 import br.edu.argos.reports.ports.ReportStore;
 import br.edu.argos.sessions.ports.SessionStore;
 import br.edu.argos.support.ExampleEvents;
+import br.edu.argos.support.ExampleEvidence;
 import br.edu.argos.support.ExampleParticipations;
 import br.edu.argos.support.ExampleReports;
 import br.edu.argos.support.ExampleRequests;
-import br.edu.argos.support.ExampleSessionOwners;
 import br.edu.argos.support.ExampleSessions;
 import br.edu.argos.support.TestUsers;
 import br.edu.argos.support.WithoutDatabase;
@@ -25,7 +25,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
@@ -44,7 +43,6 @@ import org.springframework.web.context.WebApplicationContext;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
 @WithoutDatabase
-@Import(ExampleSessionOwners.class)
 class SecurityTestJwtTest {
 
   @Autowired private WebApplicationContext context;
@@ -58,6 +56,15 @@ class SecurityTestJwtTest {
   @Autowired private EventQueryStore events;
   @Autowired private ReportStore reports;
   @Autowired private ReportFiles reportFiles;
+
+  @Autowired private br.edu.argos.evidence.ports.EvidenceStore evidence;
+  @Autowired private br.edu.argos.evidence.ports.EvidenceFiles evidenceFiles;
+  @Autowired private br.edu.argos.monitoring.api.EvidenceEventDirectory evidenceEvents;
+
+  @BeforeEach
+  void exampleEvidence() {
+    ExampleEvidence.stub(evidence, evidenceFiles, evidenceEvents, users);
+  }
 
   @BeforeEach
   void setUp() {

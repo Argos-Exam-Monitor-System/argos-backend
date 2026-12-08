@@ -14,6 +14,7 @@ import br.edu.argos.sessions.ports.SessionStore;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,7 @@ import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /** Sessões e versões da blacklist nas tabelas {@code sessoes_avaliacao} e {@code versoes_…}. */
@@ -34,14 +36,17 @@ class JpaSessionStore implements SessionStore {
   private final SessaoAvaliacaoRepository sessions;
   private final VersaoBlacklistSessaoRepository versions;
   private final EntityManager entityManager;
+  private final JdbcClient jdbc;
 
   JpaSessionStore(
       SessaoAvaliacaoRepository sessions,
       VersaoBlacklistSessaoRepository versions,
-      EntityManager entityManager) {
+      EntityManager entityManager,
+      JdbcClient jdbc) {
     this.sessions = sessions;
     this.versions = versions;
     this.entityManager = entityManager;
+    this.jdbc = jdbc;
   }
 
   @Override
@@ -52,6 +57,19 @@ class JpaSessionStore implements SessionStore {
   @Override
   public Optional<Session> findForUpdate(UUID id) {
     return sessions.findForUpdate(id).map(SessionEntityMapper::toDomain);
+  }
+
+  @Override
+  public Optional<Instant> lockEnd(UUID id) {
+    // A sessão pode já estar no contexto JPA por uma consulta da conexão. O escalar
+    // devolve o valor do banco depois que um encerramento concorrente soltar o lock.
+    return jdbc.sql("SELECT finalizado_em FROM sessoes_avaliacao WHERE id = :id FOR SHARE")
+        .param("id", id)
+        .query(
+            (row, index) ->
+                Optional.ofNullable(row.getObject(1, OffsetDateTime.class))
+                    .map(OffsetDateTime::toInstant))
+        .single();
   }
 
   @Override

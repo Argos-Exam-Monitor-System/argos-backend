@@ -200,7 +200,8 @@ class OpenApiDocumentTest {
                             .isTrue();
                       }
                     }));
-    assertThat(codes).containsExactly("400", "401", "403", "404", "409", "422", "429", "503");
+    assertThat(codes)
+        .containsExactly("400", "401", "403", "404", "409", "422", "429", "500", "503");
   }
 
   @Test

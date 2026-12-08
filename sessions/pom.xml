@@ -12,6 +12,10 @@
   <packaging>jar</packaging>
   <name>ARGOS sessions</name>
   <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jdbc</artifactId>
+    </dependency>
     <!-- auth :: api (UserDirectory, SessionOwnerLookup) e presets :: api (SPEC-011, seção 7.1). -->
     <dependency>
       <groupId>br.edu.argos</groupId>

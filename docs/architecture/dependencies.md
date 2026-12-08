@@ -19,7 +19,7 @@ O módulo `monitoring` se chamava `events` até a T20 (B3, [SPEC-015](../specs/0
 
 ## Grafo permitido
 
-Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas correspondem às dependências Maven efetivamente implementadas: as de `application`, desde a T12 `presets → auth`, desde a T13 `sessions → auth` e `sessions → presets`, desde a T14 `participation → auth`, `participation → sessions` e `monitoring → participation`, e desde a T15 `monitoring → sessions`. A T20 não acrescentou aresta (P-05). A T27 acrescentou `realtime → reports` (SPEC-022, P-04).
+Setas significam **consumidor → fornecedor**. As arestas tracejadas são permissões arquiteturais, não dependências Maven já adicionadas. As arestas contínuas correspondem às dependências Maven efetivamente implementadas: as de `application`, desde a T12 `presets → auth`, desde a T13 `sessions → auth` e `sessions → presets`, desde a T14 `participation → auth`, `participation → sessions` e `monitoring → participation`, e desde a T15 `monitoring → sessions`. A T20 não acrescentou aresta (P-05). A T27 acrescentou `realtime → reports` (SPEC-022, P-04). A T23 usa `evidence → monitoring` e `evidence → auth`.
 
 ```mermaid
 flowchart TD
@@ -47,8 +47,8 @@ flowchart TD
     participation -- "api usada (T14)" --> sessions
     monitoring -- "api usada (T15, T20)" --> sessions
     monitoring -- "api usada (T14, T20)" --> participation
-    evidence -. "api permitida" .-> monitoring
-    evidence -. "api permitida" .-> auth
+    evidence -- "api usada (T23)" --> monitoring
+    evidence -- "api usada (T23)" --> auth
     realtime -- "api usada (T21)" --> auth
     realtime -- "api usada (T21)" --> sessions
     realtime -- "api usada (T21)" --> participation
@@ -71,6 +71,12 @@ O grafo é acíclico. `reports` compõe as consultas da T51 pelas interfaces nom
 - Exceção da [SPEC-018](../specs/018-sse-por-sessao-e-alerta-analisado.md): `realtime` declara `auth` (`CurrentUser`, `AuthenticatedUser` com o `exp` do token, `UserDirectory`, `SessionOwnerLookup` do recurso EVENT), `sessions` (`SessionDirectory`, `SessionMonitoring` e os eventos `SessaoIniciada`, `HorarioLimiteAlterado`, `CodigoRegenerado` e `SessaoEncerrada`), `participation` (`EventSourceDirectory`, `ReportParticipationReader` e os eventos da participação), `monitoring` (`SessionEvents` e os eventos `AlertaGerado`, `RegistroGravado` e `AlertaAnalisado`) e `evidence` (`ReportEvidenceReader`), além de `spring-webmvc` (`SseEmitter`), `spring-tx` (entrega depois do commit), `jakarta.validation-api`, `jackson-annotations`, `jackson-databind`, `swagger-annotations-jakarta` e `slf4j-api`, sem starters. A porta de dono do evento fica em `realtime` (P-01): `monitoring` não pode depender de `auth`. Os ouvintes usam `@EventListener` com `afterCommit` e não o registro de publicações do Modulith (Q-05), porque uma mensagem de stream perdida é recuperada pela consulta.
 - Exceção da [SPEC-007](../specs/007-seguranca-jwt-papeis-e-erros.md): `auth` declara também `spring-security-oauth2-resource-server` e `spring-security-oauth2-jose`, sem starter, para validar o token do Keycloak e converter os papéis em `auth.security.oidc`. O contrato `auth :: api` continua sem tipos do Spring.
 - Exceção da [SPEC-022](../specs/022-relatorios-na-api.md): `reports` declara `spring-modulith-events-api` (`@ApplicationModuleListener`) e `spring-modulith-events-core` (filtro do reenvio por ouvinte), `spring-data-jpa`, `hibernate-core` e `jakarta.persistence-api` (entidade `Relatorio`, movida de `application`), `spring-jdbc` (leitura da reserva de geração da V5), `spring-rabbit` (publicação em `api.relatorios.gerar` e consumo de `api.relatorios.concluidos`), `spring-web`, `jakarta.validation-api`, `jackson-annotations`, `jackson-databind`, `swagger-annotations-jakarta`, `slf4j-api` e o cliente `s3` do AWS SDK v2 com `url-connection-client` (leitura do PDF no MinIO, Q-07), sem starters. `realtime` passa a declarar `reports` e consome só `reports :: api` (`RelatorioSolicitado`, `RelatorioAtualizado`; P-04), sem ADR, porque a lista de `realtime` já era um teto das APIs necessárias. A porta `SessionOwnerLookup` do recurso REPORT fica em `reports` (Q-12).
+- A [SPEC da T23](../specs/015-modulo-evidence.md) liga `evidence` a `monitoring :: api`
+  (`PrintRegistrado`, `EvidenceEventDirectory`, `EvidenceAlerts`) e `auth :: api`
+  (`SessionOwnerLookup` do recurso EVIDENCE e `UserDirectory`). Usa Spring AMQP para
+  os recibos, Modulith para a recuperação do ouvinte, JDBC/JPA e AWS SDK S3 com os
+  registries da T35 para leitura do JPEG. A consulta da propriedade e do encerramento
+  usa as APIs de participação e sessão que `monitoring` já consome.
 - A [SPEC-027](../specs/027-modulo-auditoria.md) acrescenta `audit → sessions`, `audit → participation` e `audit → reports`, exclusivamente `:: api`. `audit` declara JPA/Hibernate, `spring-modulith-events-api`, Spring Web, Validation, Jackson e Swagger, sem starters.
 - `application` declara os JARs funcionais, Web MVC, Validation, Security, OAuth2 Resource Server e Actuator. O controller e os DTOs da T51 ficam na composição HTTP em `application`.
 - Somente os testes de `application` recebem `spring-boot-starter-test` e `spring-modulith-core` (incluindo ArchUnit).
@@ -106,4 +112,4 @@ Use APIs públicas ou eventos internos conforme o fluxo; coloque eventos consumi
 Resilience4j core (`circuitbreaker`, `retry`) exclusivamente no transporte de JWKS.
 `application` compõe os registries, binders e o acesso ao scrape; declara
 `micrometer-registry-prometheus` e `resilience4j-micrometer`. Nenhuma aresta entre
-módulos foi adicionada. Não existe adapter MinIO no backend atual.
+módulos foi adicionada pela T35. A T27 ligou a leitura dos PDFs e a T23 integra a leitura do JPEG aos registries da T35.

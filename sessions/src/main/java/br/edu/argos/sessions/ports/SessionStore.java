@@ -19,6 +19,9 @@ public interface SessionStore {
    */
   Optional<Session> findForUpdate(UUID id);
 
+  /** Lê o encerramento efetivo sob bloqueio compartilhado da linha da sessão. */
+  Optional<Instant> lockEnd(UUID id);
+
   /** Grava a sessão nova ou o novo estado da existente. */
   void save(Session session);
 

@@ -32,6 +32,8 @@ public record ServerEvent(
   public static final String CLIENT_RESTARTED_OFFLINE = "client_restarted_offline";
   public static final String COMPUTER_SWITCH_AUTHORIZED = "computer_switch_authorized";
   public static final String SIMULTANEOUS_CONNECTION = "simultaneous_connection";
+  public static final String EVIDENCE_INCONSISTENT = "evidence_inconsistent";
+  public static final String EVIDENCE_EVENT_MISSING = "evidence_event_missing";
 
   /** Motivos de {@code event_chain_broken} (SPEC-015, seção 7.9, Q-07). */
   public static final String SEQUENCE_GAP = "sequence_gap";

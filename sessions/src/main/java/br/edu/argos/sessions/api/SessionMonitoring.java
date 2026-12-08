@@ -1,5 +1,6 @@
 package br.edu.argos.sessions.api;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,6 +13,9 @@ public interface SessionMonitoring {
 
   /** Vazio quando a sessão não existe. */
   Optional<MonitoringState> findMonitoringState(UUID sessionId);
+
+  /** Encerramento efetivo sob o mesmo lock usado no fechamento da sessão. */
+  Optional<Instant> lockSessionEnd(UUID sessionId);
 
   /** Sessões em andamento, candidatas à detecção de presença (RN-06). */
   List<MonitoringState> findInProgressSessions();

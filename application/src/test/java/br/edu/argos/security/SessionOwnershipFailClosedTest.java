@@ -14,15 +14,29 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.beans.factory.support.BeanDefinitionRegistry;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 
 /**
  * Sem a {@link SessionOwnerLookup} do tipo de recurso, as rotas que dependem dele negam o acesso a
- * todos, inclusive ao coordenador (SPEC-007, seção 7.6; CA-09). A sessão tem implementação desde a
- * T13 (SPEC-011), a participação desde a T14 (SPEC-013), o evento desde a T21 (SPEC-018) e o
- * relatório desde a T27 (SPEC-022); a evidência continua fechada até a T23.
+ * todos, inclusive ao coordenador (SPEC-007, seção 7.6; CA-09). Este contexto remove apenas a porta
+ * da evidência para simular uma composição incompleta.
  */
+@Import(SessionOwnershipFailClosedTest.MissingEvidenceOwner.class)
 class SessionOwnershipFailClosedTest extends ApiHttpTest {
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class MissingEvidenceOwner {
+
+    @Bean
+    static BeanFactoryPostProcessor removeEvidenceOwner() {
+      return factory -> ((BeanDefinitionRegistry) factory).removeBeanDefinition("evidenceOwners");
+    }
+  }
 
   @Autowired private ApplicationContext context;
 

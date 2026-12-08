@@ -44,4 +44,39 @@ public class Evidencia {
   private Instant criadoEm;
 
   protected Evidencia() {}
+
+  public Evidencia(UUID id, UUID eventoId, String sha256, String storageKey, Instant criadoEm) {
+    this.id = id;
+    this.eventoId = eventoId;
+    this.sha256 = sha256;
+    this.storageKey = storageKey;
+    this.criadoEm = criadoEm;
+    this.statusEvidencia = StatusEvidencia.pendente;
+  }
+
+  public UUID eventoId() {
+    return eventoId;
+  }
+
+  public String sha256() {
+    return sha256;
+  }
+
+  public String storageKey() {
+    return storageKey;
+  }
+
+  public StatusEvidencia status() {
+    return statusEvidencia;
+  }
+
+  public Integer tamanhoBytes() {
+    return tamanhoBytes;
+  }
+
+  public void aplicar(StatusEvidencia status, int tamanho, Instant recebida) {
+    statusEvidencia = status;
+    tamanhoBytes = tamanho;
+    recebidaEm = recebida;
+  }
 }

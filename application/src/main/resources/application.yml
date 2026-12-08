@@ -5,6 +5,12 @@ spring:
     detection-strategy: explicitly-annotated
     events:
       completion-mode: update
+      # Uma interrupção pode deixar a entrega em voo. O registry libera repetições
+      # pelos ouvintes que fazem reenvio filtrado (T23/T27).
+      staleness:
+        published: PT2M
+        processing: PT2M
+        resubmitted: PT2M
   jpa:
     hibernate:
       ddl-auto: validate
@@ -91,6 +97,12 @@ argos:
     gap-check-interval: PT10S
     gap-grace: PT60S
     gap-watch-window: PT15M
+  evidence:
+    storage:
+      endpoint: ${MINIO_ENDPOINT:}
+      access-key: ${MINIO_API_ACCESS_KEY:}
+      secret-key: ${MINIO_API_SECRET_KEY:}
+      bucket: ${MINIO_EVIDENCE_BUCKET:argos-evidence}
   reports:
     # Relatórios (SPEC-022). Publicação em api.relatorios.gerar: espera da confirmação (P-03) e
     # reenvio das publicações incompletas a cada intervalo, com idade mínima (Q-13).

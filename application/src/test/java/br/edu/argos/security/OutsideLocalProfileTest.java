@@ -18,10 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  * rota de exemplo responde 404, e não dados fictícios (SPEC-007, revisão 1.1.0). O contexto sobe
  * sem profile, como em um ambiente compartilhado, com o emissor informado.
  *
- * <p>Até a T28 o teste também chamava uma rota GET de exemplo aberta ao coordenador e esperava 404.
- * Com a visão da coordenação real (SPEC-023), a última rota desse tipo deixou de ser exemplo; a que
- * sobra ({@code GET /api/v1/evidence/{id}/content}, T23) depende de um recurso e da porta de dono,
- * então a garantia é {@link #runsWithoutAnyExampleController()}: nenhum controller de exemplo sobe.
+ * <p>A rota da T23 usa o controller real da evidência também fora do profile local.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -66,6 +63,7 @@ class OutsideLocalProfileTest {
                 .map(bean -> bean.getClass().getName())
                 .filter(name -> name.startsWith(CONTRACT_PACKAGE + ".")))
         .containsExactlyInAnyOrder(
+            CONTRACT_PACKAGE + ".evidence.EvidenceController",
             CONTRACT_PACKAGE + ".internal.InternalController",
             ReportReservationController.class.getName());
   }

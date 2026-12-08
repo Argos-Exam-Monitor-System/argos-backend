@@ -24,8 +24,8 @@ import software.amazon.awssdk.services.s3.S3Client;
  * pública do MinIO. O build usa o CLI do Docker, como os testes da T48. As credenciais do
  * administrador são geradas a cada execução; nenhuma fica em arquivo.
  *
- * <p>Limitação: a API lê com o administrador, e não com o usuário da política {@code
- * argos-api-read}, que precisaria do {@code mc} para ser criado.
+ * <p>A T23 provisiona uma credencial de leitura própria, com escopo restrito ao bucket de teste. Os
+ * testes existentes de relatórios mantêm a configuração original.
  */
 public final class TestStorage implements Startable {
 
@@ -43,15 +43,29 @@ public final class TestStorage implements Startable {
   private static final String IMAGE = "argos-backend-test-minio:2025-09-06";
   private static final int PORT = 9000;
 
+  private static final String MC_IMAGE = "argos-backend-test-mc:2024-10-29";
+  private static final String MC_RELEASE = "RELEASE.2024-10-29T15-34-59Z";
+
+  private final String bucket;
+  private final String reader = "evidence-reader";
+  private final String readerPassword = UUID.randomUUID().toString();
   private final String user = "admin-" + UUID.randomUUID().toString().substring(0, 8);
   private final String password = UUID.randomUUID().toString();
   private GenericContainer<?> container;
   private S3Client client;
 
+  public TestStorage() {
+    this(BUCKET);
+  }
+
+  public TestStorage(String bucket) {
+    this.bucket = bucket;
+  }
+
   @Override
   public void start() {
     container =
-        new GenericContainer<>(build())
+        new GenericContainer<>(build("server", IMAGE, "MINIO_VERSION=" + RELEASE))
             .withCommand("server", "/data")
             .withEnv("MINIO_ROOT_USER", user)
             .withEnv("MINIO_ROOT_PASSWORD", password)
@@ -70,7 +84,10 @@ public final class TestStorage implements Startable {
                 StaticCredentialsProvider.create(AwsBasicCredentials.create(user, password)))
             .httpClientBuilder(UrlConnectionHttpClient.builder())
             .build();
-    client.createBucket(request -> request.bucket(BUCKET));
+    client.createBucket(request -> request.bucket(bucket));
+    if (bucket.equals("argos-evidence")) {
+      provisionEvidenceReader();
+    }
   }
 
   public String endpoint() {
@@ -81,12 +98,80 @@ public final class TestStorage implements Startable {
     registry.add("argos.reports.storage.endpoint", this::endpoint);
     registry.add("argos.reports.storage.access-key", () -> user);
     registry.add("argos.reports.storage.secret-key", () -> password);
-    registry.add("argos.reports.storage.bucket", () -> BUCKET);
+    registry.add("argos.reports.storage.bucket", () -> bucket);
+  }
+
+  public void registerEvidence(DynamicPropertyRegistry registry) {
+    registry.add("argos.evidence.storage.endpoint", this::endpoint);
+    registry.add("argos.evidence.storage.access-key", () -> reader);
+    registry.add("argos.evidence.storage.secret-key", () -> readerPassword);
+    registry.add("argos.evidence.storage.bucket", () -> bucket);
+  }
+
+  private void provisionEvidenceReader() {
+    build("client", MC_IMAGE, "MC_VERSION=" + MC_RELEASE);
+    try {
+      var policy = Files.createTempFile("argos-evidence-read", ".json");
+      try {
+        Files.writeString(
+            policy,
+            """
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::argos-evidence/sessoes/*"]},
+              {"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::argos-evidence"]}
+            ]}
+            """);
+        mc(policy, "admin", "policy", "create", "fixture", "evidence-read", "/policy.json");
+        mc(policy, "admin", "user", "add", "fixture", reader, readerPassword);
+        mc(policy, "admin", "policy", "attach", "fixture", "evidence-read", "--user", reader);
+      } finally {
+        Files.deleteIfExists(policy);
+      }
+    } catch (IOException failure) {
+      throw new IllegalStateException("Não foi possível provisionar leitor S3 de teste.", failure);
+    }
+  }
+
+  private void mc(Path policy, String... args) throws IOException {
+    var command =
+        new java.util.ArrayList<>(
+            java.util.List.of(
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "host",
+                "-e",
+                "MC_HOST_fixture",
+                "-v",
+                policy + ":/policy.json:ro",
+                MC_IMAGE));
+    command.addAll(java.util.List.of(args));
+    var cli =
+        new ProcessBuilder(command)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.DISCARD);
+    cli.environment()
+        .put("MC_HOST_fixture", "http://" + user + ":" + password + "@" + endpoint().substring(7));
+    try {
+      var process = cli.start();
+      if (!process.waitFor(30, TimeUnit.SECONDS) || process.exitValue() != 0) {
+        process.destroyForcibly();
+        throw new IllegalStateException("Falha ao provisionar leitor S3 de teste.");
+      }
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(interrupted);
+    }
   }
 
   public void put(String key, byte[] bytes) {
     client.putObject(
-        request -> request.bucket(BUCKET).key(key).contentType("application/pdf"),
+        request ->
+            request
+                .bucket(bucket)
+                .key(key)
+                .contentType(bucket.equals(BUCKET) ? "application/pdf" : "image/jpeg"),
         RequestBody.fromBytes(bytes));
   }
 
@@ -109,8 +194,8 @@ public final class TestStorage implements Startable {
   }
 
   /** {@code docker build --target server}; o cache do Docker reaproveita as camadas já feitas. */
-  private static String build() {
-    var log = Path.of("target/minio/build-server.log").toAbsolutePath();
+  private static String build(String target, String image, String versionArg) {
+    var log = Path.of("target/minio/build-" + target + ".log").toAbsolutePath();
     try {
       var context = Files.createTempDirectory("argos-minio");
       try (var dockerfile = TestStorage.class.getClassLoader().getResourceAsStream(DOCKERFILE)) {
@@ -124,11 +209,11 @@ public final class TestStorage implements Startable {
               "--network",
               "host",
               "--target",
-              "server",
+              target,
               "--build-arg",
-              "MINIO_VERSION=" + RELEASE,
+              versionArg,
               "--tag",
-              IMAGE,
+              image,
               context.toString());
       var process = command.redirectErrorStream(true).redirectOutput(log.toFile()).start();
       if (!process.waitFor(15, TimeUnit.MINUTES)) {
@@ -138,7 +223,7 @@ public final class TestStorage implements Startable {
       if (process.exitValue() != 0) {
         throw new IllegalStateException("Falha no build do MinIO; veja " + log);
       }
-      return IMAGE;
+      return image;
     } catch (IOException failure) {
       throw new IllegalStateException("O build do MinIO precisa do CLI do Docker.", failure);
     } catch (InterruptedException interrupted) {

@@ -101,8 +101,8 @@ O Serviço de Evidências publica esta mensagem depois de gravar o JPEG no MinIO
 e `evidence_id` é o do evento de print.
 A API compara o `sha256` com o informado no evento: se for igual, a evidência fica
 `received` (ou `received_late`); se for diferente, fica `inconsistent` e gera alerta. A
-divisão dessa verificação com o Serviço de Evidências segue o PD-04 do Plano v5.6, ainda
-aberto. Um aviso que chega antes do evento é guardado e completado depois (EVD-014).
+divisão dessa verificação foi aprovada em `PT-PD-04` / `0312-Q7`. Um aviso que chega antes
+do evento é guardado e completado depois (EVD-014).
 
 | Campo | Tipo | Observação |
 | --- | --- | --- |
@@ -111,6 +111,7 @@ aberto. Um aviso que chega antes do evento é guardado e completado depois (EVD-
 | `sha256` | hex de 64 caracteres | Resumo do arquivo gravado. |
 | `size_bytes` | inteiro | Tamanho do arquivo (até 2 MB, RNF-28). |
 | `received_at` | data-hora | Horário de recebimento no Serviço de Evidências. |
+| `connection_id` | UUID | Obrigatório nos avisos publicados pela nova T22. Origem autenticada da claim do token da prova, recuperada do journal SQLite. Avisos legados podem omitir o campo. |
 
 ```json
 {
@@ -118,9 +119,25 @@ aberto. Um aviso que chega antes do evento é guardado e completado depois (EVD-
   "storage_key": "sessoes/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b/6c5b4a39-2817-4f06-9e5d-4c3b2a190807.jpg",
   "sha256": "a3f1c9e7b5d3f1a9c7e5b3d1f9a7c5e3b1d9f7a5c3e1b9d7f5a3c1e9b7d5f3a1",
   "size_bytes": 482133,
-  "received_at": "2026-12-03T13:05:09Z"
+  "received_at": "2026-12-03T13:05:09Z",
+  "connection_id": "7b1989f1-af68-4198-a275-7949a664b3a3"
 }
 ```
+
+A T22 publica mensagem persistente com `content_type=application/json`,
+`message_id=evidence_id`, `mandatory` e confirmação do broker. O exchange direto é
+`argos.evidencias` e a routing key é `api.evidencias.recebidas`. A API confirma o consumo
+só depois do commit, inclusive quando o aviso precisa aguardar o evento. Mensagem inválida
+vai à DLQ diretamente. Falhas recuperáveis seguem `0412-espera`: 5 s e 15 s antes dos
+dois primeiros nacks e DLQ na terceira entrega. Hash divergente é resultado persistido.
+
+A P-02 da T23 (`0812-T23-P02`) aprova `connection_id`. A API confere
+a conexão contra a sessão e a participação da chave e contra o evento, caso
+ele exista. Avisos legados podem reconciliar um evento inequívoco com os cinco
+campos originais. Se um aviso idêntico chegar enriquecido, a API registra a
+origem comprovada sem reiniciar o prazo nem substituir conexão já validada.
+O alerta `evidence_event_missing` depende de origem comprovada e ausência de
+evento após 10 min da primeira persistência na API.
 
 ## `api.relatorios.gerar`
 

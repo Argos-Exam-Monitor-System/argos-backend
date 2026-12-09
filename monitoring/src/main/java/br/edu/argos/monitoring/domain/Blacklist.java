@@ -23,8 +23,9 @@ import tools.jackson.databind.json.JsonMapper;
  *       signer} com {@code signers}, igual; {@code command_line} com {@code command_line_contains},
  *       por trecho e sem diferenciar maiúsculas;
  *   <li>{@code browser_url_changed}: o host de {@code url} igual a um de {@code domains} ou
- *       subdomínio dele, ou {@code url} começando por um de {@code urls}, sem diferenciar
- *       maiúsculas;
+ *       subdomínio dele, ou {@code url} contendo um de {@code urls}, sem diferenciar maiúsculas;
+ *       termo vazio não bate com nada e o domínio é comparado sem o ponto final (argos-client,
+ *       SPEC-009, D-03);
  *   <li>{@code browser_extension_detected} e {@code vscode_extension_detected}: {@code
  *       extension_id} com {@code extension_ids}, sem diferenciar maiúsculas.
  * </ul>
@@ -140,9 +141,12 @@ public final class Blacklist {
       var host = host(url);
       return (host != null
               && domains.stream()
-                  .map(Blacklist::lower)
-                  .anyMatch(domain -> host.equals(domain) || host.endsWith("." + domain)))
-          || urls.stream().anyMatch(prefix -> lower(url).startsWith(lower(prefix)));
+                  .map(domain -> withoutFinalDot(lower(domain)))
+                  .anyMatch(
+                      domain ->
+                          !domain.isEmpty()
+                              && (host.equals(domain) || host.endsWith("." + domain))))
+          || urls.stream().anyMatch(term -> !term.isEmpty() && lower(url).contains(lower(term)));
     }
   }
 
@@ -157,10 +161,17 @@ public final class Blacklist {
   private static String host(String url) {
     try {
       var host = new URI(url.strip()).getHost();
-      return host == null ? null : lower(host);
+      return host == null ? null : withoutFinalDot(lower(host));
     } catch (URISyntaxException exception) {
       return null;
     }
+  }
+
+  /**
+   * {@code chatgpt.com.} é o mesmo site que {@code chatgpt.com}; tira um ponto só, como o cliente.
+   */
+  private static String withoutFinalDot(String host) {
+    return host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
   }
 
   private static String lower(String text) {

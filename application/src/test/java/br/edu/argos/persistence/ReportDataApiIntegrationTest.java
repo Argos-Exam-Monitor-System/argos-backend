@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import br.edu.argos.monitoring.api.ReportEventReader;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
+import br.edu.argos.support.TestDatabase;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,15 +28,13 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Testcontainers
 class ReportDataApiIntegrationTest {
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   private static final String DATA_KEY = UUID.randomUUID().toString();
   private static final String RESERVATION_KEY = UUID.randomUUID().toString();

@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
+import br.edu.argos.support.TestDatabase;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -25,7 +26,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -33,8 +33,7 @@ import tools.jackson.databind.JsonNode;
 @Testcontainers
 class ReportReservationHttpIntegrationTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   private static final String KEY = UUID.randomUUID().toString();
   private static final String DATA_KEY = UUID.randomUUID().toString();

@@ -11,6 +11,7 @@ import br.edu.argos.participation.usecases.DetectDisconnectionsUseCase;
 import br.edu.argos.sessions.api.CanonicalJson;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
+import br.edu.argos.support.TestDatabase;
 import br.edu.argos.support.TestUsers;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.ECDSAVerifier;
@@ -49,7 +50,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -65,8 +65,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(HeartbeatApiIntegrationTest.PublishedEvents.class)
 class HeartbeatApiIntegrationTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   static final String PRESET_NO_AI = "ca7a1060-0000-4000-8000-000000000901";
   static final String PRESET_NO_AI_NO_CHAT = "ca7a1060-0000-4000-8000-000000000902";

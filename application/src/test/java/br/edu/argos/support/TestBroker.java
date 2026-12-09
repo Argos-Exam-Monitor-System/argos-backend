@@ -2,20 +2,31 @@ package br.edu.argos.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.lifecycle.Startable;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
-import org.testcontainers.utility.MountableFile;
 
 /**
  * RabbitMQ dos testes do lote de eventos (SPEC-015, seção 9, Q-12): a imagem do Compose do
  * argos-infra, a topologia de uma cópia byte a byte do {@code definitions.json} e um usuário da API
  * com as permissões do {@code provision.sh}, sem {@code configure}, para provar que a API não
  * declara nada (INF-I5). A senha do usuário é gerada a cada execução; nenhuma fica em arquivo.
+ *
+ * <p>O contêiner é compartilhado pela JVM (SPEC-024, seção 7.9, P-05): sobe na primeira execução e
+ * o Ryuk o remove no fim. Cada {@link #start()} cria um vhost novo com a topologia e o usuário da
+ * API, e cada {@link #stop()} os apaga; assim cada execução da classe de teste começa com filas
+ * vazias, sem pagar a subida do broker a cada execução. {@link #stopApp()} e {@link #pause()} agem
+ * no broker inteiro: quem os usa desfaz em {@code finally}, e as classes da JVM rodam em sequência.
  */
 public final class TestBroker implements Startable {
 
@@ -30,49 +41,55 @@ public final class TestBroker implements Startable {
   public static final String QUEUE = "api.eventos.processar";
   public static final String DLQ = "api.eventos.processar.dlq";
 
-  private static final String API_USER = "argos-api-teste";
-  private static final String CONTAINER_DEFINITIONS = "/tmp/argos-definitions.json";
+  private static final Pattern DEFAULT_VHOST = Pattern.compile("\"vhost\"\\s*:\\s*\"/\"");
 
-  private final RabbitMQContainer container;
+  private static RabbitMQContainer server;
+
+  private final String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+  private final String vhost = "argos-" + suffix;
+  private final String apiUser = "argos-api-teste-" + suffix;
   private final String apiPassword = UUID.randomUUID().toString();
   private CachingConnectionFactory adminConnections;
 
-  public TestBroker() {
-    container =
-        new RabbitMQContainer(IMAGE)
-            .withCopyFileToContainer(
-                MountableFile.forClasspathResource(DEFINITIONS), CONTAINER_DEFINITIONS);
-  }
-
   public RabbitMQContainer container() {
-    return container;
+    return server();
   }
 
-  /** Sobe o broker, importa a topologia e cria o usuário da API, como o {@code provision.sh}. */
+  /**
+   * Cria o vhost, importa nele a topologia e cria o usuário da API com as permissões do {@code
+   * provision.sh}.
+   */
   @Override
   public void start() {
-    container.start();
-    exec("rabbitmqctl", "import_definitions", CONTAINER_DEFINITIONS);
-    exec("rabbitmqctl", "add_user", API_USER, apiPassword);
+    var shared = server();
+    var definitions = "/tmp/argos-definitions-" + suffix + ".json";
+    shared.copyFileToContainer(Transferable.of(definitionsFor(vhost)), definitions);
+    exec("rabbitmqctl", "add_vhost", vhost);
+    exec(
+        "rabbitmqctl", "set_permissions", "-p", vhost, shared.getAdminUsername(), ".*", ".*", ".*");
+    exec("rabbitmqctl", "import_definitions", definitions);
+    exec("rabbitmqctl", "add_user", apiUser, apiPassword);
     exec(
         "rabbitmqctl",
         "set_permissions",
         "-p",
-        "/",
-        API_USER,
+        vhost,
+        apiUser,
         "^$",
         "^argos\\.api$",
         "^(api\\.eventos\\.processar|api\\.evidencias\\.recebidas|api\\.relatorios\\.concluidos)$");
-    adminConnections = new CachingConnectionFactory(container.getHost(), container.getAmqpPort());
-    adminConnections.setUsername(container.getAdminUsername());
-    adminConnections.setPassword(container.getAdminPassword());
+    adminConnections = new CachingConnectionFactory(shared.getHost(), shared.getAmqpPort());
+    adminConnections.setUsername(shared.getAdminUsername());
+    adminConnections.setPassword(shared.getAdminPassword());
+    adminConnections.setVirtualHost(vhost);
   }
 
-  /** Conexão da API com o usuário de privilégio mínimo. */
+  /** Conexão da API com o usuário de privilégio mínimo, no vhost desta execução. */
   public void register(DynamicPropertyRegistry registry) {
-    registry.add("spring.rabbitmq.host", container::getHost);
-    registry.add("spring.rabbitmq.port", container::getAmqpPort);
-    registry.add("spring.rabbitmq.username", () -> API_USER);
+    registry.add("spring.rabbitmq.host", () -> server().getHost());
+    registry.add("spring.rabbitmq.port", () -> server().getAmqpPort());
+    registry.add("spring.rabbitmq.virtual-host", () -> vhost);
+    registry.add("spring.rabbitmq.username", () -> apiUser);
     registry.add("spring.rabbitmq.password", () -> apiPassword);
   }
 
@@ -119,24 +136,56 @@ public final class TestBroker implements Startable {
 
   /** {@code docker pause}: as conexões continuam abertas, mas nada é confirmado (MQ-010). */
   public void pause() {
-    container.getDockerClient().pauseContainerCmd(container.getContainerId()).exec();
+    var shared = server();
+    shared.getDockerClient().pauseContainerCmd(shared.getContainerId()).exec();
   }
 
   public void unpause() {
-    container.getDockerClient().unpauseContainerCmd(container.getContainerId()).exec();
+    var shared = server();
+    shared.getDockerClient().unpauseContainerCmd(shared.getContainerId()).exec();
   }
 
+  /** Apaga o vhost (com filas e mensagens) e o usuário da API desta execução. */
   @Override
   public void stop() {
     if (adminConnections != null) {
       adminConnections.destroy();
+      adminConnections = null;
     }
-    container.stop();
+    exec("rabbitmqctl", "delete_vhost", vhost);
+    exec("rabbitmqctl", "delete_user", apiUser);
+  }
+
+  private static synchronized RabbitMQContainer server() {
+    if (server == null) {
+      var container = new RabbitMQContainer(IMAGE);
+      container.start();
+      server = container;
+    }
+    return server;
+  }
+
+  /** A topologia do {@code definitions.json}, com o vhost padrão trocado pelo desta execução. */
+  private static byte[] definitionsFor(String vhost) {
+    try (var input = TestBroker.class.getClassLoader().getResourceAsStream(DEFINITIONS)) {
+      if (input == null) {
+        throw new IllegalStateException("Sem " + DEFINITIONS + " no classpath de teste.");
+      }
+      var json = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+      var matcher = DEFAULT_VHOST.matcher(json);
+      var replaced = matcher.replaceAll(Matcher.quoteReplacement("\"vhost\": \"" + vhost + "\""));
+      if (replaced.equals(json)) {
+        throw new IllegalStateException("Topologia sem vhost padrão em " + DEFINITIONS);
+      }
+      return replaced.getBytes(StandardCharsets.UTF_8);
+    } catch (IOException failure) {
+      throw new UncheckedIOException(failure);
+    }
   }
 
   private void exec(String... command) {
     try {
-      var result = container.execInContainer(command);
+      var result = server().execInContainer(command);
       assertThat(result.getExitCode()).as(command[0] + " " + command[1]).isZero();
     } catch (java.io.IOException exception) {
       throw new IllegalStateException(exception);

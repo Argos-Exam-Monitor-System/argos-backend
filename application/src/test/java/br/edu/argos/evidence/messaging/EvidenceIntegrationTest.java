@@ -18,6 +18,7 @@ import br.edu.argos.support.MonitoringApi.Session;
 import br.edu.argos.support.SimulatedClient;
 import br.edu.argos.support.SseStream;
 import br.edu.argos.support.TestBroker;
+import br.edu.argos.support.TestDatabase;
 import br.edu.argos.support.TestStorage;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -51,15 +52,13 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Testcontainers
 class EvidenceIntegrationTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   @Container static final TestBroker BROKER = new TestBroker();
   @Container static final TestStorage STORAGE = new TestStorage("argos-evidence");

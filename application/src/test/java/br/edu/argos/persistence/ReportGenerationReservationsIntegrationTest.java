@@ -15,6 +15,7 @@ import br.edu.argos.persistence.report.ReportGenerationReservations.Pdf;
 import br.edu.argos.persistence.report.ReportGenerationReservations.Ready;
 import br.edu.argos.persistence.report.ReportGenerationReservations.Reason;
 import br.edu.argos.persistence.report.ReportGenerationReservations.Rejected;
+import br.edu.argos.support.TestDatabase;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -31,14 +32,12 @@ import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @Testcontainers
 class ReportGenerationReservationsIntegrationTest {
   private static final Duration LEASE = Duration.ofMinutes(1);
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   private static JdbcTemplate jdbc;
   private static JdbcTransactionManager manager;

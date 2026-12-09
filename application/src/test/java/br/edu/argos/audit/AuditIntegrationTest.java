@@ -14,6 +14,7 @@ import br.edu.argos.sessions.usecases.CloseExpiredSessionsUseCase;
 import br.edu.argos.sessions.usecases.EndSessionUseCase;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
+import br.edu.argos.support.TestDatabase;
 import br.edu.argos.support.TestUsers;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -51,7 +52,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
 /** PostgreSQL real, Flyway, HTTP com OIDC assinado e registry real. Sem mocks de persistência. */
@@ -59,8 +59,7 @@ import tools.jackson.databind.JsonNode;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Testcontainers
 class AuditIntegrationTest {
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   static final String PRESET = "ca7a1060-0000-4000-8000-000000000901";
   static final Instant ORIGINAL = Instant.parse("2026-12-05T12:00:00.123456Z");

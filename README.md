@@ -25,6 +25,7 @@ Esta entrega contém infraestrutura de aplicação e limites arquiteturais verif
 | Maven Enforcer Plugin | 3.5.0 |
 | JaCoCo Maven Plugin | 0.8.16 |
 | SpotBugs Maven Plugin / motor SpotBugs | 4.10.5.0 / 4.10.5 |
+| PIT (pitest-maven) / plugin JUnit 5 | 1.30.2 / 1.2.3 |
 
 A migração para Boot 4.1.2 e Modulith 2.1.2 adota JUnit 6 e Spring Data JPA, mantendo Java 21 e as fronteiras modulares. O starter MVC e o starter Flyway foram ajustados à modularização do Boot 4; a geração automática de schema está desativada. Detalhes e consequências estão na [ADR 0002](docs/adr/0002-spring-boot-4-jpa.md).
 
@@ -433,6 +434,51 @@ A issue só termina após CI remoto, download, teste negativo remoto, revisão e
 
 Teste manual da T52: [guia do Insomnia desde a obtenção dos tokens](docs/testing/027-auditoria-insomnia.md)
 e [coleção pronta para importar](docs/testing/027-auditoria-insomnia.json).
+
+## Teste de mutação (SPEC-024)
+
+O PIT mede se os testes detectam alterações no código de negócio: ele gera mutantes (pequenas
+alterações no bytecode, como trocar `>` por `>=` ou remover uma chamada) e roda os testes que
+cobrem cada um. O mutante é **morto** se algum teste falha e **sobrevive** se todos passam.
+
+```bash
+./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+```
+
+O `test-compile` precisa estar na mesma invocação: o PIT não compila e, sem uma fase do ciclo
+de vida, o reactor não resolve os módulos irmãos. A medição leva cerca de 2 minutos e não faz
+parte do `clean verify`; o [CI](.github/workflows/ci.yml) a roda depois dele e publica o artefato
+**pit-mutation-report** (**Actions → CI → execução → Artifacts**). Não há limite mínimo de
+*mutation score* (SPEC-024, P-04).
+
+Todos os testes ficam em `application`, então o PIT roda só nesse módulo, com `crossModule`,
+mutando as classes de `sessions`, `participation`, `monitoring` e `evidence`; nos demais módulos o
+goal é pulado. Usa **só os testes de unidade** (P-07): as classes que sobem contexto Spring ou
+contêiner ficam de fora por `pit.excludedTestClasses`. Mutantes que só os testes de integração
+alcançam aparecem como **sem cobertura**. Uma classe de teste nova que suba Spring ou contêiner
+deve se chamar `*IntegrationTest` ou entrar nessa lista.
+
+| Propriedade | Padrão | Uso |
+| --- | --- | --- |
+| `pit.targetClasses` | os quatro módulos de negócio | Restringir a medição, por exemplo `-Dpit.targetClasses='br.edu.argos.sessions.domain.*'` |
+| `pit.excludedTestClasses` | classes com Spring ou contêiner | `br.edu.argos.Nenhum` mede também com integração (leva horas) |
+| `pit.threads` | `2` | Processos do PIT em paralelo |
+| `pit.timeoutConstant` | `3000` (ms) | Com integração, use `120000`: a subida do contexto no primeiro teste de cada processo vira `TIMED_OUT` falso |
+
+O relatório fica em `application/target/pit-reports/` (`index.html` e `mutations.xml`). O resumo
+guardado para a T42 está em [docs/quality/mutation](docs/quality/mutation/). O histórico
+incremental do PIT (`withHistory`) não existe na versão aberta 1.30.2 (passou para o plugin
+comercial da Arcmutate); para medir de novo só o que mudou, restrinja `pit.targetClasses`.
+
+### Contêineres dos testes de integração
+
+O PostgreSQL (`support/TestDatabase`) e o RabbitMQ (`support/TestBroker`) são compartilhados
+pela JVM (SPEC-024, P-05), o que acelera o `clean verify` e torna viável a medição de mutação com
+integração, que reexecuta a mesma classe para cada mutante: o contêiner sobe uma vez e cada execução de classe recebe um banco novo (ou
+um vhost novo, com a topologia do `definitions.json` e o usuário de privilégio mínimo), apagado
+no fim. O isolamento é o mesmo de quando cada classe subia o próprio contêiner. Exceções: a
+`PostgreSQLMigrationIntegrationTest` mantém contêiner próprio (cria bancos de nome fixo) e o MinIO
+(`TestStorage`) continua por classe.
 
 ## Organização do projeto
 

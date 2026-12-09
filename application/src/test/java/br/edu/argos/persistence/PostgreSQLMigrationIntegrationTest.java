@@ -91,13 +91,13 @@ class PostgreSQLMigrationIntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2", "3", "4", "5", "6");
+        .containsExactly("1", "2", "3", "4", "5", "6", "7");
     assertThat(
             jdbcTemplate.queryForObject(
                 "SELECT metadata_value FROM application_metadata WHERE metadata_key = 'schema_version'",
                 String.class))
         .isEqualTo("1");
-    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
+    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
     flyway.validate();
   }
 
@@ -118,8 +118,8 @@ class PostgreSQLMigrationIntegrationTest {
     upgradeJdbc.update("INSERT INTO application_metadata VALUES ('v1_fixture', 'preservado')");
 
     Flyway upgraded = Flyway.configure().dataSource(upgradeDataSource).load();
-    assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(5);
-    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("6");
+    assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(6);
+    assertThat(upgraded.info().current().getVersion().getVersion()).isEqualTo("7");
     upgraded.validate();
 
     assertThat(upgradeJdbc.queryForMap("SELECT * FROM flyway_schema_history WHERE version = '1'"))
@@ -141,7 +141,7 @@ class PostgreSQLMigrationIntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class))
-        .containsExactly("1", "2", "3", "4", "5", "6");
+        .containsExactly("1", "2", "3", "4", "5", "6", "7");
   }
 
   @Test
@@ -163,6 +163,7 @@ class PostgreSQLMigrationIntegrationTest {
             "conexoes",
             "eventos",
             "evidencias",
+            "avisos_evidencias",
             "relatorios",
             "reservas_geracao_relatorio",
             "auditoria",

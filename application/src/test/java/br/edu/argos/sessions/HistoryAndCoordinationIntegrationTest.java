@@ -31,6 +31,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -392,24 +393,37 @@ class HistoryAndCoordinationIntegrationTest {
     var alertId = (String) alert.get("id");
     var recordId = (String) record.get("id");
     awaitEvents(session.id(), List.of(alertId, recordId));
-    // Evidência recebida (P-03): a T23 ainda não grava; linha sintética.
-    jdbc.update(
+    // A T20 já cria a publicação do print. O fixture fornece o aviso no wire da T22.
+    var receipt =
         """
-        INSERT INTO evidencias
-          (id, evento_id, sha256, storage_key, status_evidencia, tamanho_bytes, recebida_em,
-           criado_em)
-        VALUES (?, ?, ?, ?, 'recebida', 1024, now(), now())
-        """,
-        evidenceId,
-        UUID.fromString(alertId),
-        SHA256,
-        "sessoes/"
-            + session.id()
-            + "/"
-            + participant.participationId()
-            + "/"
-            + evidenceId
-            + ".jpg");
+        {"evidence_id":"%s","storage_key":"sessoes/%s/%s/%s.jpg","sha256":"%s",
+         "size_bytes":1024,"received_at":"%s"}
+        """
+            .formatted(
+                evidenceId,
+                session.id(),
+                participant.participationId(),
+                evidenceId,
+                SHA256,
+                Instant.now());
+    BROKER
+        .admin()
+        .send(
+            "argos.evidencias",
+            "api.evidencias.recebidas",
+            MessageBuilder.withBody(receipt.getBytes(StandardCharsets.UTF_8))
+                .setMessageId(evidenceId.toString())
+                .setContentType("application/json")
+                .build());
+    await()
+        .untilAsserted(
+            () ->
+                assertThat(
+                        jdbc.queryForList(
+                            "SELECT status_evidencia::text FROM evidencias WHERE id = ?",
+                            String.class,
+                            evidenceId))
+                    .containsExactly("recebida"));
     api.end(session);
 
     // Relatório pedido pelo dono depois do fim (022-Q-01) e pronto por SQL (Q-12).

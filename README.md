@@ -219,6 +219,23 @@ endpoint ou credenciais, a API sobe e só o download responde `503` com `Retry-A
 | `MINIO_API_SECRET_KEY` | vazio | Senha desse usuário; nunca versionada. |
 | `MINIO_REPORTS_BUCKET` | `argos-relatorios` | Bucket dos PDFs. |
 
+### Evidências (T23)
+
+O backend reconcilia `PrintRegistrado` com `api.evidencias.recebidas`.
+A T22 publica `connection_id` da claim validada do token da prova. A API
+recebe também a forma legada de cinco campos e mantém a primeira persistência
+ao validar uma cópia enriquecida. Um recibo com origem verificada pode gerar
+`evidence_event_missing` se o evento original continuar ausente após 10 min.
+O download
+`GET /api/v1/evidence/{id}/content` verifica o acesso do professor dono ou coordenador,
+lê o JPEG do MinIO e confere tamanho e hash antes de devolver o conteúdo.
+
+Para leitura, exporte `MINIO_ENDPOINT` (local: `http://127.0.0.1:9000`),
+`MINIO_EVIDENCE_BUCKET` (padrão `argos-evidence`) e a identidade de leitura já
+provisionada `MINIO_API_ACCESS_KEY` / `MINIO_API_SECRET_KEY`. As operações de
+metadados continuam disponíveis durante falhas de leitura do MinIO. O [roteiro T23](docs/testing/015-insomnia.md)
+explica o ambiente habitual, o processo real de Evidências e os testes no Insomnia.
+
 ## Build, testes e qualidade
 
 ```bash

@@ -297,7 +297,7 @@ class PostgreSQLDerConstraintsTest {
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace
         """,
                 String.class))
-        .hasSize(22)
+        .hasSize(23) // Inclui a referência de origem do aviso (V7).
         .allMatch(action -> action.equals("a") || action.equals("r"));
     assertThat(
             jdbc.queryForObject(

@@ -184,12 +184,14 @@ class SessionsApiIntegrationTest {
             "{\"catalog_item_id\":\"" + REMOTE_ACCESS_SIGNAL + "\"}",
             "{\"free_item\":{\"type\":\"program\",\"value\":\"iaexemplo.exe\"}}",
             "{\"free_item\":{\"type\":\"domain_url\",\"value\":\"ia.exemplo.invalid\"}}",
-            "{\"free_item\":{\"type\":\"domain_url\",\"value\":\"https://ia.exemplo.invalid/chat\"}}");
+            "{\"free_item\":{\"type\":\"domain_url\",\"value\":\"https://ia.exemplo.invalid/chat\"}}",
+            "{\"free_item\":{\"type\":\"domain_url\",\"value\":\"http://www.prova.exemplo.invalid/a/#b\"}}",
+            "{\"free_item\":{\"type\":\"domain_url\",\"value\":\"https://WWW.outro.exemplo.invalid/\"}}");
 
     var id = json(createSession(professorA(), preset, inHours(1))).path("id").asString();
 
     var items = blacklist(id, 1).path("items");
-    assertThat(items).hasSize(3 + GENERAL_SIGNALS);
+    assertThat(items).hasSize(5 + GENERAL_SIGNALS);
     assertThat(ids(items).stream().filter(REMOTE_ACCESS_SIGNAL::equals)).hasSize(1);
     var free = new ArrayList<String>();
     for (var item : items) {
@@ -202,11 +204,15 @@ class SessionsApiIntegrationTest {
                 + item.path("rules"));
       }
     }
+    // O site vira regra como o navegador mostra o endereço (SPEC-009 do argos-client, D-03); o
+    // nome fica como foi digitado.
     assertThat(free)
-        .containsExactly(
+        .containsExactlyInAnyOrder(
             "program|iaexemplo.exe|{\"process_names\":[\"iaexemplo.exe\"]}",
-            "site|https://ia.exemplo.invalid/chat|{\"urls\":[\"https://ia.exemplo.invalid/chat\"]}",
-            "site|ia.exemplo.invalid|{\"domains\":[\"ia.exemplo.invalid\"]}");
+            "site|https://ia.exemplo.invalid/chat|{\"urls\":[\"ia.exemplo.invalid/chat\"]}",
+            "site|ia.exemplo.invalid|{\"domains\":[\"ia.exemplo.invalid\"]}",
+            "site|http://www.prova.exemplo.invalid/a/#b|{\"urls\":[\"prova.exemplo.invalid/a\"]}",
+            "site|https://WWW.outro.exemplo.invalid/|{\"domains\":[\"outro.exemplo.invalid\"]}");
   }
 
   @Test

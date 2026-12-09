@@ -93,8 +93,35 @@ class PresetBlacklistService implements PresetBlacklistSource {
       return new BlacklistEntry(
           itemId, value, "program", BlacklistEntry.SOURCE_FREE, rule("process_names", value));
     }
-    var key = value.contains("/") ? "urls" : "domains";
-    return new BlacklistEntry(itemId, value, "site", BlacklistEntry.SOURCE_FREE, rule(key, value));
+    var site = siteTerm(value);
+    var key = site.contains("/") || site.contains("?") ? "urls" : "domains";
+    return new BlacklistEntry(itemId, value, "site", BlacklistEntry.SOURCE_FREE, rule(key, site));
+  }
+
+  /**
+   * Item livre de site como o navegador mostra o endereço (argos-client, SPEC-009, D-03): sem o
+   * protocolo, sem {@code www.} no começo, sem o trecho depois de {@code #} e sem barra no fim. O
+   * cliente compara com o endereço da barra, que esconde o protocolo (a página {@code http://} sai
+   * como {@code https://}) e, no Chrome, o {@code www.}; o trecho depois de {@code #} não é
+   * enviado. Escrito com eles, o item nunca bateria. O nome do item continua como foi digitado.
+   */
+  static String siteTerm(String value) {
+    var term = value.strip();
+    for (var prefix : List.of("https://", "http://", "www.")) {
+      if (term.regionMatches(true, 0, prefix, 0, prefix.length())) {
+        term = term.substring(prefix.length());
+      }
+    }
+    var fragment = term.indexOf('#');
+    if (fragment >= 0) {
+      term = term.substring(0, fragment);
+    }
+    var end = term.length();
+    while (end > 0 && term.charAt(end - 1) == '/') {
+      end--;
+    }
+    term = term.substring(0, end);
+    return term.isEmpty() ? value.strip() : term;
   }
 
   private static String rule(String key, String value) {

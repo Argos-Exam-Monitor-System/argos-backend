@@ -184,6 +184,37 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+      <!--
+        Teste de mutação (SPEC-024). Os testes ficam todos aqui, então o PIT roda neste
+        módulo e muta, com crossModule, as classes dos módulos de negócio, só com os testes de
+        unidade (P-07). Relatório em application/target/pit-reports.
+        ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+      -->
+      <plugin>
+        <groupId>org.pitest</groupId>
+        <artifactId>pitest-maven</artifactId>
+        <configuration>
+          <skip>false</skip>
+          <crossModule>true</crossModule>
+          <targetClasses>${pit.targetClasses}</targetClasses>
+          <targetTests>
+            <param>br.edu.argos.*</param>
+          </targetTests>
+          <excludedTestClasses>${pit.excludedTestClasses}</excludedTestClasses>
+          <mutators>
+            <mutator>DEFAULTS</mutator>
+          </mutators>
+          <threads>${pit.threads}</threads>
+          <timeoutConstant>${pit.timeoutConstant}</timeoutConstant>
+          <!-- O argLine do Surefire usa @{...} do JaCoCo, que o PIT não resolve. -->
+          <parseSurefireArgLine>false</parseSurefireArgLine>
+          <timestampedReports>false</timestampedReports>
+          <outputFormats>
+            <format>HTML</format>
+            <format>XML</format>
+          </outputFormats>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

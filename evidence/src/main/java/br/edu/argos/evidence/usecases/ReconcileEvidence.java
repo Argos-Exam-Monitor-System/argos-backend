@@ -4,12 +4,17 @@ import br.edu.argos.evidence.domain.EvidenceReceipt;
 import br.edu.argos.evidence.domain.InvalidEvidenceReceipt;
 import br.edu.argos.evidence.persistence.entities.Evidencia;
 import br.edu.argos.evidence.persistence.entities.StatusEvidencia;
+import br.edu.argos.evidence.ports.EvidenceFiles.Found;
+import br.edu.argos.evidence.ports.EvidenceFiles.Inspection;
+import br.edu.argos.evidence.ports.EvidenceFiles.Unconfirmed;
 import br.edu.argos.evidence.ports.EvidenceStore;
+import br.edu.argos.evidence.ports.EvidenceStore.PendingCheck;
 import br.edu.argos.monitoring.api.EvidenceAlerts;
 import br.edu.argos.monitoring.api.EvidenceEventDirectory;
 import br.edu.argos.monitoring.api.EvidenceEventDirectory.Scope;
 import br.edu.argos.monitoring.api.PrintRegistrado;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +26,7 @@ public class ReconcileEvidence {
 
   private static final Logger LOG = LoggerFactory.getLogger(ReconcileEvidence.class);
   private static final Duration TEN_MINUTES = Duration.ofMinutes(10);
+  private static final Duration OBJECT_RETENTION = Duration.ofDays(180);
   private final EvidenceStore store;
   private final EvidenceEventDirectory events;
   private final EvidenceAlerts alerts;
@@ -160,27 +166,145 @@ public class ReconcileEvidence {
   }
 
   private void reconcile(PrintRegistrado print, Evidencia evidence, EvidenceReceipt receipt) {
-    if (evidence.status() != StatusEvidencia.pendente) {
+    if (evidence.status() != StatusEvidencia.pendente
+        && evidence.status() != StatusEvidencia.nao_recebida) {
       store.reconcileReceipt(receipt.evidenceId());
       return;
     }
     var end = events.lockSessionEnd(print.sessionId());
-    var status = StatusEvidencia.recebida;
-    if (end.isPresent() && receipt.receivedAt().isAfter(end.orElseThrow())) {
-      var endedAt = end.orElseThrow();
-      if (!print.occurredAt().isBefore(endedAt)
-          || receipt.receivedAt().isAfter(endedAt.plus(TEN_MINUTES))) {
-        store.rejectReceipt(receipt.evidenceId(), "fora_da_janela");
-        return;
+    if (evidence.status() == StatusEvidencia.nao_recebida
+        || end.isPresent()
+        || !store.beforeSessionDeadline(print.sessionId())) {
+      // O aviso prova que o upload terminou antes do consumo. Quando o fim já passou
+      // (inclusive se o agendador ainda não o gravou), o objeto precisa situar a gravação.
+      return;
+    }
+    apply(
+        print,
+        evidence,
+        StatusEvidencia.recebida,
+        receipt.sha256(),
+        receipt.sizeBytes(),
+        receipt.receivedAt());
+    store.reconcileReceipt(receipt.evidenceId());
+  }
+
+  @Transactional
+  public CheckResult onInspection(
+      PendingCheck candidate, Inspection inspection, Instant checkedAt) {
+    var id = candidate.id();
+    store.lock(id);
+    var evidence = store.find(id).orElse(null);
+    if (evidence == null
+        || (evidence.status() != StatusEvidencia.pendente
+            && evidence.status() != StatusEvidencia.nao_recebida)
+        || !evidence.storageKey().equals(candidate.storageKey())) {
+      return CheckResult.OBSOLETE;
+    }
+    var prints = events.findPrints(id);
+    if (prints.size() != 1) {
+      return CheckResult.INCONCLUSIVE;
+    }
+    var print = prints.getFirst();
+    var end = events.lockSessionEnd(print.sessionId()).orElse(null);
+    if (end == null || !end.equals(candidate.endedAt()) || checkedAt.isBefore(end)) {
+      return CheckResult.OBSOLETE;
+    }
+    if (!evidence.eventoId().equals(print.eventId())
+        || !evidence.sha256().equals(print.evidenceSha256())
+        || !evidence
+            .storageKey()
+            .equals(EvidenceReceipt.key(print.sessionId(), print.participationId(), id))) {
+      return CheckResult.INCONCLUSIVE;
+    }
+    var stored = store.findReceipt(id).orElse(null);
+    if (checkedAt.isBefore(end.plus(TEN_MINUTES)) && stored == null) {
+      return CheckResult.OBSOLETE;
+    }
+    if (inspection == Unconfirmed.ABSENT) {
+      if (evidence.status() == StatusEvidencia.nao_recebida
+          || stored != null
+          || !checkedAt.isBefore(print.occurredAt().plus(OBJECT_RETENTION))) {
+        return CheckResult.INCONCLUSIVE;
+      }
+      evidence.marcarNaoRecebida();
+      return CheckResult.NOT_RECEIVED;
+    }
+    if (!(inspection instanceof Found found)) {
+      return CheckResult.INCONCLUSIVE;
+    }
+    if (stored == null) {
+      if (evidence.status() == StatusEvidencia.nao_recebida
+          || !store.hasOnlyConnection(print.participationId(), print.connectionId())) {
+        return CheckResult.INCONCLUSIVE;
+      }
+    } else if (stored.resolved()
+        || !stored.receipt().matches(print)
+        || !stored.receipt().sha256().equals(found.sha256())
+        || stored.receipt().sizeBytes() != found.sizeBytes()
+        || (stored.receipt().connectionId() == null
+            && !store.hasOnlyConnection(print.participationId(), print.connectionId()))) {
+      return CheckResult.INCONCLUSIVE;
+    }
+
+    var first = found.lastModified();
+    // Last-Modified no protocolo HTTP identifica o segundo de conclusão.
+    var exclusiveEnd = first.plusSeconds(1);
+    if (first.isAfter(end.plus(TEN_MINUTES))) {
+      if (stored != null) {
+        store.rejectReceipt(id, "fora_da_janela");
+      }
+      return CheckResult.OUTSIDE_WINDOW;
+    }
+    StatusEvidencia status;
+    if (!exclusiveEnd.isAfter(end)) {
+      status = StatusEvidencia.recebida;
+    } else if (first.isAfter(end) && !exclusiveEnd.isAfter(end.plus(TEN_MINUTES))) {
+      if (!print.occurredAt().isBefore(end)) {
+        if (stored != null) {
+          store.rejectReceipt(id, "fora_da_janela");
+        }
+        return CheckResult.OUTSIDE_WINDOW;
       }
       status = StatusEvidencia.recebida_com_atraso;
+    } else {
+      return CheckResult.INCONCLUSIVE;
     }
-    if (!evidence.sha256().equals(receipt.sha256())) {
+    var applied = apply(print, evidence, status, found.sha256(), found.sizeBytes(), first);
+    if (stored != null) {
+      store.reconcileReceipt(id);
+    }
+    return switch (applied) {
+      case recebida -> CheckResult.RECEIVED;
+      case recebida_com_atraso -> CheckResult.RECEIVED_LATE;
+      case inconsistente -> CheckResult.INCONSISTENT;
+      default -> throw new IllegalStateException("Estado inválido após conferência.");
+    };
+  }
+
+  private StatusEvidencia apply(
+      PrintRegistrado print,
+      Evidencia evidence,
+      StatusEvidencia status,
+      String sha256,
+      int size,
+      Instant receivedAt) {
+    if (!evidence.sha256().equals(sha256)) {
       status = StatusEvidencia.inconsistente;
       alerts.inconsistent(print, store.now());
     }
-    evidence.aplicar(status, receipt.sizeBytes(), receipt.receivedAt());
-    store.reconcileReceipt(receipt.evidenceId());
+    evidence.aplicar(status, size, receivedAt);
+    return status;
+  }
+
+  public enum CheckResult {
+    RECEIVED,
+    RECEIVED_LATE,
+    NOT_RECEIVED,
+    INCONSISTENT,
+    OUTSIDE_WINDOW,
+    INCONCLUSIVE,
+    OBSOLETE
   }
 
   private Scope verifiedScope(EvidenceReceipt receipt) {

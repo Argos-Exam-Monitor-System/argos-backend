@@ -98,11 +98,24 @@ argos:
     gap-grace: PT60S
     gap-watch-window: PT15M
   evidence:
+    pending-check:
+      enabled: true
+      interval: PT30S
+      batch-size: 50
+      retry-delay: PT60S
+      run-budget: PT20S
     storage:
       endpoint: ${MINIO_ENDPOINT:}
       access-key: ${MINIO_API_ACCESS_KEY:}
       secret-key: ${MINIO_API_SECRET_KEY:}
       bucket: ${MINIO_EVIDENCE_BUCKET:argos-evidence}
+  retention:
+    enabled: true
+    schedule: "03:00"
+    zone: America/Fortaleza
+    batch-size: 500
+    max-batches: 10
+    run-budget: PT60S
   reports:
     # Relatórios (SPEC-022). Publicação em api.relatorios.gerar: espera da confirmação (P-03) e
     # reenvio das publicações incompletas a cada intervalo, com idade mínima (Q-13).

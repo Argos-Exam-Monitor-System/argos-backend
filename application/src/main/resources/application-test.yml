@@ -23,6 +23,11 @@ spring:
           issuer-uri: http://127.0.0.1:9/realms/argos-test
 
 argos:
+  evidence:
+    pending-check:
+      enabled: false
+  retention:
+    enabled: false
   security:
     # Chave de assinatura e segredo HMAC efêmeros quando as variáveis faltam (SPEC-014, Q-11).
     allow-ephemeral-secrets: true

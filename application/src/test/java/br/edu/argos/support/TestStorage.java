@@ -5,6 +5,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -17,6 +18,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.CompletedPart;
 
 /**
  * MinIO dos testes dos relatórios (SPEC-022, Q-14): a mesma versão do argos-infra, construída a
@@ -84,7 +86,9 @@ public final class TestStorage implements Startable {
                 StaticCredentialsProvider.create(AwsBasicCredentials.create(user, password)))
             .httpClientBuilder(UrlConnectionHttpClient.builder())
             .build();
-    client.createBucket(request -> request.bucket(bucket));
+    client.createBucket(
+        request ->
+            request.bucket(bucket).objectLockEnabledForBucket(bucket.equals("argos-evidence")));
     if (bucket.equals("argos-evidence")) {
       provisionEvidenceReader();
     }
@@ -117,8 +121,8 @@ public final class TestStorage implements Startable {
             policy,
             """
             {"Version":"2012-10-17","Statement":[
-              {"Effect":"Allow","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::argos-evidence/sessoes/*"]},
-              {"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::argos-evidence"]}
+              {"Effect":"Allow","Action":["s3:GetObject","s3:GetObjectVersion"],"Resource":["arn:aws:s3:::argos-evidence/*","arn:aws:s3:::argos-relatorios/*"]},
+              {"Effect":"Allow","Action":["s3:GetBucketLocation","s3:ListBucket"],"Resource":["arn:aws:s3:::argos-evidence","arn:aws:s3:::argos-relatorios"]}
             ]}
             """);
         mc(policy, "admin", "policy", "create", "fixture", "evidence-read", "/policy.json");
@@ -136,16 +140,11 @@ public final class TestStorage implements Startable {
     var command =
         new java.util.ArrayList<>(
             java.util.List.of(
-                "docker",
-                "run",
-                "--rm",
-                "--network",
-                "host",
-                "-e",
-                "MC_HOST_fixture",
-                "-v",
-                policy + ":/policy.json:ro",
-                MC_IMAGE));
+                "docker", "run", "--rm", "--network", "host", "-e", "MC_HOST_fixture"));
+    if (policy != null) {
+      command.addAll(java.util.List.of("-v", policy + ":/policy.json:ro"));
+    }
+    command.add(MC_IMAGE);
     command.addAll(java.util.List.of(args));
     var cli =
         new ProcessBuilder(command)
@@ -175,8 +174,59 @@ public final class TestStorage implements Startable {
         RequestBody.fromBytes(bytes));
   }
 
+  public void hideCurrentVersion(String key) {
+    client.deleteObject(request -> request.bucket(bucket).key(key));
+  }
+
+  public MultipartStamp putMultipart(String key, byte[] bytes, Runnable beforeCompletion) {
+    var upload =
+        client.createMultipartUpload(
+            request ->
+                request
+                    .bucket(bucket)
+                    .key(key)
+                    .contentType("image/jpeg")
+                    .metadata(java.util.Map.of("sha256", ExampleEvidence.sha256(bytes))));
+    var part =
+        client.uploadPart(
+            request -> request.bucket(bucket).key(key).uploadId(upload.uploadId()).partNumber(1),
+            RequestBody.fromBytes(bytes));
+    var partStoredAt = Instant.now();
+    beforeCompletion.run();
+    var requested = Instant.now();
+    var complete =
+        client.completeMultipartUpload(
+            request ->
+                request
+                    .bucket(bucket)
+                    .key(key)
+                    .uploadId(upload.uploadId())
+                    .ifNoneMatch("*")
+                    .multipartUpload(
+                        parts ->
+                            parts.parts(
+                                CompletedPart.builder().partNumber(1).eTag(part.eTag()).build())));
+    var confirmed = Instant.now();
+    var head =
+        client.headObject(
+            request -> request.bucket(bucket).key(key).versionId(complete.versionId()));
+    return new MultipartStamp(
+        head.lastModified(), partStoredAt, requested, confirmed, complete.versionId());
+  }
+
+  public record MultipartStamp(
+      Instant lastModified,
+      Instant partStoredAt,
+      Instant requestedAt,
+      Instant confirmedAt,
+      String versionId) {}
+
   public void pause() {
     container.getDockerClient().pauseContainerCmd(container.getContainerId()).exec();
+  }
+
+  public void setEvidenceReaderEnabled(boolean enabled) throws IOException {
+    mc(null, "admin", "user", enabled ? "enable" : "disable", "fixture", reader);
   }
 
   public void unpause() {

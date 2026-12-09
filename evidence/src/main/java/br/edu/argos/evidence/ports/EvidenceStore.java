@@ -35,6 +35,15 @@ public interface EvidenceStore {
 
   List<UUID> dueReceipts();
 
+  List<PendingCheck> dueChecks(Instant now, PendingCheck after, int limit);
+
+  /** Com a linha da sessão já travada, confere se o encerramento automático ainda não venceu. */
+  boolean beforeSessionDeadline(UUID sessionId);
+
+  boolean hasOnlyConnection(UUID participationId, UUID connectionId);
+
+  record PendingCheck(UUID id, String storageKey, Instant endedAt) {}
+
   record StoredReceipt(
       EvidenceReceipt receipt, Instant firstSeenAt, boolean resolved, UUID missingEventAlert) {}
 }

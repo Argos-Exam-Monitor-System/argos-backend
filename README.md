@@ -104,6 +104,46 @@ local e no contexto de integração que recebe um datasource. As migrations fica
 `application/src/main/resources/db/migration/` e seguem `V<versão>__<descrição>.sql`; migrations
 já aplicadas não devem ser alteradas.
 
+## Rotinas agendadas (T29)
+
+A conferência usa o fim efetivo da sessão. A partir de dez minutos após o
+encerramento, verifica o JPEG das evidências pendentes com a credencial de
+leitura da API. Uma ausência comprovada vira `not_received`. Falha técnica,
+falta de autorização ou prova inconclusiva deixam a pendência para nova busca.
+Avisos AMQP processados após o encerramento acionam a verificação do JPEG
+já na próxima rodada. A classificação usa a conclusão do multipart. A
+correção de `not_received` exige um aviso genuíno da T22 e prova válida da
+gravação no prazo.
+
+O expurgo diário usa o relógio da aplicação e corte estrito de 180 dias. Remove
+grupos relacionais elegíveis em transações curtas. Eventos da T20 e evidências
+vinculadas continuam protegidos pela decisão de reentrega da SPEC. O lifecycle
+da T08 cuida dos objetos. Se o JPEG expirar e o registro continuar protegido,
+o histórico conserva o estado recebido e o download responde HTTP 500,
+sem devolver a imagem. Relatórios em curso ou sem data de conclusão confiável
+aparecem no diagnóstico de retenção.
+
+| Propriedade | Padrão |
+| --- | --- |
+| `argos.evidence.pending-check.enabled` | `true` |
+| `argos.evidence.pending-check.interval` | `PT30S` |
+| `argos.evidence.pending-check.retry-delay` | `PT60S` |
+| `argos.evidence.pending-check.batch-size` | `50` |
+| `argos.evidence.pending-check.run-budget` | `PT20S` |
+| `argos.retention.enabled` | `true` |
+| `argos.retention.schedule` | `03:00` |
+| `argos.retention.zone` | `America/Fortaleza` |
+| `argos.retention.batch-size` | `500` candidatos raiz |
+| `argos.retention.max-batches` | `10` por janela e instância |
+| `argos.retention.run-budget` | `PT60S` |
+
+Sobrescreva pelo ambiente Spring Boot ou pelos argumentos da aplicação. Por
+exemplo, `--argos.retention.enabled=false` desliga o expurgo na instância
+local. Os orçamentos impedem iniciar novo trabalho após o limite. A operação
+que já começou termina segundo os timeouts configurados. O profile `test`
+desliga os dois disparos. Veja a [SPEC-019](docs/specs/019-rotinas-agendadas.md)
+e a [homologação no Insomnia](docs/testing/019-insomnia.md).
+
 ## Contrato da API (Swagger)
 
 O contrato v1 da API ([SPEC-006](docs/specs/006-contrato-da-api-no-swagger.md)) fica no Swagger UI

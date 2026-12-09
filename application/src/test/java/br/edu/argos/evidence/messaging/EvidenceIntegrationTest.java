@@ -6,7 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
 
+import br.edu.argos.evidence.ports.EvidenceFiles.Unconfirmed;
+import br.edu.argos.evidence.ports.EvidenceStore.PendingCheck;
 import br.edu.argos.evidence.usecases.ReconcileEvidence;
 import br.edu.argos.sessions.api.SessionMonitoring;
 import br.edu.argos.support.ApiHttpTest;
@@ -25,6 +28,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -37,17 +41,22 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
@@ -72,6 +81,11 @@ class EvidenceIntegrationTest {
   @Autowired private EvidenceRecovery recovery;
   @Autowired private SessionMonitoring sessions;
   @Autowired private PlatformTransactionManager transactions;
+  @Autowired private ApplicationContext beans;
+
+  @MockitoBean(name = "scheduledJobsClock")
+  private Clock jobsClock;
+
   @MockitoSpyBean private EvidenceReceiptListener listener;
   private MonitoringApi api;
 
@@ -84,6 +98,8 @@ class EvidenceIntegrationTest {
     registry.add(ApiHttpTest.EPHEMERAL_SECRETS_PROPERTY, () -> "true");
     registry.add("argos.sessions.deadline-check-interval", () -> "PT1H");
     registry.add("argos.participation.presence-initial-delay", () -> "PT1H");
+    registry.add("argos.evidence.pending-check.interval", () -> "PT1H");
+    registry.add("argos.retention.enabled", () -> "false");
     registry.add("argos.resilience.wait-duration-in-open-state", () -> "PT1S");
     registry.add("argos.resilience.minimum-number-of-calls", () -> "2");
     registry.add("argos.resilience.connect-timeout", () -> "PT2S");
@@ -97,6 +113,237 @@ class EvidenceIntegrationTest {
   @BeforeEach
   void setUp() {
     api = new MonitoringApi(port);
+    when(jobsClock.instant()).thenAnswer(ignored -> Instant.now());
+  }
+
+  @Test
+  @DisplayName("T29 EVD-015 — ausência só após o fim efetivo mais dez minutos")
+  void marksOnlyDueEvidenceWithProvenAbsence() throws Exception {
+    var closed = openSession();
+    var active = openSession();
+    var absent = UUID.randomUUID();
+    var stillActive = UUID.randomUUID();
+    event(closed, 1, absent, SHA);
+    event(active, 1, stillActive, SHA);
+    awaitState(absent, "pendente");
+    awaitState(stillActive, "pendente");
+    api.end(closed.session());
+    var due = endedAt(closed).plus(Duration.ofMinutes(10));
+    runPendingChecks(due.minusNanos(1_000));
+    awaitState(absent, "pendente");
+    when(jobsClock.instant()).thenReturn(due);
+    var factory = beans.getAutowireCapableBeanFactory();
+    var restarted = factory.createBean(beans.getBean("pendingEvidenceCheck").getClass());
+    try {
+      ReflectionTestUtils.invokeMethod(restarted, "check");
+    } finally {
+      factory.destroyBean(restarted);
+    }
+    awaitState(absent, "nao_recebida");
+    runPendingChecks(due.plusSeconds(60));
+    awaitState(absent, "nao_recebida");
+    awaitState(stillActive, "pendente");
+    assertThat(
+            api.send(
+                    "GET",
+                    "/api/v1/sessions/" + closed.session().id() + "/events",
+                    professorA(),
+                    null)
+                .body())
+        .contains(absent.toString(), "\"status\":\"not_received\"");
+  }
+
+  @Test
+  @DisplayName("T29 NFR-23 — recupera JPEG versionado, alerta divergência e preserva resultado")
+  void reconcilesLostNoticeAndDivergentHashFromRealMultipart() throws Exception {
+    var fixture = openSession();
+    var found = UUID.randomUUID();
+    var divergent = UUID.randomUUID();
+    event(fixture, 1, found, SHA);
+    event(fixture, 2, divergent, "a".repeat(64));
+    awaitState(found, "pendente");
+    awaitState(divergent, "pendente");
+    var stored = STORAGE.putMultipart(key(fixture, found), JPEG, () -> {});
+    STORAGE.putMultipart(key(fixture, divergent), JPEG, () -> {});
+    await().until(() -> Instant.now().isAfter(stored.lastModified().plusSeconds(2)));
+    api.end(fixture.session());
+    var due = endedAt(fixture).plus(Duration.ofMinutes(10));
+    runPendingChecks(due);
+    awaitState(found, "recebida");
+    awaitState(divergent, "inconsistente");
+    runPendingChecks(due.plusSeconds(60));
+    assertThat(download(found, professorA()).body()).containsExactly(JPEG);
+    assertThat(download(divergent, professorA()).statusCode()).isEqualTo(409);
+    assertThat(
+            jdbc.queryForObject(
+                """
+        SELECT count(*) FROM eventos
+         WHERE tipo_evento = 'evidence_inconsistent' AND dados_evento->>'evidence_id' = ?
+        """,
+                Integer.class,
+                divergent.toString()))
+        .isOne();
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM avisos_evidencias WHERE evidencia_id = ?",
+                Integer.class,
+                found))
+        .isZero();
+  }
+
+  @Test
+  @DisplayName("T29 TRN-18 — prova da conclusão multipart e aviso genuíno após a conferência")
+  void repairsAnAbsenceOnlyAfterTheGenuineReceipt() throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    api.end(fixture.session());
+    var end = endedAt(fixture);
+    var due = end.plus(Duration.ofMinutes(10));
+    runPendingChecks(due);
+    awaitState(id, "nao_recebida");
+    var stored =
+        STORAGE.putMultipart(
+            key(fixture, id),
+            JPEG,
+            () -> {
+              var target = Instant.now().plusSeconds(2);
+              await().until(() -> !Instant.now().isBefore(target));
+            });
+    assertThat(stored.versionId()).isNotBlank();
+    assertThat(stored.lastModified()).isAfter(stored.partStoredAt());
+    assertThat(stored.lastModified().plusSeconds(1)).isAfter(stored.requestedAt());
+    assertThat(stored.lastModified()).isBeforeOrEqualTo(stored.confirmedAt());
+    runPendingChecks(due.plusSeconds(60));
+    awaitState(id, "nao_recebida");
+    publish(id, receipt(fixture, id, SHA, stored.partStoredAt(), true));
+    await()
+        .untilAsserted(
+            () ->
+                assertThat(
+                        jdbc.queryForObject(
+                            "SELECT count(*) FROM avisos_evidencias WHERE evidencia_id = ?",
+                            Integer.class,
+                            id))
+                    .isOne());
+    runPendingChecks(due.plusSeconds(90));
+    awaitState(id, "recebida_com_atraso");
+    assertThat(
+            jdbc.queryForObject(
+                    "SELECT recebida_em FROM evidencias WHERE id = ?", Timestamp.class, id)
+                .toInstant())
+        .isEqualTo(stored.lastModified());
+  }
+
+  @Test
+  @DisplayName("T29 NFR-23 — negação e indisponibilidade do MinIO preservam pendência")
+  void leavesPendingUntilStorageActuallyConfirmsAbsence() throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    api.end(fixture.session());
+    var due = endedAt(fixture).plus(Duration.ofMinutes(10));
+    STORAGE.setEvidenceReaderEnabled(false);
+    try {
+      runPendingChecks(due);
+      awaitState(id, "pendente");
+    } finally {
+      STORAGE.setEvidenceReaderEnabled(true);
+    }
+    STORAGE.pause();
+    try {
+      runPendingChecks(due.plusSeconds(61));
+      awaitState(id, "pendente");
+    } finally {
+      STORAGE.unpause();
+    }
+    var retryTime = new java.util.concurrent.atomic.AtomicLong(122);
+    await()
+        .atMost(Duration.ofSeconds(15))
+        .pollInterval(Duration.ofSeconds(2))
+        .until(
+            () -> {
+              runPendingChecks(due.plusSeconds(retryTime.getAndAdd(61)));
+              return "nao_recebida"
+                  .equals(
+                      jdbc.queryForObject(
+                          "SELECT status_evidencia::text FROM evidencias WHERE id = ?",
+                          String.class,
+                          id));
+            });
+  }
+
+  @Test
+  void rejectsAnObjectStoredAfterTheWindowDespiteAnEarlierJournalTime() throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    var print = event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    var heartbeat = MonitoringApi.json(api.heartbeat(fixture.enrolled(), 1, true));
+    var expiry =
+        com.nimbusds.jwt.SignedJWT.parse(heartbeat.path("proof_token").asString())
+            .getJWTClaimsSet()
+            .getExpirationTime()
+            .toInstant();
+    api.end(fixture.session());
+    var end = moveFixtureEnd(fixture, print, Instant.now().minus(Duration.ofMinutes(11)));
+    assertThat(expiry).isAfter(Instant.now());
+    runPendingChecks(Instant.now());
+    awaitState(id, "nao_recebida");
+    STORAGE.putMultipart(key(fixture, id), JPEG, () -> {});
+    publish(id, receipt(fixture, id, SHA, end.plus(Duration.ofMinutes(9)), true));
+    await()
+        .untilAsserted(
+            () ->
+                assertThat(
+                        jdbc.queryForObject(
+                            "SELECT count(*) FROM avisos_evidencias WHERE evidencia_id = ?",
+                            Integer.class,
+                            id))
+                    .isOne());
+    runPendingChecks(Instant.now().plusSeconds(60));
+    awaitState(id, "nao_recebida");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT rejeicao FROM avisos_evidencias WHERE evidencia_id = ?", String.class, id))
+        .isEqualTo("fora_da_janela");
+  }
+
+  @Test
+  void discardsAnAbsenceObservedBeforeTheReceiptCommitted() throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    api.end(fixture.session());
+    var end = endedAt(fixture);
+    var stale = new PendingCheck(id, key(fixture, id), end);
+    var inspection =
+        beans.getBean(br.edu.argos.evidence.ports.EvidenceFiles.class).inspect(stale.storageKey());
+    assertThat(inspection).isEqualTo(Unconfirmed.ABSENT);
+    await().until(() -> Instant.now().isAfter(end.plusSeconds(2)));
+    var object = STORAGE.putMultipart(stale.storageKey(), JPEG, () -> {});
+    publishAndAwaitReceipt(fixture, id, object.partStoredAt());
+    runPendingChecks(Instant.now());
+    awaitState(id, "recebida_com_atraso");
+    assertThat(reconcile.onInspection(stale, inspection, end.plus(Duration.ofMinutes(10))))
+        .isEqualTo(ReconcileEvidence.CheckResult.OBSOLETE);
+    awaitState(id, "recebida_com_atraso");
+  }
+
+  private Instant endedAt(Fixture fixture) {
+    return jdbc.queryForObject(
+            "SELECT finalizado_em FROM sessoes_avaliacao WHERE id = ?",
+            Timestamp.class,
+            UUID.fromString(fixture.session().id()))
+        .toInstant();
+  }
+
+  private void runPendingChecks(Instant now) {
+    when(jobsClock.instant()).thenReturn(now);
+    ReflectionTestUtils.invokeMethod(beans.getBean("pendingEvidenceCheck"), "check");
   }
 
   @Test
@@ -437,39 +684,175 @@ class EvidenceIntegrationTest {
   }
 
   @Test
-  void appliesTheEffectiveEndAndRejectsOutsideTheApprovedWindow() throws Exception {
+  void classifiesTheCompletedMultipartWhenItCrossesTheEffectiveEnd() throws Exception {
     var fixture = openSession();
     var normal = UUID.randomUUID();
     var late = UUID.randomUUID();
-    var rejected = UUID.randomUUID();
     event(fixture, 1, normal, SHA);
     event(fixture, 2, late, SHA);
-    event(fixture, 3, rejected, SHA);
-    awaitState(rejected, "pendente");
-    api.end(fixture.session());
-    var ended =
-        jdbc.queryForObject(
-                "SELECT finalizado_em FROM sessoes_avaliacao WHERE id = ?",
-                Timestamp.class,
-                UUID.fromString(fixture.session().id()))
-            .toInstant();
-    publish(normal, receipt(fixture, normal, SHA, ended, false));
-    publish(late, receipt(fixture, late, SHA, ended.plus(Duration.ofMinutes(10)), false));
-    publish(
-        rejected,
-        receipt(fixture, rejected, SHA, ended.plus(Duration.ofMinutes(10)).plusMillis(1), false));
+    awaitState(normal, "pendente");
+    awaitState(late, "pendente");
+    var before = STORAGE.putMultipart(key(fixture, normal), JPEG, () -> {});
+    await().until(() -> Instant.now().isAfter(before.lastModified().plusSeconds(2)));
+    var after =
+        STORAGE.putMultipart(
+            key(fixture, late),
+            JPEG,
+            () -> {
+              // As duas partes já existem. A sessão termina antes de confirmar a segunda versão.
+              await().untilAsserted(() -> api.end(fixture.session()));
+              var waitUntil = Instant.now().plusSeconds(2);
+              await().until(() -> Instant.now().isAfter(waitUntil));
+            });
+    var end = endedAt(fixture);
+    assertThat(after.partStoredAt()).isBefore(end);
+    assertThat(after.lastModified()).isAfter(end);
+    publishAndAwaitReceipt(fixture, normal, before.partStoredAt());
+    publishAndAwaitReceipt(fixture, late, after.partStoredAt());
+    awaitState(late, "pendente");
+    assertThat(Instant.now()).isBefore(end.plus(Duration.ofMinutes(10)));
+    runPendingChecks(Instant.now());
     awaitState(normal, "recebida");
     awaitState(late, "recebida_com_atraso");
+    assertThat(firstNotice(late)).isNotNull();
+    assertThat(
+            jdbc.queryForObject(
+                    "SELECT recebida_em FROM evidencias WHERE id = ?", Timestamp.class, late)
+                .toInstant())
+        .isEqualTo(after.lastModified());
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, 10})
+  void keepsTheReceiptPendingWhenTheObjectSecondCrossesABoundary(int minutes) throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    var print = event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    api.end(fixture.session());
+    var stored = STORAGE.putMultipart(key(fixture, id), JPEG, () -> {});
+    var end =
+        moveFixtureEnd(
+            fixture,
+            print,
+            stored.lastModified().minus(Duration.ofMinutes(minutes)).plusMillis(500));
+    publishAndAwaitReceipt(fixture, id, end.minusSeconds(1));
+    runPendingChecks(end.plus(Duration.ofMinutes(10)).plusSeconds(2));
+    awaitState(id, "pendente");
+    assertThat(
+            jdbc.queryForMap(
+                "SELECT reconciliado_em, rejeicao FROM avisos_evidencias WHERE evidencia_id = ?",
+                id))
+        .containsEntry("reconciliado_em", null)
+        .containsEntry("rejeicao", null);
+  }
+
+  @Test
+  void rejectsAMultipartStartedInsideTheWindowButCompletedAfterIt() throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    var print = event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    api.end(fixture.session());
+    var journalTime = Instant.now();
+    var stored =
+        STORAGE.putMultipart(
+            key(fixture, id),
+            JPEG,
+            () -> {
+              var waitUntil = Instant.now().plusSeconds(3);
+              await().until(() -> Instant.now().isAfter(waitUntil));
+            });
+    var end =
+        moveFixtureEnd(
+            fixture, print, stored.requestedAt().minusSeconds(2).minus(Duration.ofMinutes(10)));
+    var cutoff = end.plus(Duration.ofMinutes(10));
+    assertThat(journalTime).isAfter(end).isBefore(cutoff);
+    assertThat(stored.partStoredAt()).isBefore(cutoff);
+    assertThat(stored.lastModified()).isAfter(cutoff);
+    publishAndAwaitReceipt(fixture, id, journalTime);
+    runPendingChecks(Instant.now());
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT rejeicao FROM avisos_evidencias WHERE evidencia_id = ?", String.class, id))
+        .isEqualTo("fora_da_janela");
+    awaitState(id, "pendente");
+    assertThat(download(id, professorA()).statusCode()).isEqualTo(409);
+  }
+
+  @Test
+  void keepsTheHistoryWhenTheCurrentJpegIsHiddenAsAfterLifecycleExpiration() throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    var stored = STORAGE.putMultipart(key(fixture, id), JPEG, () -> {});
+    publishAndAwaitReceipt(fixture, id, stored.partStoredAt());
+    awaitState(id, "recebida");
+    assertThat(download(id, professorA()).statusCode()).isEqualTo(200);
+
+    // A fixture simula o efeito da expiração da versão corrente no bucket descartável.
+    STORAGE.hideCurrentVersion(key(fixture, id));
+
+    assertThat(download(id, professorA()).statusCode()).isEqualTo(500);
+    awaitState(id, "recebida");
+  }
+
+  @Test
+  void waitsForTheAutomaticEndWhenTheDeadlineHasElapsed() throws Exception {
+    var fixture = openSession();
+    var id = UUID.randomUUID();
+    var print = event(fixture, 1, id, SHA);
+    awaitState(id, "pendente");
+    var deadline = Instant.now().minusSeconds(3).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+    jdbc.update(
+        "UPDATE sessoes_avaliacao SET horario_limite = ? WHERE id = ?",
+        Timestamp.from(deadline),
+        UUID.fromString(fixture.session().id()));
+    var stored = STORAGE.putMultipart(key(fixture, id), JPEG, () -> {});
+    jdbc.update(
+        "UPDATE eventos SET ocorrido_em = ? WHERE id = ?",
+        Timestamp.from(deadline.minusSeconds(1)),
+        UUID.fromString(print.get("id").toString()));
+    publishAndAwaitReceipt(fixture, id, deadline.minusSeconds(1));
+    runPendingChecks(Instant.now());
+    awaitState(id, "pendente");
+    jdbc.update(
+        """
+        UPDATE sessoes_avaliacao
+           SET status = 'finalizada', tipo_encerramento = 'horario_limite', finalizado_em = horario_limite
+         WHERE id = ?
+        """,
+        UUID.fromString(fixture.session().id()));
+    runPendingChecks(Instant.now());
+    awaitState(id, "recebida_com_atraso");
+    assertThat(stored.lastModified()).isAfter(deadline);
+  }
+
+  private Instant moveFixtureEnd(Fixture fixture, Map<String, Object> print, Instant when) {
+    var end = when.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+    jdbc.update(
+        "UPDATE sessoes_avaliacao SET finalizado_em = ? WHERE id = ?",
+        Timestamp.from(end),
+        UUID.fromString(fixture.session().id()));
+    jdbc.update(
+        "UPDATE eventos SET ocorrido_em = ? WHERE id = ?",
+        Timestamp.from(end.minusSeconds(1)),
+        UUID.fromString(print.get("id").toString()));
+    return end;
+  }
+
+  private void publishAndAwaitReceipt(Fixture fixture, UUID id, Instant journalTime) {
+    publish(id, receipt(fixture, id, SHA, journalTime, true));
     await()
         .untilAsserted(
             () ->
                 assertThat(
-                        jdbc.queryForList(
-                            "SELECT rejeicao FROM avisos_evidencias WHERE evidencia_id = ?",
-                            String.class,
-                            rejected))
-                    .containsExactly("fora_da_janela"));
-    assertThat(download(rejected, professorA()).statusCode()).isEqualTo(409);
+                        jdbc.queryForObject(
+                            "SELECT count(*) FROM avisos_evidencias WHERE evidencia_id = ?",
+                            Integer.class,
+                            id))
+                    .isOne());
   }
 
   @Test

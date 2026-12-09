@@ -22,6 +22,8 @@ class BlacklistTest {
         "urls":["https://busca.example/ia"]}},
        {"id":"c1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7fa","name":"Extensão Exemplo",
         "category":"extension","rules":{"extension_ids":["abcdefghijklmnop"]}},
+       {"id":"c1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7fb","name":"Termo de IA Exemplo",
+        "category":"site","rules":{"urls":["/Termo-IA"]}},
        {"id":"ca7a1060-0000-4000-8000-000000000401","name":"Janela oculta da captura",
         "category":"general_signal","rules":{}}]
       """;
@@ -37,6 +39,9 @@ class BlacklistTest {
     "browser_url_changed, url, https://ia.example/chat, Site de IA Exemplo",
     "browser_url_changed, url, https://app.IA.example/, Site de IA Exemplo",
     "browser_url_changed, url, https://busca.example/ia?q=1, Site de IA Exemplo",
+    "browser_url_changed, url, https://x.example/?p=https://busca.example/ia, Site de IA Exemplo",
+    "browser_url_changed, url, https://qualquer.example/a/termo-ia/b, Termo de IA Exemplo",
+    "browser_url_changed, url, https://qualquer.example/busca?q=/TERMO-IA, Termo de IA Exemplo",
     "browser_extension_detected, extension_id, ABCDEFGHIJKLMNOP, Extensão Exemplo",
     "vscode_extension_detected, extension_id, abcdefghijklmnop, Extensão Exemplo"
   })
@@ -53,12 +58,29 @@ class BlacklistTest {
     "process_started, signer, exemplo ltda",
     "browser_url_changed, url, https://naoia.example/",
     "browser_url_changed, url, https://busca.example/outra",
+    "browser_url_changed, url, https://qualquer.example/a/termo",
     "browser_extension_detected, extension_id, zzzzzzzzzzzzzzzz",
     "window_focus_changed, title, iaexemplo.exe",
     "process_started, other, iaexemplo.exe"
   })
   void dataWithoutAMatchIsARecord(String type, String field, String value) {
     var result = blacklist.classify(type, Map.of(field, value));
+
+    assertThat(result.classification()).isEqualTo(EventClassification.RECORD);
+    assertThat(result.itemName()).isNull();
+  }
+
+  @Test
+  void emptyUrlTermMatchesNothing() {
+    var withEmptyTerm =
+        Blacklist.parse(
+            """
+            [{"id":"c1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7fc","name":"Termo vazio",
+              "category":"site","rules":{"urls":[""]}}]
+            """);
+
+    var result =
+        withEmptyTerm.classify("browser_url_changed", Map.of("url", "https://qualquer.example/"));
 
     assertThat(result.classification()).isEqualTo(EventClassification.RECORD);
     assertThat(result.itemName()).isNull();

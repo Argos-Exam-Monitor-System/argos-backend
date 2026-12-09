@@ -23,8 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
  *       signer} com {@code signers}, igual; {@code command_line} com {@code command_line_contains},
  *       por trecho e sem diferenciar maiúsculas;
  *   <li>{@code browser_url_changed}: o host de {@code url} igual a um de {@code domains} ou
- *       subdomínio dele, ou {@code url} começando por um de {@code urls}, sem diferenciar
- *       maiúsculas;
+ *       subdomínio dele, ou {@code url} contendo um de {@code urls}, sem diferenciar maiúsculas;
+ *       termo vazio não bate com nada (argos-client, SPEC-009, D-03);
  *   <li>{@code browser_extension_detected} e {@code vscode_extension_detected}: {@code
  *       extension_id} com {@code extension_ids}, sem diferenciar maiúsculas.
  * </ul>
@@ -142,7 +142,7 @@ public final class Blacklist {
               && domains.stream()
                   .map(Blacklist::lower)
                   .anyMatch(domain -> host.equals(domain) || host.endsWith("." + domain)))
-          || urls.stream().anyMatch(prefix -> lower(url).startsWith(lower(prefix)));
+          || urls.stream().anyMatch(term -> !term.isEmpty() && lower(url).contains(lower(term)));
     }
   }
 

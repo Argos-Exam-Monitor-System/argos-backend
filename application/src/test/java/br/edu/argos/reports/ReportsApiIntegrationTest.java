@@ -8,6 +8,7 @@ import br.edu.argos.support.FakeIssuer;
 import br.edu.argos.support.MonitoringApi;
 import br.edu.argos.support.SseStream;
 import br.edu.argos.support.TestBroker;
+import br.edu.argos.support.TestDatabase;
 import br.edu.argos.support.TestStorage;
 import br.edu.argos.support.TestUsers;
 import java.net.URI;
@@ -41,7 +42,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -55,8 +55,7 @@ import tools.jackson.databind.JsonNode;
 @Testcontainers
 class ReportsApiIntegrationTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   @Container static final TestBroker BROKER = new TestBroker();
 

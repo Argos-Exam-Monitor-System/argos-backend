@@ -5,6 +5,7 @@ import static br.edu.argos.persistence.RelationalFixtures.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.edu.argos.support.TestDatabase;
 import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.flywaydb.core.Flyway;
@@ -16,13 +17,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @Testcontainers
 class PostgreSQLDerConstraintsTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   private static JdbcTemplate jdbc;
   private static RelationalFixtures fixture;

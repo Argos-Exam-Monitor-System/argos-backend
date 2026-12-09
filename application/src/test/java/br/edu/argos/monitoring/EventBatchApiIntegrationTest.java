@@ -16,6 +16,7 @@ import br.edu.argos.support.MonitoringApi.Enrolled;
 import br.edu.argos.support.SimulatedClient;
 import br.edu.argos.support.SimulatedClient.Draft;
 import br.edu.argos.support.TestBroker;
+import br.edu.argos.support.TestDatabase;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -51,7 +52,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -69,8 +69,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(EventBatchApiIntegrationTest.PublishedEvents.class)
 class EventBatchApiIntegrationTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   @Container static final TestBroker BROKER = new TestBroker();
 

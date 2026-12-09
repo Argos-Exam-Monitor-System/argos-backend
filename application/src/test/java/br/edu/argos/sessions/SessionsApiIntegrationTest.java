@@ -10,6 +10,7 @@ import br.edu.argos.sessions.domain.AccessCode;
 import br.edu.argos.sessions.usecases.CloseExpiredSessionsUseCase;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
+import br.edu.argos.support.TestDatabase;
 import br.edu.argos.support.TestUsers;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -45,7 +46,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -60,8 +60,7 @@ import tools.jackson.databind.JsonNode;
 @Import(SessionsApiIntegrationTest.EndedSessions.class)
 class SessionsApiIntegrationTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   static final String SYSTEM_PRESET_NO_AI = "ca7a1060-0000-4000-8000-000000000901";
   static final String SYSTEM_PRESET_NO_AI_NO_CHAT = "ca7a1060-0000-4000-8000-000000000902";

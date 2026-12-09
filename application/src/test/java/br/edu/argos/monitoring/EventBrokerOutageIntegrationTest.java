@@ -11,6 +11,7 @@ import br.edu.argos.support.MonitoringApi.Enrolled;
 import br.edu.argos.support.SimulatedClient;
 import br.edu.argos.support.SimulatedClient.Draft;
 import br.edu.argos.support.TestBroker;
+import br.edu.argos.support.TestDatabase;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.net.http.HttpResponse;
 import java.time.Duration;
@@ -30,7 +31,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Broker indisponível e sobrecarga (MQ-007, MQ-010; SPEC-015, seção 7.4, Q-03), com um broker só
@@ -42,8 +42,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Testcontainers
 class EventBrokerOutageIntegrationTest {
 
-  @Container
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.6-alpine");
+  @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   @Container static final TestBroker BROKER = new TestBroker();
 

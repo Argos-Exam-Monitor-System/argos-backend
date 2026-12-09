@@ -7,13 +7,13 @@
 | Identificador da spec | 024 (número da issue, como a 023, a 027 e a 028) |
 | Issue | #24 — T41-backend · Teste de mutação (PIT) |
 | Link da issue | https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/24 |
-| Status | EM TESTES (implementação concluída em 08/12, sem commit; `./mvnw clean verify` verde com 978 testes; PIT no CI local em 1 min 6 s; CI remoto, PR e revisão pendentes) |
+| Status | EM REVISÃO (implementação concluída em 08/12; `develop` `9286fe3` mesclado na branch; PIT em 1 min 9 s; `clean verify` local com 980 de 981 testes, a falha é de ambiente e já existe no `develop` (seção 12.6); CI remoto e revisão pendentes) |
 | Versão da especificação | 1.2.0 (1.0.0 aprovada em 08/12; 1.1.0 com P-05 e P-06; 1.2.0 com P-07 e a P-03 revista, decididas em 08/12) |
 | Responsável | @Nathan1227n |
 | Sprint | Sprint 9 · 06/12 |
 | Estimativa | 2 SP · Média · Qualidade |
 | Dependências | #21 (T40-backend, **integrada** pelo PR #41: JaCoCo agregado em `application`, SpotBugs em `verify`, artefato `jacoco-coverage-report` no CI); consumidora: argos-infra#21 (T42, relatório de incidentes e resumo de teste) |
-| Branch | `feat/teste-de-mutacao-pit`, criada a partir de `origin/develop` (`052572a`) em 08/12, sem upstream |
+| Branch | `feat/teste-de-mutacao-pit`, criada a partir de `origin/develop` (`052572a`) em 08/12, com `origin/develop` (`9286fe3`, T23) mesclado |
 | Fontes documentais | [`argos-infra/docs/project`](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project) no commit `3d5364d`: `decisoes.md`, `contratos/`, `glossario.md`, `modelo-de-dados/` (DER rev. 3), `testes/plano-de-testes.md` e `testes/estrategia-de-testes.md` (seções 6.9, 7 e 9). Local: SPEC-021 (T40) |
 
 Tudo o que não está na issue, no registro de decisões ou nos documentos oficiais está marcado
@@ -312,10 +312,10 @@ Não há casos do Plano de Testes listados na issue; portanto, não há testes d
 | Arquivos modificados | `pom.xml` (versões, propriedades `pit.*`, `pluginManagement` com `skip`); `application/pom.xml` (configuração do PIT); `.github/workflows/ci.yml` (passos do PIT, *timeout* 20); `application/src/test/java/br/edu/argos/support/TestDatabase.java` (novo); `support/TestBroker.java` (broker compartilhado, vhost por execução); 15 classes de teste (só a declaração do PostgreSQL e o import): `AuditIntegrationTest`, `EventBatchApiIntegrationTest`, `EventBrokerOutageIntegrationTest`, `ComputerSwitchIntegrationTest`, `HeartbeatApiIntegrationTest`, `ParticipationApiIntegrationTest`, `PostgreSQLDerConstraintsTest`, `ReportDataApiIntegrationTest`, `ReportGenerationReservationsIntegrationTest`, `ReportReservationHttpIntegrationTest`, `PresetsApiIntegrationTest`, `RealtimeApiIntegrationTest`, `ReportsApiIntegrationTest`, `HistoryAndCoordinationIntegrationTest`, `SessionsApiIntegrationTest`; `README.md`; `docs/quality/mutation/README.md` (novo); esta spec e o índice. Nenhum código de produção alterado |
 | Comandos executados | `./mvnw -B spotless:apply`; `./mvnw -B clean verify`; `./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage` (igual ao CI); amostras e regressão com `-Dpit.targetClasses`; contagem com `-Dpit.dryRun=true`; regressão com `./mvnw test` |
 | Testes executados | `clean verify` completo (978); PIT completo só com unidade; PIT com integração em amostras; regressão |
-| Resultados observados | `clean verify`: BUILD SUCCESS em 6 min 4 s, `Tests run: 978, Failures: 0, Errors: 0, Skipped: 0`, SpotBugs `BugInstance size is 0`, Spotless/Checkstyle sem violações. PIT: 1 117 mutantes, 301 detectados, 40 sobreviventes, 776 sem cobertura, *mutation score* 26,9%, *test strength* 88,3%, 1 min 6 s (detalhes em `docs/quality/mutation/README.md`) |
+| Resultados observados | Antes da mescla (base `052572a`): `clean verify` BUILD SUCCESS em 6 min 4 s, `Tests run: 978, Failures: 0, Errors: 0, Skipped: 0`, SpotBugs `BugInstance size is 0`; PIT 1 117 mutantes, 26,9% / 88,3%, 1 min 6 s. Depois da mescla com o `develop` `9286fe3` (linha de base oficial): PIT **1 306 mutantes, 322 detectados, 47 sobreviventes, 937 sem cobertura, *mutation score* 24,7%, *test strength* 87,3%, 1 min 9 s**; `clean verify` `Tests run: 981, Failures: 0, Errors: 1` (seção 12.6) |
 | Evidências disponíveis | `docs/quality/mutation/README.md`; logs locais no scratchpad da sessão (não versionados): `final-verify.log`, `final-pit.log`, amostras, regressão e contagem |
 | Defeitos encontrados | Nenhum defeito de produção. Pontos de atenção de qualidade de teste (sobreviventes em `HmacSecretConfiguration`, `ChainVerification`, `EventChainHmac`, `Blacklist`, `CanonicalJson`/`EcmaScriptNumber`) no resumo |
-| Limitações | Medição sem os testes de integração (P-07): mutantes alcançados só por integração contam como sem cobertura. CI remoto e artefato (VM-08) pendentes de push. Aviso de dependência `reports` duplicada no `dependencyManagement` do POM raiz já existia no `develop`, fora do escopo |
+| Limitações | `EvidenceIntegrationTest` (T23) não roda neste notebook: falha de ambiente, igual no `develop` puro (seção 12.6). Medição sem os testes de integração (P-07): mutantes alcançados só por integração contam como sem cobertura. CI remoto e artefato (VM-08) pendentes de push. Aviso de dependência `reports` duplicada no `dependencyManagement` do POM raiz já existia no `develop`, fora do escopo |
 
 ### 12.2 Histórico das medições (08/12)
 
@@ -352,6 +352,24 @@ Não há casos do Plano de Testes listados na issue; portanto, não há testes d
 
 Varredura do relatório por JWT (`eyJ...`), chaves privadas, tokens do GitHub e chaves AWS: nenhum
 achado. Único e-mail: `20231234@lab.local`, exemplo sintético do Javadoc de `WindowsUser`.
+
+### 12.6 Mescla com o `develop` (T23) em 08/12
+
+Depois do push da branch, o `develop` recebeu o PR #54 (T23, módulo `evidence`). O `origin/develop`
+(`9286fe3`) foi **mesclado** na branch (sem reescrever o histórico publicado), sem conflitos. A
+`EvidenceIntegrationTest` nova recebeu a mesma troca de declaração (`TestDatabase`) e já está
+coberta pelo glob `*IntegrationTest*` da P-07; a conferência de todas as classes com Spring ou
+contêiner contra os globs não achou nenhuma fora da lista.
+
+- PIT: 1 306 mutantes (`evidence` passou de 4 para 175), 24,7% de score e 87,3% de *test strength*,
+  em 1 min 9 s. É a linha de base do resumo em `docs/quality/mutation/README.md`.
+- `clean verify`: `Tests run: 981, Failures: 0, Errors: 1`. O erro é da `EvidenceIntegrationTest`:
+  "Falha no build do MinIO" no alvo `client` (`git clone --branch ""`: `MINIO_VERSION` vazio). Este
+  notebook não tem `buildx`, e o builder clássico do Docker constrói todos os estágios até o alvo,
+  inclusive o `minio-builder`, que precisa de `MINIO_VERSION`, não passado no build do `client`
+  pelo `TestStorage`; com BuildKit (CI do GitHub) o estágio não é construído. **Mesma falha no
+  `develop` puro** (`9286fe3`, worktree separado, só esse teste: `Tests run: 1, Errors: 1`, mesmo
+  log). Não é causada pela T41 e fica fora do escopo; o CI remoto confirma.
 
 ## 13. Definition of Done
 

@@ -11,12 +11,12 @@ execução do CI no artefato **pit-mutation-report** e pode ser refeito localmen
 | Campo | Valor |
 | --- | --- |
 | Data | 08/12/2026 |
-| Base | `develop` em `052572a` + branch `feat/teste-de-mutacao-pit` (código de produção sem alteração) |
+| Base | `develop` em `9286fe3` (com a T23, módulo `evidence`) + branch `feat/teste-de-mutacao-pit` (código de produção sem alteração) |
 | Ferramenta | PIT 1.30.2 (`pitest-maven`) + `pitest-junit5-plugin` 1.2.3, JUnit 6.0.3, Java 21 |
 | Alvos | Todas as classes de `sessions`, `participation`, `monitoring` e `evidence` |
 | Testes usados | Só os de unidade: as classes que sobem contexto Spring ou contêiner ficam de fora (SPEC-024, P-07) |
 | Mutadores | `DEFAULTS` do PIT |
-| Duração | 1 min 6 s (notebook de desenvolvimento, 2 processos) |
+| Duração | 1 min 9 s (notebook de desenvolvimento, 2 processos) |
 | Limite mínimo | Nenhum (SPEC-024, P-04): esta medição é a linha de base |
 
 ## Como ler
@@ -33,42 +33,44 @@ execução do CI no artefato **pit-mutation-report** e pode ser refeito localmen
 
 | Módulo | Mutantes | Detectados | Sobreviventes | Sem cobertura | Mutation score | Test strength |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `sessions` | 298 | 100 | 14 | 184 | 33,6% | 87,7% |
+| `sessions` | 301 | 100 | 14 | 187 | 33,2% | 87,7% |
 | `participation` | 421 | 70 | 8 | 343 | 16,6% | 89,7% |
-| `monitoring` | 394 | 131 | 18 | 245 | 33,2% | 87,9% |
-| `evidence` | 4 | 0 | 0 | 4 | 0,0% | — |
-| **Total** | **1 117** | **301** | **40** | **776** | **26,9%** | **88,3%** |
+| `monitoring` | 409 | 131 | 18 | 260 | 32,0% | 87,9% |
+| `evidence` | 175 | 21 | 7 | 147 | 12,0% | 75,0% |
+| **Total** | **1 306** | **322** | **47** | **937** | **24,7%** | **87,3%** |
 
-Detectados = 300 mortos + 1 por *timeout* (mutante que torna infinito o laço de
-`CanonicalJson.writeString`; em outra execução ele apareceu como erro de memória, também detectado).
+Detectados = 320 mortos + 2 por *timeout* (um mutante que torna infinito o laço de
+`CanonicalJson.writeString` e um em `RabbitEventBatchPublisher.publish`; o PIT os conta como
+detectados).
 
 ## Resultado por camada (os quatro módulos)
 
 | Camada | Mutantes | Detectados | Sobreviventes | Sem cobertura | Mutation score | Test strength |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `usecases` | 379 | 9 | 1 | 369 | 2,4% | 90,0% |
-| `domain` | 269 | 192 | 22 | 55 | 71,4% | 89,7% |
-| `persistence` | 181 | 0 | 0 | 181 | 0,0% | — |
+| `usecases` | 473 | 9 | 1 | 463 | 1,9% | 90,0% |
+| `domain` | 279 | 197 | 23 | 59 | 70,6% | 89,5% |
+| `persistence` | 207 | 0 | 0 | 207 | 0,0% | — |
 | `http` | 116 | 0 | 1 | 115 | 0,0% | — |
-| `api` | 98 | 68 | 12 | 18 | 69,4% | 85,0% |
-| `messaging` | 42 | 25 | 3 | 14 | 59,5% | 89,3% |
+| `api` | 99 | 68 | 12 | 19 | 68,7% | 85,0% |
+| `messaging` | 83 | 41 | 9 | 33 | 49,4% | 82,0% |
 | `config` | 19 | 7 | 1 | 11 | 36,8% | 87,5% |
+| `storage` | 17 | 0 | 0 | 17 | 0,0% | — |
 | `listeners` | 11 | 0 | 0 | 11 | 0,0% | — |
 | `ports` | 2 | 0 | 0 | 2 | 0,0% | — |
 
 ## Achados
 
-1. **Onde há teste de unidade, ele é bom:** *test strength* de 88%. O `domain` tem 71% dos mutantes
+1. **Onde há teste de unidade, ele é bom:** *test strength* de 87%. O `domain` tem 71% dos mutantes
    detectados.
-2. **Os casos de uso não têm teste de unidade:** 369 dos 379 mutantes de `usecases` não são
-   alcançados. As classes com mais mutantes sem cobertura são `EnrollUseCase` (50),
-   `ProcessEventBatchUseCase` (43), `HeartbeatUseCase` (27) e `EventSourceService` (25). Elas são
+2. **Os casos de uso não têm teste de unidade:** 463 dos 473 mutantes de `usecases` não são
+   alcançados. As classes com mais mutantes sem cobertura são `ReconcileEvidence` (75),
+   `EnrollUseCase` (50), `ProcessEventBatchUseCase` (43) e `HeartbeatUseCase` (27). Elas são
    verificadas só pelos testes de integração, o que contraria a pirâmide da Estratégia de Testes
    (seção 7: maior volume em testes de unidade). Sugestão: issue própria para testes de unidade
    dos `usecases`.
-3. **`persistence`, `http` e `listeners`** são verificados só por integração (Testcontainers e
+3. **`persistence`, `http`, `storage` e `listeners`** são verificados só por integração (Testcontainers e
    HTTP real), o que é esperado para essas camadas.
-4. **Sobreviventes que merecem atenção** (40 no total; lista completa no `mutations.xml`):
+4. **Sobreviventes que merecem atenção** (47 no total; lista completa no `mutations.xml`):
    - `participation.config.HmacSecretConfiguration.hmacKeyDerivation`: remover
      `SecureRandom.nextBytes` não faz nenhum teste de unidade falhar, ou seja, um segredo efêmero
      zerado passaria despercebido.
@@ -78,6 +80,8 @@ Detectados = 300 mortos + 1 por *timeout* (mutante que torna infinito o laço de
      correspondência da blacklist.
    - `sessions.api.EcmaScriptNumber` e `CanonicalJson` (12): limites da serialização canônica do
      HMAC (RFC 8785) que o vetor de teste não exercita.
+   - `evidence.messaging.ReceiptMessage` (6) e `EvidenceReceipt.sameUpload`: limites e condições da
+     leitura do aviso de recebimento da evidência.
    - `participation.domain.Connection` (4) e `WindowsUser` (3): condições de estado da conexão e da
      normalização do usuário.
 

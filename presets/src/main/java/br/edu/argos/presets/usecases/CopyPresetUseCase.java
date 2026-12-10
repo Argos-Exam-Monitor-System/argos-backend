@@ -27,6 +27,6 @@ public class CopyPresetUseCase {
     var original = presets.findAvailable(id).orElseThrow(() -> new PresetNotFoundException(id));
     var copy = original.copyFor(author.id(), PresetClock.now());
     presets.save(copy);
-    return details.load(copy);
+    return details.load(copy, author.id());
   }
 }

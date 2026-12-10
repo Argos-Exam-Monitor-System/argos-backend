@@ -13,6 +13,8 @@ import br.edu.argos.presets.http.dto.SharedSchemas;
 import br.edu.argos.presets.http.dto.SharedSchemas.BlacklistCategory;
 import br.edu.argos.presets.http.dto.SharedSchemas.PresetAuthorType;
 import br.edu.argos.presets.http.dto.SharedSchemas.UserRef;
+import br.edu.argos.presets.ports.PresetFilter;
+import br.edu.argos.presets.usecases.ListPresetsUseCase;
 import br.edu.argos.presets.usecases.PresetDetails;
 import java.util.Comparator;
 import java.util.Map;
@@ -51,7 +53,28 @@ public final class PresetHttpMapper {
             .map(item -> toResponse(item, catalog))
             .toList(),
         preset.createdAt(),
-        preset.updatedAt());
+        preset.updatedAt(),
+        details.owned());
+  }
+
+  public static SharedSchemas.Page<PresetDtos.Preset> toPage(ListPresetsUseCase.Result result) {
+    return new SharedSchemas.Page<>(
+        result.items().stream().map(PresetHttpMapper::toResponse).toList(),
+        result.page(),
+        result.size(),
+        result.totalItems(),
+        result.totalPages());
+  }
+
+  public static PresetFilter.AuthorFilter toAuthorFilter(PresetDtos.PresetAuthorFilter author) {
+    if (author == null) {
+      return null;
+    }
+    return switch (author) {
+      case mine -> PresetFilter.AuthorFilter.MINE;
+      case system -> PresetFilter.AuthorFilter.SYSTEM;
+      case others -> PresetFilter.AuthorFilter.OTHERS;
+    };
   }
 
   public static PresetDraft toDraft(PresetDtos.PresetRequest request) {

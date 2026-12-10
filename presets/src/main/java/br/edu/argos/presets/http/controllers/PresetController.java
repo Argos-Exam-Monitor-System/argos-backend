@@ -3,7 +3,9 @@ package br.edu.argos.presets.http.controllers;
 import br.edu.argos.presets.domain.exceptions.PresetException;
 import br.edu.argos.presets.http.dto.Examples;
 import br.edu.argos.presets.http.dto.PresetDtos.Preset;
+import br.edu.argos.presets.http.dto.PresetDtos.PresetAuthorFilter;
 import br.edu.argos.presets.http.dto.PresetDtos.PresetRequest;
+import br.edu.argos.presets.http.dto.SharedSchemas.Page;
 import br.edu.argos.presets.http.mappers.PresetHttpMapper;
 import br.edu.argos.presets.usecases.CopyPresetUseCase;
 import br.edu.argos.presets.usecases.CreatePresetUseCase;
@@ -21,8 +23,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.http.HttpStatus;
@@ -34,6 +38,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -72,8 +77,8 @@ class PresetController {
   @Operation(
       summary = "Listar os presets",
       description =
-          "Presets de todos os autores, sem os excluídos. Qualquer professor ou coordenador usa"
-              + " qualquer preset (RF-09).",
+          "Página de presets de todos os autores, sem os excluídos, por nome. Qualquer professor"
+              + " ou coordenador usa qualquer preset (RF-09). Os filtros se somam (SPEC-030).",
       extensions =
           @Extension(
               properties =
@@ -81,9 +86,29 @@ class PresetController {
                       name = ContractDocs.ROLES_EXTENSION,
                       value = ContractDocs.DASHBOARD,
                       parseValue = true)))
-  @ApiResponse(responseCode = "200", description = "Presets disponíveis.")
-  List<Preset> listPresets() {
-    return listPresets.execute().stream().map(PresetHttpMapper::toResponse).toList();
+  @ApiResponse(responseCode = "200", description = "Página de presets disponíveis.")
+  @ApiResponse(responseCode = "400", description = "Filtro ou paginação inválidos.")
+  Page<Preset> listPresets(
+      @Parameter(description = "Trecho do nome, sem diferenciar maiúsculas.")
+          @RequestParam(required = false)
+          @Size(max = 150)
+          String q,
+      @Parameter(description = "Autoria do preset.") @RequestParam(required = false)
+          PresetAuthorFilter author,
+      @Parameter(
+              description = "Somente presets com este item do catálogo.",
+              example = Examples.CATALOG_ITEM_ID)
+          @RequestParam(name = "catalog_item_id", required = false)
+          UUID catalogItemId,
+      @Parameter(description = "Página, a partir de 0.") @RequestParam(defaultValue = "0") @Min(0)
+          int page,
+      @Parameter(description = "Tamanho da página.")
+          @RequestParam(defaultValue = "50")
+          @Min(1)
+          @Max(200)
+          int size) {
+    return PresetHttpMapper.toPage(
+        listPresets.execute(q, PresetHttpMapper.toAuthorFilter(author), catalogItemId, page, size));
   }
 
   @PostMapping
@@ -137,7 +162,8 @@ class PresetController {
       summary = "Editar um preset",
       description =
           "No próprio preset, altera e devolve 200. No preset de outro autor, cria uma cópia do"
-              + " usuário com a origem registrada e devolve 201 (RF-10, RN-20; 201: Proposta)."
+              + " usuário com a origem registrada e devolve 201 (RF-10, RN-20; 201: Proposta). A"
+              + " cópia precisa de um nome diferente do original (SPEC-030)."
               + " A edição não altera sessões já criadas (PD-08 do Plano v5.6).",
       extensions =
           @Extension(
@@ -157,7 +183,11 @@ class PresetController {
               schema = @Schema(type = "string")))
   @ApiResponse(responseCode = "400", description = "Corpo inválido.")
   @ApiResponse(responseCode = "404", description = "Preset inexistente ou excluído.")
-  @ApiResponse(responseCode = "422", description = "Proposta: item de catálogo inexistente.")
+  @ApiResponse(
+      responseCode = "422",
+      description =
+          "Proposta: item de catálogo inexistente; ou cópia com o nome igual ao do original"
+              + " (SPEC-030).")
   ResponseEntity<Preset> updatePreset(
       @Parameter(description = "Id do preset.", example = Examples.PRESET_ID) @PathVariable UUID id,
       @Valid @RequestBody PresetRequest request) {

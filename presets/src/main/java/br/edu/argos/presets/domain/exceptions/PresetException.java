@@ -5,7 +5,8 @@ public abstract sealed class PresetException extends RuntimeException
     permits PresetNotFoundException,
         PresetDeletionForbiddenException,
         UnknownCatalogItemsException,
-        UnregisteredUserException {
+        UnregisteredUserException,
+        CopyNameUnchangedException {
 
   protected PresetException(String message) {
     super(message);

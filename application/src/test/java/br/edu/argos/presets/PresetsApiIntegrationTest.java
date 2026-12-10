@@ -7,15 +7,18 @@ import br.edu.argos.support.FakeIssuer;
 import br.edu.argos.support.TestDatabase;
 import br.edu.argos.support.TestUsers;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +58,8 @@ class PresetsApiIntegrationTest {
   static final String PROFESSOR_A_NAME = "Professor A";
   static final String PROFESSOR_B_NAME = "Professor B";
   static final String COORDINATOR_NAME = "Coordenador Teste";
+
+  private static final AtomicInteger NEXT_REGISTRATION = new AtomicInteger(91_000_000);
 
   private static final HttpClient CLIENT =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -308,11 +313,12 @@ class PresetsApiIntegrationTest {
   void ct010UsarPresetDeOutroProfessor() throws Exception {
     var presetA = createPreset(professorA(), "Preset do professor A", catalogItem(CHATGPT_SITE));
 
-    var list = json(send("GET", "/api/v1/presets", professorB(), null));
+    var list = listed(professorB(), "q=" + encode("Preset do professor A"));
     var single = send("GET", "/api/v1/presets/" + presetA, professorB(), null);
 
     var listed = byId(list, presetA);
     assertThat(listed.path("author").path("name").asString()).isEqualTo(PROFESSOR_A_NAME);
+    assertThat(listed.path("owned").asBoolean()).isFalse();
     assertThat(single.statusCode()).isEqualTo(200);
     assertThat(json(single)).isEqualTo(listed);
     assertThat(send("GET", "/api/v1/presets/" + presetA, coordinator(), null).statusCode())
@@ -323,7 +329,7 @@ class PresetsApiIntegrationTest {
   @DisplayName("CT-011 e TRN-20 — editar o preset de outro autor cria uma cópia")
   void ct011EditarPresetDeOutroAutor() throws Exception {
     var presetA = createPreset(professorA(), "Original de A", catalogItem(CHATGPT_SITE));
-    var originalA = json(send("GET", "/api/v1/presets/" + presetA, professorA(), null));
+    var originalA = json(send("GET", "/api/v1/presets/" + presetA, professorB(), null));
     var originalRow = presetRow(presetA);
 
     var edit =
@@ -421,7 +427,7 @@ class PresetsApiIntegrationTest {
     var copyId = UUID.fromString(json(edit).path("id").asString());
 
     assertThat(edit.statusCode()).isEqualTo(201);
-    assertThat(ids(json(send("GET", "/api/v1/presets", professorB(), null))))
+    assertThat(ids(listed(professorB(), "q=" + encode("para a prova"))))
         .contains(copyId.toString(), presetA);
     // O vínculo com a sessão é da T13 (POST /sessions); aqui a cópia é aceita como preset dela.
     var session =
@@ -569,7 +575,7 @@ class PresetsApiIntegrationTest {
     var deleted = send("DELETE", "/api/v1/presets/" + presetA, professorA(), null);
 
     assertThat(deleted.statusCode()).isEqualTo(204);
-    assertThat(ids(json(send("GET", "/api/v1/presets", professorB(), null))))
+    assertThat(ids(listed(professorB(), "q=" + encode("Preset a excluir"))))
         .doesNotContain(presetA);
     for (var method : List.of("GET", "DELETE")) {
       assertThat(send(method, "/api/v1/presets/" + presetA, professorA(), null).statusCode())
@@ -613,11 +619,12 @@ class PresetsApiIntegrationTest {
         system,
         NOW);
 
-    var listed = byId(json(send("GET", "/api/v1/presets", professorA(), null)), system.toString());
+    var listed = byId(listed(professorA(), "author=system"), system.toString());
     var edit = send("PUT", "/api/v1/presets/" + system, professorA(), presetBody("Meu"));
 
     assertThat(listed.path("author_type").asString()).isEqualTo("system");
     assertThat(listed.has("author")).isFalse();
+    assertThat(listed.path("owned").asBoolean()).isFalse();
     assertThat(edit.statusCode()).isEqualTo(201);
     assertThat(json(edit).path("origin_preset_id").asString()).isEqualTo(system.toString());
     assertThat(send("DELETE", "/api/v1/presets/" + system, professorA(), null).statusCode())
@@ -655,6 +662,201 @@ class PresetsApiIntegrationTest {
     assertThat(rejected.statusCode()).isEqualTo(403);
     assertThat(json(rejected).path("detail").asString())
         .isEqualTo("Não foi possível registrar o usuário: o token não traz uma matrícula válida.");
+  }
+
+  @Test
+  @DisplayName("SPEC-030 CA-01 — lista paginada por nome, com o total real")
+  void spec030Paginacao() throws Exception {
+    var owner = newTeacher("Professor Paginação");
+    var third = createPreset(owner, "Paginação 3");
+    var first = createPreset(owner, "Paginação 1");
+    var second = createPreset(owner, "paginação 2");
+
+    var page0 = json(send("GET", "/api/v1/presets?author=mine&size=2", owner, null));
+    var page1 = json(send("GET", "/api/v1/presets?author=mine&size=2&page=1", owner, null));
+    var beyond = json(send("GET", "/api/v1/presets?author=mine&size=2&page=5", owner, null));
+
+    assertThat(ids(page0.path("items"))).containsExactly(first, second);
+    assertThat(page0.path("page").asInt()).isZero();
+    assertThat(page0.path("size").asInt()).isEqualTo(2);
+    assertThat(page0.path("total_items").asLong()).isEqualTo(3);
+    assertThat(page0.path("total_pages").asInt()).isEqualTo(2);
+    assertThat(ids(page1.path("items"))).containsExactly(third);
+    assertThat(beyond.path("items").isEmpty()).isTrue();
+    assertThat(beyond.path("total_items").asLong()).isEqualTo(3);
+    var defaults = json(send("GET", "/api/v1/presets", owner, null));
+    assertThat(defaults.path("page").asInt()).isZero();
+    assertThat(defaults.path("size").asInt()).isEqualTo(50);
+    for (var invalid :
+        List.of(
+            "size=0",
+            "size=201",
+            "page=-1",
+            "author=todos",
+            "catalog_item_id=nao-e-uuid",
+            "q=" + "x".repeat(151))) {
+      assertThat(send("GET", "/api/v1/presets?" + invalid, owner, null).statusCode())
+          .as(invalid)
+          .isEqualTo(400);
+    }
+  }
+
+  @Test
+  @DisplayName("SPEC-030 CA-02 — busca por trecho do nome, sem diferenciar maiúsculas")
+  void spec030BuscaPorNome() throws Exception {
+    var owner = newTeacher("Professor Busca");
+    var exam = createPreset(owner, "Prova de Cálculo Diferencial");
+    var percent = createPreset(owner, "Desconto 50% e mais_um");
+    createPreset(owner, "Outro qualquer");
+
+    assertThat(ids(listed(owner, "author=mine&q=" + encode("  cálculo DIF "))))
+        .containsExactly(exam);
+    assertThat(ids(listed(owner, "author=mine&q=" + encode("%")))).containsExactly(percent);
+    assertThat(ids(listed(owner, "author=mine&q=" + encode("_")))).containsExactly(percent);
+    assertThat(ids(listed(owner, "author=mine&q=" + encode("   ")))).hasSize(3);
+  }
+
+  @Test
+  @DisplayName("SPEC-030 CA-03 — filtro por autoria: meus, do sistema e de outros professores")
+  void spec030FiltroPorAutor() throws Exception {
+    var owner = newTeacher("Professor Autoria");
+    var mine = createPreset(owner, "Autoria própria SPEC-030");
+    var ofA = createPreset(professorA(), "Autoria de A SPEC-030");
+
+    assertThat(ids(listed(owner, "author=mine"))).containsExactly(mine);
+    var system = listed(owner, "author=system");
+    assertThat(ids(system)).contains(SYSTEM_PRESET_NO_AI, SYSTEM_PRESET_NO_AI_NO_CHAT);
+    system.forEach(preset -> assertThat(preset.path("author_type").asString()).isEqualTo("system"));
+    var others = listed(owner, "author=others&q=" + encode("SPEC-030"));
+    assertThat(ids(others)).containsExactly(ofA);
+    others.forEach(
+        preset -> assertThat(preset.path("author_type").asString()).isEqualTo("teacher"));
+
+    // Quem ainda não tem registro não tem presets, mas vê os dos outros professores.
+    var unregistered = newTeacher("Professor Sem Registro");
+    assertThat(listed(unregistered, "author=mine").isEmpty()).isTrue();
+    assertThat(ids(listed(unregistered, "author=others&q=" + encode("SPEC-030"))))
+        .containsExactlyInAnyOrder(mine, ofA);
+  }
+
+  @Test
+  @DisplayName("SPEC-030 CA-04 — filtro pelos presets que contêm um item do catálogo")
+  void spec030FiltroPorItemDoCatalogo() throws Exception {
+    var owner = newTeacher("Professor Catálogo");
+    var withItem =
+        createPreset(
+            owner, "Com Copilot", catalogItem(COPILOT_EXTENSION), catalogItem(CHATGPT_SITE));
+    createPreset(owner, "Sem Copilot", catalogItem(CHATGPT_SITE));
+
+    assertThat(ids(listed(owner, "author=mine&catalog_item_id=" + COPILOT_EXTENSION)))
+        .containsExactly(withItem);
+    assertThat(listed(owner, "catalog_item_id=" + UUID.randomUUID()).isEmpty()).isTrue();
+    var combined =
+        listed(owner, "author=system&catalog_item_id=" + CHATGPT_SITE + "&q=" + encode("sem IA"));
+    assertThat(ids(combined)).contains(SYSTEM_PRESET_NO_AI);
+  }
+
+  @Test
+  @DisplayName("SPEC-030 CA-05 — owned indica se o usuário do token é o autor")
+  void spec030Owned() throws Exception {
+    var created = send("POST", "/api/v1/presets", professorA(), presetBody("Owned SPEC-030 de A"));
+    var presetA = json(created).path("id").asString();
+
+    assertThat(json(created).path("owned").asBoolean()).isTrue();
+    assertThat(
+            json(send("GET", "/api/v1/presets/" + presetA, professorA(), null))
+                .path("owned")
+                .asBoolean())
+        .isTrue();
+    assertThat(
+            json(send("GET", "/api/v1/presets/" + presetA, professorB(), null))
+                .path("owned")
+                .asBoolean())
+        .isFalse();
+    assertThat(
+            byId(listed(professorA(), "q=" + encode("Owned SPEC-030")), presetA)
+                .path("owned")
+                .asBoolean())
+        .isTrue();
+    var copy = send("POST", "/api/v1/presets/" + presetA + "/copy", professorB(), null);
+    assertThat(json(copy).path("owned").asBoolean()).isTrue();
+    listed(professorA(), "author=system")
+        .forEach(preset -> assertThat(preset.path("owned").asBoolean()).isFalse());
+  }
+
+  @Test
+  @DisplayName("SPEC-030 CA-06 — a cópia por edição precisa de um nome diferente do original")
+  void spec030NomeDaCopia() throws Exception {
+    var presetA = createPreset(professorA(), "Nome Repetido", catalogItem(CHATGPT_SITE));
+    var originalRow = presetRow(presetA);
+    var before = presetCount();
+
+    var sameName =
+        send(
+            "PUT",
+            "/api/v1/presets/" + presetA,
+            professorB(),
+            presetBody("  nome REPETIDO ", catalogItem(CLAUDE_PROGRAM)));
+
+    assertThat(sameName.statusCode()).isEqualTo(422);
+    assertThat(errors(json(sameName)))
+        .containsExactly(
+            Map.of("field", "name", "message", "altere o nome para criar a sua cópia"));
+    assertThat(presetCount()).isEqualTo(before);
+    assertThat(presetRow(presetA)).isEqualTo(originalRow);
+
+    var renamed =
+        send(
+            "PUT",
+            "/api/v1/presets/" + presetA,
+            professorB(),
+            presetBody(PROFESSOR_B_NAME + " - Nome Repetido", catalogItem(CHATGPT_SITE)));
+    assertThat(renamed.statusCode()).isEqualTo(201);
+    assertThat(json(renamed).path("owned").asBoolean()).isTrue();
+
+    // O autor mantém o nome no próprio preset.
+    var own =
+        send(
+            "PUT",
+            "/api/v1/presets/" + presetA,
+            professorA(),
+            presetBody("Nome Repetido", catalogItem(CLAUDE_PROGRAM)));
+    assertThat(own.statusCode()).isEqualTo(200);
+
+    // Vale também para o preset do sistema.
+    var systemName =
+        jdbc.queryForObject(
+            "SELECT nome FROM presets_blacklist WHERE id = ?::uuid",
+            String.class,
+            SYSTEM_PRESET_NO_AI);
+    assertThat(
+            send(
+                    "PUT",
+                    "/api/v1/presets/" + SYSTEM_PRESET_NO_AI,
+                    professorA(),
+                    presetBody(systemName))
+                .statusCode())
+        .isEqualTo(422);
+  }
+
+  /** Itens da página pedida, até 200. */
+  private JsonNode listed(String token, String query) throws Exception {
+    var response = send("GET", "/api/v1/presets?size=200&" + query, token, null);
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    return json(response).path("items");
+  }
+
+  private static String encode(String value) {
+    return URLEncoder.encode(value, StandardCharsets.UTF_8);
+  }
+
+  /** Professor novo, sem registro em Usuarios até o primeiro acesso de escrita. */
+  private static String newTeacher(String name) {
+    return token(
+        UUID.randomUUID().toString(),
+        String.valueOf(NEXT_REGISTRATION.getAndIncrement()),
+        name,
+        "professor");
   }
 
   private String createPreset(String token, String name, String... items) throws Exception {

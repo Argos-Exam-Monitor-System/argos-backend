@@ -98,6 +98,27 @@ public final class SharedSchemas {
     }
   }
 
+  @Schema(
+      description =
+          "Página de resultados. Parâmetros `page` (a partir de 0) e `size` (padrão 50, máximo"
+              + " 200). Proposta.")
+  public record Page<T>(
+      @Schema(requiredMode = REQUIRED) List<T> items,
+      @Schema(description = "Página atual, a partir de 0.", example = "0", requiredMode = REQUIRED)
+          int page,
+      @Schema(description = "Tamanho da página.", example = "50", requiredMode = REQUIRED) int size,
+      @JsonProperty("total_items")
+          @Schema(description = "Total de itens.", example = "1", requiredMode = REQUIRED)
+          long totalItems,
+      @JsonProperty("total_pages")
+          @Schema(description = "Total de páginas.", example = "1", requiredMode = REQUIRED)
+          int totalPages) {
+
+    public Page {
+      items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
+    }
+  }
+
   /** DER: tipo_autor_preset. */
   @Schema(enumAsRef = true, description = "Tipo de autor do preset.")
   public enum PresetAuthorType {

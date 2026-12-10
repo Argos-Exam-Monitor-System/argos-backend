@@ -12,7 +12,7 @@
 | `evidence` | `monitoring`, `auth` | `monitoring :: api`, `auth :: api` |
 | `realtime` | APIs dos módulos necessários | `auth :: api`, `sessions :: api`, `participation :: api`, `monitoring :: api`, `evidence :: api`, `reports :: api` |
 | `reports` | `auth`, `sessions`, `participation`, `monitoring`, `evidence` | `auth :: api`, `sessions :: api`, `participation :: api`, `monitoring :: api`, `evidence :: api` |
-| `audit` | `sessions`, `participation`, `reports` | `sessions :: api`, `participation :: api`, `reports :: api` |
+| `audit` | `auth`, `sessions`, `participation`, `reports` | `auth :: api`, `sessions :: api`, `participation :: api`, `reports :: api` |
 | `application` | Todos os módulos funcionais | Composição/boot, fora dos módulos funcionais |
 
 O módulo `monitoring` se chamava `events` até a T20 (B3, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md)); a renomeação não mudou a matriz. A lista de `realtime` é um teto; não autoriza dependências reversas dos módulos de negócio para ele. Em `auth`, a lista vazia é intencional: omitir `allowedDependencies` usaria o padrão permissivo do Modulith.
@@ -24,6 +24,7 @@ Setas significam **consumidor → fornecedor**. As arestas tracejadas são permi
 ```mermaid
 flowchart TD
     application --> audit
+    audit --> auth
     audit --> reports
     audit --> sessions
     audit --> participation
@@ -77,7 +78,7 @@ O grafo é acíclico. `reports` compõe as consultas da T51 pelas interfaces nom
   os recibos, Modulith para a recuperação do ouvinte, JDBC/JPA e AWS SDK S3 com os
   registries da T35 para leitura do JPEG. A consulta da propriedade e do encerramento
   usa as APIs de participação e sessão que `monitoring` já consome.
-- A [SPEC-027](../specs/027-modulo-auditoria.md) acrescenta `audit → sessions`, `audit → participation` e `audit → reports`, exclusivamente `:: api`. `audit` declara JPA/Hibernate, `spring-modulith-events-api`, Spring Web, Validation, Jackson e Swagger, sem starters.
+- A [SPEC-027](../specs/027-modulo-auditoria.md) usa `audit → auth`, `audit → sessions`, `audit → participation` e `audit → reports`, exclusivamente `:: api`. Os filtros textuais usam `UserDirectory` e `SessionDirectory` para resolver os IDs. `audit` declara JPA/Hibernate, `spring-modulith-events-api`, Spring Web, Validation, Jackson e Swagger, sem starters.
 - `application` declara os JARs funcionais, Web MVC, Validation, Security, OAuth2 Resource Server e Actuator. O controller e os DTOs da T51 ficam na composição HTTP em `application`.
 - Somente os testes de `application` recebem `spring-boot-starter-test` e `spring-modulith-core` (incluindo ArchUnit).
 - Somente `application` aplica `spring-boot-maven-plugin`. O pai não executa repackage nos filhos funcionais.

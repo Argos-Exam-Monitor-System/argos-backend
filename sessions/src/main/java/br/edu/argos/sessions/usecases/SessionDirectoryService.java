@@ -7,6 +7,9 @@ import br.edu.argos.sessions.api.SessionView;
 import br.edu.argos.sessions.domain.Session;
 import br.edu.argos.sessions.domain.SessionStatus;
 import br.edu.argos.sessions.ports.SessionStore;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -26,6 +29,18 @@ class SessionDirectoryService implements SessionDirectory, ReportSessionReader {
   @Transactional(readOnly = true)
   public Optional<SessionView> findSession(UUID sessionId) {
     return sessions.find(sessionId).map(SessionDirectoryService::view);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<UUID> findIdsByTitle(String title) {
+    return sessions.findIdsByTitle(title);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, String> findTitlesByIds(Collection<UUID> ids) {
+    return sessions.findTitlesByIds(ids);
   }
 
   @Override

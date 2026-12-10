@@ -4,7 +4,9 @@ import br.edu.argos.sessions.domain.BlacklistVersion;
 import br.edu.argos.sessions.domain.Session;
 import br.edu.argos.sessions.domain.SessionStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +14,10 @@ import java.util.UUID;
 public interface SessionStore {
 
   Optional<Session> find(UUID id);
+
+  List<UUID> findIdsByTitle(String title);
+
+  Map<UUID, String> findTitlesByIds(Collection<UUID> ids);
 
   /**
    * Sessão com bloqueio de escrita até o fim da transação, para que duas transições simultâneas

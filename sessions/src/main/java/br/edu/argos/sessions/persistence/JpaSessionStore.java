@@ -16,10 +16,13 @@ import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -52,6 +55,22 @@ class JpaSessionStore implements SessionStore {
   @Override
   public Optional<Session> find(UUID id) {
     return sessions.findById(id).map(SessionEntityMapper::toDomain);
+  }
+
+  @Override
+  public List<UUID> findIdsByTitle(String title) {
+    return sessions.findIdsByTitle(title);
+  }
+
+  @Override
+  public Map<UUID, String> findTitlesByIds(Collection<UUID> ids) {
+    if (ids.isEmpty()) {
+      return Map.of();
+    }
+    return sessions.findTitlesByIds(ids).stream()
+        .collect(
+            Collectors.toUnmodifiableMap(
+                SessaoAvaliacaoRepository.Title::getId, SessaoAvaliacaoRepository.Title::getTitle));
   }
 
   @Override

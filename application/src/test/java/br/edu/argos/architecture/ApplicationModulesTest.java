@@ -35,7 +35,8 @@ class ApplicationModulesTest {
   void keepsTheAuthorizedDependencyMatrixRestrictedToPublicApis() throws Exception {
     var allowedDependencies =
         Map.of(
-            "audit", Set.of("sessions :: api", "participation :: api", "reports :: api"),
+            "audit",
+                Set.of("auth :: api", "sessions :: api", "participation :: api", "reports :: api"),
             "auth", Set.<String>of(),
             "sessions", Set.of("auth :: api", "presets :: api"),
             "presets", Set.of("auth :: api"),

@@ -3,10 +3,12 @@ package br.edu.argos.audit.persistence;
 import br.edu.argos.audit.persistence.entities.Auditoria;
 import br.edu.argos.audit.usecases.AuditFilter;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
+import java.util.UUID;
+import org.hibernate.Session;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -41,11 +43,12 @@ public class AuditRepository {
         .executeUpdate();
   }
 
-  public Page<Auditoria> find(AuditFilter filter, int page, int size) {
-    var builder = entityManager.getCriteriaBuilder();
+  public Page<Auditoria> find(
+      AuditFilter filter, UUID[] sessionIds, UUID[] userIds, int page, int size) {
+    var builder = entityManager.unwrap(Session.class).getCriteriaBuilder();
     var query = builder.createQuery(Auditoria.class);
     var root = query.from(Auditoria.class);
-    query.where(predicates(builder, root, filter));
+    query.where(predicates(builder, root, filter, sessionIds, userIds));
     query.orderBy(builder.desc(root.get("ocorridoEm")), builder.desc(root.get("id")));
     var items =
         entityManager
@@ -55,19 +58,31 @@ public class AuditRepository {
             .getResultList();
     var count = builder.createQuery(Long.class);
     var counted = count.from(Auditoria.class);
-    count.select(builder.count(counted)).where(predicates(builder, counted, filter));
+    count
+        .select(builder.count(counted))
+        .where(predicates(builder, counted, filter, sessionIds, userIds));
     long total = entityManager.createQuery(count).getSingleResult();
     return new PageImpl<>(items, PageRequest.of(page, size), total);
   }
 
   private static Predicate[] predicates(
-      CriteriaBuilder builder, Root<Auditoria> root, AuditFilter f) {
+      HibernateCriteriaBuilder builder,
+      Root<Auditoria> root,
+      AuditFilter f,
+      UUID[] sessionIds,
+      UUID[] userIds) {
     var predicates = new ArrayList<Predicate>();
     if (f.sessionId() != null) {
       predicates.add(builder.equal(root.get("sessaoId"), f.sessionId()));
     }
     if (f.userId() != null) {
       predicates.add(builder.equal(root.get("usuarioId"), f.userId()));
+    }
+    if (sessionIds != null) {
+      predicates.add(builder.arrayContains(sessionIds, root.<UUID>get("sessaoId")));
+    }
+    if (userIds != null) {
+      predicates.add(builder.arrayContains(userIds, root.<UUID>get("usuarioId")));
     }
     if (f.action() != null) {
       predicates.add(builder.equal(root.get("acao"), f.action()));

@@ -5,6 +5,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 import br.edu.argos.audit.http.AuditDtos.Page;
 import br.edu.argos.audit.usecases.AuditFilter;
 import br.edu.argos.audit.usecases.ListAuditUseCase;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -49,8 +50,24 @@ class AuditController {
               description = "Quem fez a ação.",
               example = "ad170000-0000-4000-8000-000000000002")
           UUID userId,
+      @JsonProperty("user_name")
+          @JsonInclude(JsonInclude.Include.NON_NULL)
+          @Schema(
+              description = "Nome cadastrado do autor do registro.",
+              example = "Docente de demonstração")
+          String userName,
+      @JsonProperty("user_registration")
+          @JsonInclude(JsonInclude.Include.NON_NULL)
+          @Schema(description = "Matrícula cadastrada do autor do registro.", example = "90000001")
+          String userRegistration,
       @JsonProperty("session_id") @Schema(example = "ad170000-0000-4000-8000-000000000003")
           UUID sessionId,
+      @JsonProperty("session_title")
+          @JsonInclude(JsonInclude.Include.NON_NULL)
+          @Schema(
+              description = "Título atual da sessão em registros de sessão ou relatório.",
+              example = "Prova 2 · Redes I")
+          String sessionTitle,
       @Schema(
               description = "Ação. O catálogo de ações é da T52.",
               example = "participation.approved",
@@ -75,7 +92,7 @@ class AuditController {
       summary = "Consultar a trilha de auditoria",
       description =
           "Quem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. "
-              + "Filtros exatos combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
+              + "Filtros combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
       extensions =
           @Extension(
               properties =
@@ -92,6 +109,14 @@ class AuditController {
       @Parameter(description = "Filtra pelo usuário.")
           @RequestParam(name = "user_id", required = false)
           UUID userId,
+      @Parameter(description = "Trecho literal do título da sessão, sem distinção de caixa.")
+          @RequestParam(name = "session_title", required = false)
+          @Size(max = 200)
+          String sessionTitle,
+      @Parameter(description = "Trecho literal do nome do autor, sem distinção de caixa.")
+          @RequestParam(name = "user_name", required = false)
+          @Size(max = 150)
+          String userName,
       @Parameter(description = "Filtra pela ação.")
           @RequestParam(required = false)
           @Size(min = 1, max = 80)
@@ -121,25 +146,33 @@ class AuditController {
       throw invalid("page", "deslocamento de página muito grande");
     }
     var result =
-        listAudit.execute(new AuditFilter(sessionId, userId, action, from, to), page, size);
+        listAudit.execute(
+            new AuditFilter(sessionId, userId, sessionTitle, userName, action, from, to),
+            page,
+            size);
     return new Page<>(
-        result.getContent().stream()
-            .map(
-                row ->
-                    new AuditEntry(
-                        row.id(),
-                        row.userId(),
-                        row.sessionId(),
-                        row.action(),
-                        row.entity(),
-                        row.entityId(),
-                        row.detailsAsMap(),
-                        row.occurredAt()))
-            .toList(),
+        result.getContent().stream().map(AuditController::entry).toList(),
         result.getNumber(),
         result.getSize(),
         result.getTotalElements(),
         result.getTotalPages());
+  }
+
+  private static AuditEntry entry(ListAuditUseCase.Entry row) {
+    var event = row.event();
+    var author = row.author();
+    return new AuditEntry(
+        event.id(),
+        event.userId(),
+        author == null ? null : author.name(),
+        author == null ? null : author.registration(),
+        event.sessionId(),
+        row.sessionTitle(),
+        event.action(),
+        event.entity(),
+        event.entityId(),
+        event.detailsAsMap(),
+        event.occurredAt());
   }
 
   private static ErrorResponseException invalid(String field, String message) {

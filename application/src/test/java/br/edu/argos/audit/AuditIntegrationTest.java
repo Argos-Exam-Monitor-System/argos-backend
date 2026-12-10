@@ -144,6 +144,13 @@ class AuditIntegrationTest {
     assertThat(action(session.id(), "session.ended").get("usuario_id")).isEqualTo(teacher);
     assertThat(at(action(session.id(), "session.ended")))
         .isEqualTo(Instant.parse(json(end).path("ended_at").asString()));
+    var ingress =
+        query("session_id=" + session.id() + "&action=participation.requested")
+            .path("items")
+            .get(0);
+    assertThat(ingress.path("user_name").asString()).isEqualTo("Usuário sintético");
+    assertThat(ingress.path("user_registration").asString()).isEqualTo(subject.substring(0, 12));
+    assertThat(ingress.has("session_title")).isFalse();
     for (var row : rows) {
       assertThat(row.get("sessao_id")).isEqualTo(session.id());
       if (List.of("participation.requested", "participation.left").contains(row.get("acao"))) {
@@ -168,7 +175,8 @@ class AuditIntegrationTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"general", "individual"})
-  void reportListenerUsesTheOfficialContractAndDeduplicatesByReportId(String type) {
+  void reportListenerUsesTheOfficialContractAndDeduplicatesByReportId(String type)
+      throws Exception {
     var f = fixture();
     var event =
         new br.edu.argos.reports.api.RelatorioSolicitado(
@@ -192,6 +200,15 @@ class AuditIntegrationTest {
     assertThat(json(row.get("detalhes").toString()).path("type").asString()).isEqualTo(type);
     assertThat(json(row.get("detalhes").toString()).has("participation_id"))
         .isEqualTo(type.equals("individual"));
+    var entry = query("session_id=" + f.session()).path("items").get(0);
+    assertThat(entry.path("id").asString()).isEqualTo(event.reportId().toString());
+    assertThat(entry.path("user_name").asString()).isEqualTo("Usuário sintético");
+    assertThat(entry.path("user_registration").asString())
+        .isEqualTo(
+            jdbc.queryForObject(
+                "SELECT matricula FROM usuarios WHERE id = ?", String.class, f.author()));
+    assertThat(entry.path("session_title").asString()).isEqualTo("Auditoria sintética");
+    assertThat(entry.path("details").path("type").asString()).isEqualTo(type);
     publish(event);
     await()
         .atMost(Duration.ofSeconds(10))
@@ -224,6 +241,11 @@ class AuditIntegrationTest {
     assertThat(at(row)).isEqualTo(deadline);
     assertThat(json(row.get("detalhes").toString()).path("closure").asString())
         .isEqualTo("deadline");
+    var entry = query("session_id=" + session.id()).path("items").get(0);
+    assertThat(entry.has("user_name")).isFalse();
+    assertThat(entry.has("user_registration")).isFalse();
+    assertThat(entry.path("session_title").asString()).isEqualTo("Auditoria sintética");
+    assertThat(entry.path("details").path("closure").asString()).isEqualTo("deadline");
   }
 
   @Test
@@ -490,6 +512,64 @@ class AuditIntegrationTest {
     assertTotal("session_id=" + f.session() + "&action=unrecognized.action", 0);
     assertTotal("session_id=" + UUID.randomUUID(), 0);
     assertTotal("action=participation.approved%27%20OR%201%3D1--", 0);
+  }
+
+  @Test
+  void titleAndAuthorFiltersMatchLiteralTextBeforeCountingAndPaging() throws Exception {
+    var f = fixture();
+    var other = fixture();
+    jdbc.update(
+        "UPDATE sessoes_avaliacao SET titulo_avaliacao = ? WHERE id = ?",
+        "Auditoria %_Banco",
+        f.session());
+    jdbc.update(
+        "UPDATE sessoes_avaliacao SET titulo_avaliacao = ? WHERE id = ?",
+        "Auditoria XYBanco",
+        other.session());
+    jdbc.update("UPDATE usuarios SET nome_completo = ? WHERE id = ?", "Docente %_Alfa", f.author());
+    jdbc.update(
+        "UPDATE usuarios SET nome_completo = ? WHERE id = ?", "Docente XYAlfa", other.author());
+    var oldest = UUID.randomUUID();
+    var newest = UUID.randomUUID();
+    publish(
+        approval(f, oldest, ORIGINAL),
+        approval(f, newest, ORIGINAL.plusSeconds(1)),
+        new ParticipanteAprovado(
+            f.participation(),
+            f.session(),
+            f.participant(),
+            f.connection(),
+            false,
+            other.author(),
+            ORIGINAL),
+        new ParticipanteAprovado(
+            other.participation(),
+            other.session(),
+            other.participant(),
+            other.connection(),
+            false,
+            f.author(),
+            ORIGINAL));
+    awaitCount(f.session(), 3);
+    awaitCount(other.session(), 1);
+
+    var title = "session_title=%20%25_bAnCo%20";
+    var name = "user_name=%25_aLfA";
+    assertTotal(title, 3);
+    assertTotal(name, 3);
+    assertTotal(title + "&session_id=" + other.session(), 0);
+    assertTotal(name + "&user_id=" + other.author(), 0);
+    assertTotal("session_title=sem-correspondencia", 0);
+    assertTotal("user_name=sem-correspondencia", 0);
+    assertTotal("session_id=" + f.session() + "&session_title=%20&user_name=", 3);
+
+    var combined = title + "&" + name + "&action=participation.approved&from=" + ORIGINAL;
+    var first = query(combined + "&size=1");
+    var second = query(combined + "&size=1&page=1");
+    assertThat(first.path("total_items").asInt()).isEqualTo(2);
+    assertThat(first.path("total_pages").asInt()).isEqualTo(2);
+    assertThat(first.path("items").get(0).path("id").asString()).isEqualTo(newest.toString());
+    assertThat(second.path("items").get(0).path("id").asString()).isEqualTo(oldest.toString());
   }
 
   @Test

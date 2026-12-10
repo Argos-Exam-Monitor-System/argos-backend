@@ -743,6 +743,8 @@ e `/audit/{id}` são negados (403 para usuários autenticados), inclusive ao coo
 | --- | --- |
 | `session_id` | UUID opcional, igualdade com sessao_id |
 | `user_id` | UUID opcional, igualdade com usuario_id (autor) |
+| `session_title` | Trecho literal opcional do título atual da sessão, até 200 caracteres, sem distinção de caixa |
+| `user_name` | Trecho literal opcional do nome atual do autor, até 150 caracteres, sem distinção de caixa |
 | `action` | String opcional, 1–80 caracteres, não vazia/branca, comparação exata; ação desconhecida retorna página vazia |
 | `from` | Instant ISO-8601 opcional; ocorrido_em >= from |
 | `to` | Instant ISO-8601 opcional; ocorrido_em <= to; não pode anteceder from |
@@ -750,12 +752,15 @@ e `/audit/{id}` são negados (403 para usuários autenticados), inclusive ao coo
 | `size` | Inteiro 1–200, padrão 50 |
 
 Filtros combinam por AND. Ordem fixa `ocorrido_em DESC, id DESC`; não há parâmetro de sort.
+Os diretórios de sessões e usuários resolvem os filtros textuais para IDs. Espaços nas pontas são removidos e valores vazios são tratados como ausência de filtro.
 O contrato existente já define os filtros; por isso não se acrescentaram filtros por entidade.
 Criteria/JPA aplica filtros e paginação no PostgreSQL, com parâmetros, sem carregar a tabela.
 A consulta usa transação read-only. A V6 indexa a ordem padrão e os prefixos sessão, autor e
 ação com a mesma ordem temporal, sem tocar dados ou constraints da V2.
 
-Envelope: `items`, `page`, `size`, `total_items`, `total_pages`; somente DTOs. UUIDs, datas,
+Envelope: `items`, `page`, `size`, `total_items`, `total_pages`; somente DTOs. Quando há autor, a consulta inclui o nome e a matrícula cadastrados em `user_name` e `user_registration`. Registros de sessão e relatório incluem o título atual em `session_title`. Esses dados são resolvidos em lote pelos diretórios da página e ficam ausentes quando a referência não está disponível.
+
+UUIDs, datas,
 intervalos e paginação inválidos retornam 400 em `application/problem+json`:
 
 ```json

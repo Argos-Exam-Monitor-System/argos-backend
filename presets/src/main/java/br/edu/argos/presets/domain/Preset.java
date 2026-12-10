@@ -2,6 +2,7 @@ package br.edu.argos.presets.domain;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -62,6 +63,15 @@ public record Preset(
   /** O usuário é o autor. Ninguém é autor de um preset do sistema. */
   public boolean isAuthoredBy(UUID userId) {
     return authorType == AuthorType.TEACHER && authorId.equals(userId);
+  }
+
+  /**
+   * O nome informado é o deste preset, sem diferenciar maiúsculas e sem os espaços das pontas
+   * (SPEC-030, P-03).
+   */
+  public boolean hasSameName(String other) {
+    return other != null
+        && name.strip().toLowerCase(Locale.ROOT).equals(other.strip().toLowerCase(Locale.ROOT));
   }
 
   public boolean isDeleted() {

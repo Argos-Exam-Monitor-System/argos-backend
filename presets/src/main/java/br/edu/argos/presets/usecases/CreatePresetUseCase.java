@@ -27,6 +27,6 @@ public class CreatePresetUseCase {
     preconditions.requireKnownCatalogItems(draft);
     var preset = Preset.create(author.id(), draft, PresetClock.now());
     presets.save(preset);
-    return details.load(preset);
+    return details.load(preset, author.id());
   }
 }

@@ -12,9 +12,10 @@ import java.util.UUID;
  * Preset com o que a resposta exibe: o autor e os itens do catálogo referenciados.
  *
  * @param author autor registrado; {@code null} nos presets do sistema
+ * @param owned o usuário da requisição é o autor (SPEC-030, P-04)
  */
 public record PresetDetails(
-    Preset preset, UserSummary author, Map<UUID, CatalogItem> catalogItems) {
+    Preset preset, UserSummary author, Map<UUID, CatalogItem> catalogItems, boolean owned) {
 
   public PresetDetails {
     Objects.requireNonNull(preset, "preset");

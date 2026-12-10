@@ -21,6 +21,7 @@ public class GetPresetUseCase {
   @Transactional(readOnly = true)
   public PresetDetails execute(UUID id) {
     return details.load(
-        presets.findAvailable(id).orElseThrow(() -> new PresetNotFoundException(id)));
+        presets.findAvailable(id).orElseThrow(() -> new PresetNotFoundException(id)),
+        details.currentUserId());
   }
 }

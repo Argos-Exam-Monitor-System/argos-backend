@@ -41,11 +41,29 @@ public final class PresetDtos {
       @Schema(requiredMode = REQUIRED) List<PresetItem> items,
       @JsonProperty("created_at") @Schema(example = Examples.CREATED_AT, requiredMode = REQUIRED)
           Instant createdAt,
-      @JsonProperty("updated_at") @Schema(example = Examples.UPDATED_AT) Instant updatedAt) {
+      @JsonProperty("updated_at") @Schema(example = Examples.UPDATED_AT) Instant updatedAt,
+      @Schema(
+              description =
+                  "O usuário do token é o autor: pode editar sem criar cópia e excluir (SPEC-030).",
+              example = "true",
+              requiredMode = REQUIRED)
+          boolean owned) {
 
     public Preset {
       items = items == null ? null : Collections.unmodifiableList(new ArrayList<>(items));
     }
+  }
+
+  /** Autoria pedida na lista de presets (SPEC-030, P-02). */
+  @Schema(
+      enumAsRef = true,
+      description =
+          "Autoria: `mine` (do usuário do token), `system` (do sistema) ou `others` (de outros"
+              + " professores).")
+  public enum PresetAuthorFilter {
+    mine,
+    system,
+    others
   }
 
   @Schema(description = "Item do preset: item do catálogo ou item livre, exatamente um (DER-010).")

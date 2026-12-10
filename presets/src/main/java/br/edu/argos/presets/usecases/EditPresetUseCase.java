@@ -1,6 +1,7 @@
 package br.edu.argos.presets.usecases;
 
 import br.edu.argos.presets.domain.PresetDraft;
+import br.edu.argos.presets.domain.exceptions.CopyNameUnchangedException;
 import br.edu.argos.presets.domain.exceptions.PresetNotFoundException;
 import br.edu.argos.presets.ports.PresetStore;
 import java.util.UUID;
@@ -10,7 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Edição de preset (RF-10, RN-20). O autor altera o próprio preset, sem efeito nas sessões já
  * criadas (CT-109). Os demais usuários recebem uma cópia com a edição e a origem registrada, e o
- * original fica inalterado (CT-011, CT-075, TRN-20).
+ * original fica inalterado (CT-011, CT-075, TRN-20). A cópia precisa de um nome diferente do
+ * original, para não aparecer duplicada na lista (SPEC-030, P-03).
  */
 @Service
 public class EditPresetUseCase {
@@ -36,8 +38,11 @@ public class EditPresetUseCase {
     preconditions.requireKnownCatalogItems(draft);
     var now = PresetClock.now();
     var copied = !current.isAuthoredBy(author.id());
+    if (copied && current.hasSameName(draft.name())) {
+      throw new CopyNameUnchangedException();
+    }
     var saved = copied ? current.copyEditedBy(author.id(), draft, now) : current.edit(draft, now);
     presets.save(saved);
-    return new Result(details.load(saved), copied);
+    return new Result(details.load(saved, author.id()), copied);
   }
 }

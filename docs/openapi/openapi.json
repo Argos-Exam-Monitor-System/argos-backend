@@ -1893,21 +1893,91 @@
     },
     "/api/v1/presets" : {
       "get" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nPresets de todos os autores, sem os excluídos. Qualquer professor ou coordenador usa qualquer preset (RF-09).",
+        "description" : "**Papéis:** professor, coordenador.\n\nPágina de presets de todos os autores, sem os excluídos, por nome. Qualquer professor ou coordenador usa qualquer preset (RF-09). Os filtros se somam (SPEC-030).",
         "operationId" : "listPresets",
+        "parameters" : [ {
+          "description" : "Trecho do nome, sem diferenciar maiúsculas.",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Autoria do preset.",
+          "in" : "query",
+          "name" : "author",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/PresetAuthorFilter"
+          }
+        }, {
+          "description" : "Somente presets com este item do catálogo.",
+          "example" : "c1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7f8",
+          "in" : "query",
+          "name" : "catalog_item_id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Página, a partir de 0.",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "description" : "Tamanho da página.",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Preset"
-                  }
+                  "$ref" : "#/components/schemas/PagePreset"
                 }
               }
             },
-            "description" : "Presets disponíveis."
+            "description" : "Página de presets disponíveis."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Um ou mais campos são inválidos.",
+                  "errors" : [ {
+                    "field" : "nome_do_campo",
+                    "message" : "não deve ser nulo"
+                  } ],
+                  "instance" : "/api/v1/presets",
+                  "status" : 400,
+                  "title" : "Requisição inválida",
+                  "type" : "urn:argos:problem:validation-error"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description" : "Filtro ou paginação inválidos."
           },
           "401" : {
             "content" : {
@@ -2268,7 +2338,7 @@
         "x-argos-roles" : [ "professor", "coordenador" ]
       },
       "put" : {
-        "description" : "**Papéis:** professor, coordenador.\n\nNo próprio preset, altera e devolve 200. No preset de outro autor, cria uma cópia do usuário com a origem registrada e devolve 201 (RF-10, RN-20; 201: Proposta). A edição não altera sessões já criadas (PD-08 do Plano v5.6).",
+        "description" : "**Papéis:** professor, coordenador.\n\nNo próprio preset, altera e devolve 200. No preset de outro autor, cria uma cópia do usuário com a origem registrada e devolve 201 (RF-10, RN-20; 201: Proposta). A cópia precisa de um nome diferente do original (SPEC-030). A edição não altera sessões já criadas (PD-08 do Plano v5.6).",
         "operationId" : "updatePreset",
         "parameters" : [ {
           "description" : "Id do preset.",
@@ -2421,7 +2491,7 @@
                 }
               }
             },
-            "description" : "Proposta: item de catálogo inexistente."
+            "description" : "Proposta: item de catálogo inexistente; ou cópia com o nome igual ao do original (SPEC-030)."
           }
         },
         "security" : [ {
@@ -5340,6 +5410,43 @@
         },
         "description" : "Página de resultados. Parâmetros `page` (a partir de 0) e `size` (padrão 50, máximo 200). Proposta."
       },
+      "PagePreset" : {
+        "required" : [ "items", "page", "size", "total_items", "total_pages" ],
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Preset"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "description" : "Página atual, a partir de 0.",
+            "format" : "int32",
+            "example" : 0
+          },
+          "size" : {
+            "type" : "integer",
+            "description" : "Tamanho da página.",
+            "format" : "int32",
+            "example" : 50
+          },
+          "total_items" : {
+            "type" : "integer",
+            "description" : "Total de itens.",
+            "format" : "int64",
+            "example" : 1
+          },
+          "total_pages" : {
+            "type" : "integer",
+            "description" : "Total de páginas.",
+            "format" : "int32",
+            "example" : 1
+          }
+        },
+        "description" : "Página de resultados. Parâmetros `page` (a partir de 0) e `size` (padrão 50, máximo 200). Proposta."
+      },
       "PageSession" : {
         "required" : [ "items", "page", "size", "total_items", "total_pages" ],
         "type" : "object",
@@ -5527,7 +5634,7 @@
         "enum" : [ "pending", "approved", "rejected", "ended" ]
       },
       "Preset" : {
-        "required" : [ "author_type", "created_at", "id", "items", "name" ],
+        "required" : [ "author_type", "created_at", "id", "items", "name", "owned" ],
         "type" : "object",
         "properties" : {
           "author" : {
@@ -5564,6 +5671,11 @@
             "format" : "uuid",
             "example" : "8a9b0c1d-2e3f-4a5b-9c6d-7e8f9a0b1c2d"
           },
+          "owned" : {
+            "type" : "boolean",
+            "description" : "O usuário do token é o autor: pode editar sem criar cópia e excluir (SPEC-030).",
+            "example" : true
+          },
           "updated_at" : {
             "type" : "string",
             "format" : "date-time",
@@ -5571,6 +5683,11 @@
           }
         },
         "description" : "Preset de blacklist, compartilhado entre professores (RF-09, RN-20)."
+      },
+      "PresetAuthorFilter" : {
+        "type" : "string",
+        "description" : "Autoria: `mine` (do usuário do token), `system` (do sistema) ou `others` (de outros professores).",
+        "enum" : [ "mine", "system", "others" ]
       },
       "PresetAuthorType" : {
         "type" : "string",

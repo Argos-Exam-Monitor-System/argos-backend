@@ -226,7 +226,11 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
     when(catalog.findAllActive()).thenReturn(List.of(item));
     when(catalog.findActiveByIds(any())).thenReturn(Map.of(item.id(), item));
     when(catalog.findByIds(any())).thenReturn(Map.of(item.id(), item));
-    when(presets.findAllAvailable()).thenReturn(List.of(preset));
+    when(presets.findAvailable(
+            any(br.edu.argos.presets.ports.PresetFilter.class),
+            org.mockito.ArgumentMatchers.anyInt(),
+            org.mockito.ArgumentMatchers.anyInt()))
+        .thenReturn(new br.edu.argos.presets.ports.PresetPage(List.of(preset), 0, 50, 1, 1));
     when(presets.findAvailable(ExampleValues.PRESET)).thenReturn(Optional.of(preset));
     ExampleSessions.stub(sessions, users);
     ExampleParticipations.stub(participations, sessions, users);

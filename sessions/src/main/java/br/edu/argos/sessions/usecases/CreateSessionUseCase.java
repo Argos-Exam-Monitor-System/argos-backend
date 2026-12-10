@@ -1,11 +1,14 @@
 package br.edu.argos.sessions.usecases;
 
 import br.edu.argos.auth.api.UserDirectory;
+import br.edu.argos.sessions.api.SessaoCriada;
 import br.edu.argos.sessions.domain.AccessCode;
 import br.edu.argos.sessions.domain.Session;
 import br.edu.argos.sessions.domain.SessionDraft;
 import br.edu.argos.sessions.domain.exceptions.UnregisteredUserException;
 import br.edu.argos.sessions.ports.SessionStore;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,18 +21,21 @@ public class CreateSessionUseCase {
   private final AccessCodeIssuer codes;
   private final BlacklistComposer blacklist;
   private final SessionDetailsLoader details;
+  private final ApplicationEventPublisher events;
 
   CreateSessionUseCase(
       UserDirectory users,
       SessionStore sessions,
       AccessCodeIssuer codes,
       BlacklistComposer blacklist,
-      SessionDetailsLoader details) {
+      SessionDetailsLoader details,
+      ApplicationEventPublisher events) {
     this.users = users;
     this.sessions = sessions;
     this.codes = codes;
     this.blacklist = blacklist;
     this.details = details;
+    this.events = events;
   }
 
   @Transactional
@@ -41,6 +47,8 @@ public class CreateSessionUseCase {
     var version = blacklist.compose(session.id(), 1, session.presetId(), now);
     sessions.save(session);
     sessions.saveBlacklistVersion(version);
+    events.publishEvent(
+        new SessaoCriada(session.id(), teacher.id(), session.createdAt(), UUID.randomUUID()));
     return new CreatedSession(details.load(session), code);
   }
 }

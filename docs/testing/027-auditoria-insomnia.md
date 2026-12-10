@@ -6,6 +6,10 @@ A coleção contém 24 requisições, com login configurado e scripts para preen
 
 Arquivo para importar: [027-auditoria-insomnia.json](027-auditoria-insomnia.json).
 
+Para conferir somente criação e finalização de sessão, siga o [roteiro da
+SPEC-027](../specs/027-modulo-auditoria.md#homologação-local). O roteiro abaixo também
+exercita a trilha de participação e a proteção do histórico.
+
 **Status:** roteiro e coleção preparados; execução manual no Insomnia **A EXECUTAR**.
 Os testes automatizados do backend não equivalem à execução deste roteiro.
 A coleção foi validada como JSON v4, suas referências internas foram conferidas e os dez
@@ -210,10 +214,10 @@ Abra a pasta **02 — Consultar e testar permissões** e siga a ordem:
 
 | Etapa/nome | Resultado esperado |
 | --- | --- |
-| 09 — Coordenador consulta trilha | 200 e `total_items: 6`; salva audit_id e uma fotografia da resposta |
+| 09 — Coordenador consulta trilha | 200 e `total_items: 7`; salva audit_id e uma fotografia da resposta |
 | 10 — Filtrar aprovação e autor | 200; exatamente um registro de `participation.approved`, com o professor como autor |
-| 11 — Filtrar período | 200; os seis registros da sessão dentro do período calculado |
-| 12 — Paginar | 200; um item em items, total_items 6 e total_pages 6 |
+| 11 — Filtrar período | 200 com os sete registros da sessão dentro do período calculado |
+| 12 — Paginar | 200 com um item em items, total_items 7 e total_pages 7 |
 | 13 — Professor não consulta auditoria | 403 |
 | 14 — Participante não consulta auditoria | 403 |
 | 15 — Sem token | 401 |
@@ -232,21 +236,23 @@ http://localhost:8080/api/v1/audit?session_id={{ _.session_id }}
 O Insomnia substitui a variável pelo id real salvo na etapa 02.
 Na resposta, devem existir estas ações:
 
+- `session.created`: uma vez, com o título da sessão e a identidade do professor;
 - `participation.requested`: duas vezes;
 - `participation.rejected`: uma vez;
 - `participation.approved`: uma vez;
 - `participation.left`: uma vez;
 - `session.ended`: uma vez.
 
-A gravação é assíncrona. Se a etapa 09 ainda mostrar menos de seis registros, envie
-**apenas essa consulta** novamente. Espere obter seis antes de executar as etapas seguintes:
-a fotografia original e audit_id só são salvos quando os seis registros já apareceram.
+A gravação é assíncrona. Se a etapa 09 ainda mostrar menos de sete registros, envie
+**apenas essa consulta** novamente. A fotografia original e audit_id são salvos quando
+os sete registros aparecerem. Crie a sessão deste roteiro depois de iniciar o backend
+com a correção.
 
 Nas etapas 17–19, receber 403 é o **resultado correto**. Na etapa 20, veja os resultados dos
 testes do script da requisição: `Conteúdo original preservado` deve passar. A consulta também
-deve continuar mostrando seis registros. Os tokens e senhas não fazem parte desses registros.
+deve continuar mostrando sete registros.
 
-O roteiro não testa um pedido real de relatório: seu produtor ainda é pendência da T27.
+O pedido de relatório já é exercitado pela integração HTTP de `AuditIntegrationTest`.
 
 ## 9. Se aparecer um erro
 
@@ -266,9 +272,9 @@ O roteiro não testa um pedido real de relatório: seu produtor ainda é pendên
 | 400 na criação/ingresso | Ver errors na resposta; scripts devem ter preenchido deadline/notice_accepted_at e o preset deve existir |
 | Variável session_id/code/preset_id vazia | A etapa anterior não retornou o status esperado ou seu script falhou; corrigir essa etapa antes de continuar |
 | 409 em aprovar/sair/encerrar | A ação pode já ter sido feita ou a ordem foi alterada; criar sessão nova pela etapa 02 e reiniciar o fluxo |
-| Auditoria sem seis linhas | Conferir o sucesso das etapas 03–08 e repetir só o GET; pedidos extras mudam a contagem |
+| Auditoria com menos de sete linhas | Conferir o sucesso das etapas 02–08 e repetir só o GET. Pedidos extras mudam a contagem. |
 | 404 em rota que deveria existir | Conferir se o processo da API usa o JAR atualizado desta branch |
-| Script final pede a fotografia original | Voltar à etapa 09 e obter os seis registros antes das tentativas de alteração |
+| Script final pede a fotografia original | Voltar à etapa 09 e obter os sete registros antes das tentativas de alteração |
 
 ### Senha recusada nas contas locais
 
@@ -306,13 +312,14 @@ export KEYCLOAK_ISSUER_URI=http://localhost:8081/realms/argos-dev
 java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-Se o JAR não existir/estiver desatualizado, execute `./mvnw clean verify` antes de iniciar.
+Para gerar o JAR com as alterações locais depois de executar os testes focados, use
+`./mvnw -B -pl application -am -DskipTests package`.
 Se a porta 8080 estiver ocupada pela própria API antiga, encerre esse processo com Ctrl+C
 no terminal correspondente antes de iniciar o novo.
 
 ## Referências
 
-- Configuração local: `argos-infra/keycloak/realm-argos.json`, README da infra e
+- Configuração local: `argos-infra/keycloak/realms/argos-dev.json`, README da infra e
   `application-local.yml` do backend, conferidos durante a preparação.
 - Insomnia 12.5.0 instalado: importação JSON v4, campos OAuth e captura do redirect pela
   janela interna conferidos no pacote instalado. Não se declara execução do login na UI.

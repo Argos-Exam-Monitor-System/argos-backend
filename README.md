@@ -1,193 +1,103 @@
-# ARGOS Backend
+# ARGOS · Backend
 
-Fundação do backend central do ARGOS, sistema de apoio ao monitoramento de sessões de avaliação presenciais em computadores. O backend será responsável por identidade institucional, sessões, participações, eventos, evidências e atualizações da dashboard.
+O ARGOS apoia o acompanhamento de avaliações presenciais. Durante uma sessão autorizada, o Cliente registra sinais do computador do participante. O professor acompanha a sessão no Dashboard e avalia os alertas no contexto da prova. Eventos e alertas são insumos para análise humana e não comprovam fraude automaticamente.
 
-Esta entrega contém infraestrutura de aplicação e limites arquiteturais verificáveis. Os módulos de negócio ainda não implementam funcionalidades. A coleta de eventos e a captura de tela pertencem ao cliente nativo. O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada; eventos e evidências não constituem, automaticamente, comprovação de fraude.
+O `argos-backend` é a API central do sistema: um monólito modular em Java 21 e Spring Boot que guarda o domínio, decide quem pode fazer o quê e coordena os demais componentes. É o ponto de partida para quem precisa entender uma regra de sessão, integrar um componente à API ou acompanhar o caminho de um evento do Cliente até o Dashboard.
 
-## Stack e escolha de versões
+## O que a API oferece
 
-| Tecnologia | Versão/configuração |
+- **Sessões e presets.** O professor monta a blacklist a partir do catálogo e de presets compartilhados, cria a sessão com código de ingresso e horário-limite de até 4 h, inicia, prorroga e encerra. A sessão termina sozinha no horário-limite.
+- **Participação e presença.** O participante pede ingresso pelo Cliente e o professor aprova ou recusa. O heartbeat entrega ao Cliente a blacklist assinada, a chave HMAC e o token da prova, e marca a desconexão depois de 15 s sem sinal. A troca de computador e a conexão simultânea também passam pela API.
+- **Eventos e alertas.** A API aceita os lotes de eventos com `202`, processa pela fila, descarta repetições, confere a cadeia de HMAC e reaplica a blacklist da sessão para classificar registros e alertas.
+- **Acompanhamento ao vivo.** O Dashboard recebe pedidos de ingresso, conexões, eventos, alertas e o andamento dos relatórios por SSE, e o professor marca os alertas analisados.
+- **Evidências e relatórios.** A API reconcilia os prints recebidos pelo Serviço de Evidências, pede os PDFs ao Serviço de Relatórios e entrega os dois ao professor dono e ao coordenador.
+- **Histórico, coordenação e auditoria.** O coordenador consulta todas as sessões sem conduzi-las. As ações principais ficam numa trilha de auditoria, e uma rotina diária expurga os dados com mais de 180 dias.
+
+## Arquitetura
+
+O Cliente e o Dashboard chamam a API por REST sob `/api/v1`, com o token do Keycloak. A API guarda os registros no PostgreSQL, usa o RabbitMQ para o lote de eventos e para conversar com os serviços, e lê do MinIO os prints e os PDFs. O Serviço de Evidências recebe os arquivos direto do Cliente, autorizado pelo token da prova que a API assina. O Serviço de Relatórios consome os pedidos da fila e busca os dados nas rotas internas da API. O Cliente e o Dashboard nunca acessam o banco, as filas ou o armazenamento.
+
+Por dentro, cada área é um módulo Maven verificado pelo Spring Modulith. Um módulo só usa a `api` do outro, os efeitos colaterais viajam como eventos de aplicação e cada módulo é dono das próprias tabelas.
+
+| Módulo | Responsabilidade |
 | --- | --- |
-| Java | 21 LTS (`--release 21`; build exige JDK 21) |
-| Maven | 3.9.11, via Wrapper oficial Apache |
-| Maven Wrapper | 3.3.4, distribuição `only-script` |
-| Spring Boot | 3.5.16 |
-| Spring Modulith | 1.4.13 |
-| Spring MVC, Validation, Security e Actuator | Gerenciados pelo parent Spring Boot |
-| Spring JDBC, PostgreSQL JDBC e Flyway | Gerenciados pelo parent Spring Boot |
-| Testcontainers PostgreSQL | Gerenciado pelo BOM do Spring Boot |
-| JUnit Jupiter | 5.12.2, gerenciado pelo Spring Boot |
-| Spotless / Google Java Format | 2.46.1 / 1.25.2 |
-| Maven Checkstyle Plugin / Checkstyle | 3.6.0 / 10.21.4 |
-| Maven Enforcer Plugin | 3.5.0 |
+| `application` | Inicialização, segurança HTTP, erros, OpenAPI, migrations e testes |
+| `auth` | Token do Keycloak, papéis, dono da sessão, chave de assinatura e JWKS |
+| `presets` | Catálogo de itens da blacklist e presets compartilhados |
+| `sessions` | Ciclo de vida da sessão, código, horário-limite, blacklist, histórico e coordenação |
+| `participation` | Ingresso, aprovação, heartbeat, presença e troca de computador |
+| `monitoring` | Lote de eventos, fila, cadeia de HMAC, reaplicação da blacklist e alertas |
+| `evidence` | Evidências pendentes, reconciliação e download dos prints |
+| `realtime` | Stream SSE por sessão e alerta analisado |
+| `reports` | Pedido, situação e download dos relatórios e rotas internas de dados |
+| `audit` | Trilha de auditoria e consulta do coordenador |
 
-As referências iniciais **Boot 4.1.2 e Modulith 2.1.2 existem no Maven Central e são compatíveis entre si**, conforme seus metadados e POMs publicados. Contudo, Boot 4 utiliza Spring Framework 7, cujo `SpringExtension` exige **JUnit Jupiter 6 ou superior**. Para atender ao requisito de JUnit 5, esta fundação fixa Boot 3.5.16 e Modulith 1.4.13. O POM publicado do Modulith 1.4.13 referencia exatamente Boot 3.5.16. Essa combinação suporta Java 21. Não há override de Spring Framework ou JUnit para forçar uma combinação incompatível.
+Consulte os [módulos e camadas](docs/architecture/modules.md), a [matriz de dependências](docs/architecture/dependencies.md) e a [arquitetura C4](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/arquitetura/README.md) do projeto.
 
-Para Boot 3.5, o starter MVC apropriado é `spring-boot-starter-web`. `spring-boot-starter-webmvc` deverá ser reavaliado em uma migração futura para Boot 4, junto da atualização para JUnit 6.
+## Documentação
 
-Fontes oficiais consultadas:
+| Local | Conteúdo |
+| --- | --- |
+| [argos-infra/docs/project](https://github.com/Argos-Exam-Monitor-System/argos-infra/tree/develop/docs/project) | Fonte de verdade do projeto: requisitos, [registro de decisões](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/decisoes.md), contratos comuns, modelo de dados, glossário e Plano de Testes. Prevalece sobre os documentos daqui (`0312-Q15`) |
+| [Guia de desenvolvimento](docs/desenvolvimento.md) | Perfis, variáveis de ambiente, Swagger, segurança, integrações, rotinas agendadas, testes e imagem Docker |
+| [docs/openapi](docs/openapi/openapi.json) e [docs/contracts](docs/contracts/messaging.md) | Contrato da API, mensagens das filas e [eventos entre módulos](docs/contracts/application-events.md) |
+| [SPECs](docs/specs/README.md) e [ADRs](docs/adr/README.md) | Especificações por issue e registro das decisões de arquitetura da API |
+| [docs/testing](docs/testing/) e [docs/quality](docs/quality/) | Roteiros manuais no Insomnia, validações, teste de mutação e análise estática |
+| [AGENTS.md](AGENTS.md) | Processo de desenvolvimento para pessoas e agentes |
 
-- [Metadados Maven do Spring Boot](https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot/maven-metadata.xml) e [do Spring Modulith](https://repo.maven.apache.org/maven2/org/springframework/modulith/spring-modulith-bom/maven-metadata.xml).
-- [POM do Modulith 2.1.2](https://repo.maven.apache.org/maven2/org/springframework/modulith/spring-modulith-core/2.1.2/spring-modulith-core-2.1.2.pom) e [do Modulith 1.4.13](https://repo.maven.apache.org/maven2/org/springframework/modulith/spring-modulith-core/1.4.13/spring-modulith-core-1.4.13.pom).
-- [Requisitos do Boot 3.5](https://docs.spring.io/spring-boot/3.5/system-requirements.html) e [requisito de JUnit do Spring Framework 7](https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/support-classes.html).
-- [Fundamentos do Modulith](https://docs.spring.io/spring-modulith/reference/fundamentals.html), [verificação oficial](https://docs.spring.io/spring-modulith/reference/verification.html) e [Maven Wrapper](https://maven.apache.org/wrapper/).
+## Desenvolvimento
 
-## Pré-requisitos
-
-- JDK 21 e `JAVA_HOME` apontando para ele.
-- Linux/macOS: shell POSIX, `curl` ou `wget` e `unzip` para o primeiro download do Wrapper. Windows: PowerShell e `mvnw.cmd`.
-- Acesso ao Maven Central na primeira execução para obter o Maven e as dependências. Os downloads ficam no cache Maven do usuário.
-- O repositório [`argos-infra`](../argos-infra) iniciado para executar a aplicação com o profile `local`.
-- Docker Engine para o teste de integração PostgreSQL com Testcontainers.
-
-Não é necessário instalar Maven globalmente. O Enforcer aceita Maven 3.9.x e impede builds com outro major de Java/Maven.
-
-## Compilar e executar localmente
-
-Inicie primeiro o PostgreSQL do `argos-infra`:
+Use JDK 21 e Docker Engine. O Maven vem pelo Wrapper (`./mvnw`, ou `mvnw.cmd` no Windows). A API roda no host e usa as dependências do [argos-infra](https://github.com/Argos-Exam-Monitor-System/argos-infra), clonado ao lado deste repositório e iniciado conforme o README de lá.
 
 ```bash
-cd ../argos-infra
-cp .env.example .env
-docker compose up -d
-cd ../argos-backend
+git clone https://github.com/Argos-Exam-Monitor-System/argos-backend.git
+cd argos-backend
+git switch develop
 ```
 
-Exporte as mesmas credenciais configuradas no `.env` da infraestrutura. A senha não tem valor de
-fallback e nunca deve ser versionada:
+Copie o [`.env.example`](.env.example) e preencha com as mesmas credenciais do `.env` do `argos-infra`. O `.env` fica fora do Git, e o Spring Boot não o lê sozinho: exporte as variáveis antes de subir a API. Execute na raiz do clone.
 
 ```bash
-set -a
-source ../argos-infra/.env
-set +a
+cp -n .env.example .env
+set -a; source .env; set +a
 
-export DB_HOST=127.0.0.1
-export DB_PORT="$POSTGRES_PORT"
-export DB_NAME="$POSTGRES_DB"
-export DB_USERNAME="$POSTGRES_USER"
-export DB_PASSWORD="$POSTGRES_PASSWORD"
-```
-
-Execute os comandos na raiz do projeto:
-
-```bash
 ./mvnw clean package
 java -jar application/target/application-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-O profile `local` escuta em `127.0.0.1:8080`. A porta `8081` é usada pelo Keycloak da infraestrutura local; para alterar a porta do backend, escolha outra livre, por exemplo `--server.port=8082`. Encerre com `Ctrl+C`.
+O `package` roda os testes e precisa do Docker. O perfil `local` aplica as migrations ao subir, gera uma chave de assinatura e um segredo HMAC efêmeros e liga o Swagger. Com o RabbitMQ, o MinIO ou o Keycloak fora do ar, a API sobe mesmo assim e só as rotas que dependem deles respondem `503`.
 
-```bash
-curl -i http://127.0.0.1:8080/actuator/health
-```
-
-Resposta saudável: HTTP 200 e `{"status":"UP"}`. Somente `health` está exposto pelo Actuator; detalhes e componentes ficam ocultos.
-
-Os profiles são:
-
-- `application.yml`: nome, descoberta explícita dos módulos, configuração compartilhada do Flyway e exposição mínima do Actuator.
-- `application-local.yml`: endereço/porta de desenvolvimento e datasource PostgreSQL construído a partir de `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` e `DB_PASSWORD`.
-- `application-test.yml`: endereço de loopback, porta aleatória, banner desativado e exclusão do datasource para os testes que não precisam de infraestrutura. O teste de migração configura seu PostgreSQL isolado dinamicamente.
-
-Nenhum profile contém credenciais reais. O Flyway executa automaticamente as migrations no profile
-local e no contexto de integração que recebe um datasource. As migrations ficam em
-`application/src/main/resources/db/migration/` e seguem `V<versão>__<descrição>.sql`; migrations
-já aplicadas não devem ser alteradas.
-
-## Segurança inicial
-
-`/actuator/health` e seus subcaminhos permitem acesso anônimo, respeitando as demais proteções HTTP. Todo o restante é negado por `denyAll`, com HTTP 403, até a definição do fluxo IAM/SUAP e das autorizações de cada operação. A regra também bloqueia futuros controllers que sejam adicionados sem revisão da política de acesso.
-
-Não há formulário de login, HTTP Basic configurado, JWT próprio nem usuário/senha gerados automaticamente. A autoconfiguração de `UserDetailsService` foi excluída para não criar uma identidade fictícia. CSRF e os headers de segurança do Spring permanecem ativos. A autenticação institucional obrigatória via SUAP será implementada em uma tarefa específica.
-
-## Build, testes e qualidade
-
-```bash
-./mvnw spotless:apply
-./mvnw spotless:check
-./mvnw clean verify
-./mvnw clean package
-```
-
-No Windows, substitua `./mvnw` por `mvnw.cmd`. Os comandos não ignoram testes. `verify` e `package` executam Spotless, Checkstyle, compilação e testes; apenas `application` passa pelo reempacotamento Spring Boot. As versões dos plugins padrão Maven vêm do parent Boot; versões adicionais são centralizadas no POM raiz.
-
-O Spotless formata fontes Java de produção e testes com Google Java Format e remove imports não utilizados. O Checkstyle verifica regras simples de nomes, imports explícitos, chaves obrigatórias, modificadores, arquivos, statements e consistência de `equals`/`hashCode`. Ambos falham o build na fase `validate` se houver violações.
-
-Testes em `application`:
-
-- `ArgosApplicationTest`: contexto completo com profile `test`, Security e Bean Validation; ausência de usuário padrão; servidor HTTP real em porta aleatória; health saudável e headers de proteção; recusa de um endpoint real declarado apenas no teste; recusa de URLs ainda não implementadas e endpoints administrativos.
-- `ApplicationModulesTest`: descoberta exata dos seis módulos no classpath do reactor, presença de `api`, verificação oficial `ApplicationModules.of(ArgosApplication.class).verify()` e proteção da matriz de dependências declarada nas anotações.
-- `PostgreSQLMigrationIntegrationTest`: inicia PostgreSQL 16 isolado com Testcontainers, aplica a migration inicial, consulta o banco, confirma o histórico do Flyway e verifica que uma nova instância do Flyway não reaplica a migration.
-
-Execute o teste de integração (e todos os módulos necessários do reactor) com Docker disponível:
-
-```bash
-./mvnw -pl application -am test
-```
-
-Relatórios: `application/target/surefire-reports/`. O controller de prova da segurança só existe em
-`src/test` e não entra no JAR distribuído.
-
-O workflow [CI](.github/workflows/ci.yml) executa `./mvnw -B clean verify` em push e pull request com Java 21 e cache Maven. Falhas de compilação, testes, arquitetura, formatação ou estilo reprovam o job.
-
-## Organização do projeto
-
-O POM raiz é pai/agregador (`packaging=pom`) e **não é um oitavo submódulo**. Há exatamente sete projetos filhos:
-
-| Projeto | Responsabilidade |
+| Endereço | Finalidade e acesso |
 | --- | --- |
-| `application` | Bootstrap `br.edu.argos.ArgosApplication`, composição, segurança HTTP, profiles, Actuator e testes globais. Único JAR executável. |
-| `auth` | Identidade institucional, usuário autenticado, perfis, permissões e contratos de identidade. |
-| `sessions` | Ciclo de vida das sessões, códigos temporários e políticas de monitoramento/bloqueio. |
-| `participation` | Ingresso, participantes, dispositivos, aprovação e estado de participação/conexão. |
-| `events` | Recepção/validação de eventos autorizados, idempotência, histórico, regras e alertas. |
-| `evidence` | Autorização de upload, metadados, referências, vínculo com eventos e acesso às evidências. |
-| `realtime` | Distribuição futura de notificações e atualizações da dashboard, inicialmente via SSE. |
+| `http://127.0.0.1:8080/api/v1` | Rotas do Cliente e do Dashboard. Token do Keycloak no header `Authorization: Bearer` |
+| `http://127.0.0.1:8080/swagger-ui/index.html` | Swagger UI, só no perfil `local`. O JSON fica em `/v3/api-docs` |
+| `http://127.0.0.1:8080/actuator/health` | Saúde da aplicação, sem autenticação |
+| `http://127.0.0.1:8080/actuator/prometheus` | Métricas, por loopback no `local` e com chave em produção |
+| `http://127.0.0.1:8080/.well-known/jwks.json` | Chave pública do token da prova, usada pelo Serviço de Evidências |
+| `http://127.0.0.1:8080/api/v1/internal/...` | Rotas do Serviço de Relatórios, com API key no header `X-API-Key` |
 
-Os seis módulos funcionais são JARs comuns e contêm somente os packages anotados necessários à fundação. Não possuem dependências entre si neste momento: cada um depende apenas de `spring-modulith-api`. `application` depende dos seis e dos starters necessários. `spring-modulith-core` e ArchUnit ficam no classpath de testes, sem impor essa infraestrutura analítica ao runtime.
+O token vem do login do Dashboard ou do Cliente no realm `argos-dev`. Faça o login por `localhost`, e não por `127.0.0.1`, porque o emissor do token precisa ser igual ao configurado na API. Os roteiros do Insomnia em [docs/testing](docs/testing/) mostram como obter os tokens dos papéis e chamar as rotas. A lista completa de variáveis e o que muda em cada perfil estão no [guia de desenvolvimento](docs/desenvolvimento.md#variáveis-de-ambiente).
 
-O package base é `br.edu.argos`. Cada módulo expõe exclusivamente `<modulo>.api`, marcado com `@NamedInterface("api")`. Os packages raiz possuem `@ApplicationModule` fechado e `allowedDependencies` limitado a `outroModulo :: api`. A descoberta `explicitly-annotated`, configurada no YAML, evita que `br.edu.argos.config` seja considerado um sétimo módulo funcional.
+## Testes e qualidade
 
-Novos módulos, contratos e dependências exigem atualização dos testes e da documentação. Uma permissão arquitetural não cria uma dependência Maven. Adicione-a apenas quando houver um uso concreto. Consulte a [matriz e o diagrama](docs/architecture/dependencies.md).
-
-## Packages e UseCases
-
-A estrutura física mínima de cada módulo possui `package-info.java`, `api/package-info.java`, `src/main/resources` e `src/test/java`. As demais camadas serão criadas conforme a necessidade de funcionalidades reais:
-
-```text
-<modulo>/
-├── api/
-├── usecases/
-├── domain/exceptions/
-├── ports/
-├── http/
-│   ├── controllers/
-│   ├── dto/request/
-│   ├── dto/response/
-│   └── mappers/
-├── persistence/
-│   ├── entities/
-│   ├── repositories/
-│   └── mappers/
-├── events/listeners/
-└── config/
+```bash
+./mvnw spotless:apply        # formata o Java; revise o diff antes de manter
+./mvnw clean verify          # estilo, compilação, testes, cobertura e SpotBugs
+./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage   # teste de mutação
 ```
 
-Use nomes como `CreateSessionUseCase`, `StartSessionUseCase`, `FinishSessionUseCase`, `ApproveParticipationUseCase` e `ReceiveEventUseCase`. Prefira `usecases` a `service` ou `business`. Um UseCase coordena operações de aplicação e recebe comandos/objetos próprios, sem depender de DTOs HTTP, controllers, adapters ou detalhes internos de outro módulo. Adapters de persistência implementam interfaces em `ports`. DTO HTTP, comando e entidade persistida são representações distintas, convertidas por mappers quando necessário.
+Os testes de integração sobem PostgreSQL, RabbitMQ e MinIO reais pelo Testcontainers e exercitam as rotas com um servidor HTTP e um emissor OIDC falso. O teste de arquitetura do Modulith reprova o build quando um módulo usa o interno de outro, e a matriz de autorização percorre todas as operações do contrato com cada papel. Cada classe de teste cita os casos do Plano de Testes da sua spec.
 
-Não crie `GenericService`, `BaseService`, `CommonService`, `Helper` nem módulos `common`, `shared`, `utils` ou `annotations` sem uma necessidade concreta. `application` não recebe regras de negócio ou UseCases. `realtime` pode usar apenas `http`, `streaming`, `events/listeners` e `config`; `evidence` poderá adicionar `storage` no futuro. Veja os detalhes em [modules.md](docs/architecture/modules.md).
+O workflow de CI executa `./mvnw -B clean verify` em push e pull request, publica a cobertura do JaCoCo e o relatório do PIT como artefatos e constrói a imagem Docker. Detalhes em [testes e qualidade](docs/desenvolvimento.md#testes-e-qualidade).
 
-## Escopo futuro
+## Produção
 
-Ainda não foram implementados: autenticação SUAP, operações de sessão/participação, recepção de eventos, avaliação de regras, persistência de domínio, evidências, SSE ou relatórios. Esta entrega fornece somente a conexão PostgreSQL, a migration de bootstrap e sua validação isolada; não há JPA, entidades de domínio, RabbitMQ, Keycloak, MinIO, WebSocket, API Gateway ou microsserviços integrados ao backend.
+A API roda como contêiner no Compose de produção do `argos-infra`, que constrói a imagem a partir do [Dockerfile](Dockerfile) multi-stage na versão aprovada. O Nginx publica `/api/` com HTTPS, desliga o buffering no stream SSE e não expõe as rotas internas nem o Actuator.
 
-Próximas etapas:
+Fora do perfil `local`, a API não sobe sem `KEYCLOAK_ISSUER_URI`, `ARGOS_SIGNING_KEY` e `ARGOS_HMAC_SECRET`, e o Swagger fica desligado. Uma instância atende o sistema inteiro, porque os streams SSE ficam em memória. O procedimento de deploy, atualização e rollback está no [guia de deploy](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/infra/deploy.md) do `argos-infra`.
 
-1. Revisar formalmente a [ADR proposta](docs/adr/0001-modular-monolith.md), mantendo os documentos oficiais de escopo sob seu processo de aprovação.
-2. Definir o fluxo IAM/SUAP, identidade autenticada e autorização HTTP.
-3. Implementar sessões e políticas com comandos e contratos públicos mínimos.
-4. Implementar participação e dispositivos antes da validação de eventos e evidências.
-5. Evoluir a persistência, o armazenamento e as migrations junto de casos de uso concretos.
-6. Adicionar SSE com eventos internos. Avaliar relatórios e eventual extração apenas com requisitos e limites comprovados.
+## Segurança e proteção de dados
 
-Documentos anteriores do ARGOS descrevem RabbitMQ e um microsserviço de relatórios. A implementação inicial segue um monólito multimódulo sem esses componentes. Esta entrega não afirma aprovação formal dessa mudança e não modifica documentos oficiais de escopo ou requisitos.
+A API aceita só o token do Keycloak emitido para o Dashboard ou o Cliente e autoriza por papel e por dono: o professor opera apenas as próprias sessões, e o coordenador consulta todas sem conduzir a de outro professor. O monitoramento só vale com a sessão em andamento, a participação aprovada e a conexão aberta. O Serviço de Evidências só tem a chave pública do token da prova e não consegue emitir tokens.
+
+Segredos, chaves e senhas ficam fora do Git, e os testes usam apenas dados sintéticos. A retenção de 180 dias e o aviso provisório de monitoramento seguem a [documentação de LGPD](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/lgpd.md). As limitações em aberto, como a verificação da audience do token e a federação com o SUAP, estão no [índice das SPECs](docs/specs/README.md) e no registro de decisões.

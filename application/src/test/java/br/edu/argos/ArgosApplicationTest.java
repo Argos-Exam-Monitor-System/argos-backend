@@ -2,7 +2,7 @@ package br.edu.argos;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import br.edu.argos.support.WithoutDatabase;
 import jakarta.validation.Validator;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,12 +20,16 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@TestPropertySource(properties = "ARGOS_REPORT_DATA_API_KEY=")
+@WithoutDatabase
 @Import(ArgosApplicationTest.ProtectedProbe.class)
 class ArgosApplicationTest {
 
@@ -40,7 +44,16 @@ class ArgosApplicationTest {
     assertThat(context.isActive()).isTrue();
     assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("test");
     assertThat(context.getBean(ArgosApplication.class)).isNotNull();
-    assertThat(context.getBean(SecurityFilterChain.class)).isNotNull();
+    // A cadeia da documentação só existe com o springdoc ligado.
+    assertThat(context.getBeansOfType(SecurityFilterChain.class))
+        .containsOnlyKeys(
+            "metricsSecurityFilterChain",
+            "reportDataSecurityFilterChain",
+            "reportReservationSecurityFilterChain",
+            "publicKeysSecurityFilterChain",
+            "closedRoutesSecurityFilterChain",
+            "apiSecurityFilterChain",
+            "securityFilterChain");
     assertThat(context.getBean(Validator.class)).isNotNull();
     assertThat(context.getBeansOfType(UserDetailsService.class)).isEmpty();
   }
@@ -51,7 +64,8 @@ class ArgosApplicationTest {
 
     assertThat(response.statusCode()).isEqualTo(200);
     assertThat(objectMapper.readTree(response.body()))
-        .isEqualTo(objectMapper.readTree("{\"status\":\"UP\"}"));
+        .isEqualTo(
+            objectMapper.readTree("{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}"));
     assertThat(response.headers().firstValue("X-Content-Type-Options")).contains("nosniff");
   }
 
@@ -74,15 +88,43 @@ class ArgosApplicationTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "/api/sessions",
         "/unimplemented",
         "/actuator/env",
         "/actuator/beans",
         "/actuator/configprops",
-        "/login"
+        "/login",
+        // Fora do profile local o springdoc fica desligado e a documentação não é exposta.
+        "/v3/api-docs",
+        "/v3/api-docs/swagger-config",
+        "/swagger-ui.html",
+        "/swagger-ui/index.html",
+        // Rotas internas fora da T51 e da T48 continuam fechadas, com ou sem token (SPEC-007,
+        // seção 7.4). O resto de /.well-known continua fechado; só o JWKS é público (SPEC-014).
+        "/api/v1/internal/unimplemented",
+        "/.well-known/openid-configuration"
       })
   void deniesUnimplementedAndAdministrativeEndpoints(String path) throws Exception {
     assertThat(get(path).statusCode()).isEqualTo(403);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "/api/v1/internal/sessions/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/report-data",
+        "/api/v1/internal/sessions/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a/participations/5a8f0c2e-1b3d-4e5a-8a9b-0c1d2e3f4a5b/report-data"
+      })
+  void disablesReportDataWhenItsKeyIsUnconfigured(String path) throws Exception {
+    assertThat(get(path).statusCode()).isEqualTo(503);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/api/sessions", "/api/v1/sessions", "/api/v1/catalog"})
+  void requiresABearerTokenOnTheApi(String path) throws Exception {
+    var response = get(path);
+
+    // A matriz por papel é verificada no ApiAuthorizationMatrixTest (SPEC-007).
+    assertThat(response.statusCode()).isEqualTo(401);
+    assertThat(response.headers().firstValue("WWW-Authenticate")).contains("Bearer");
   }
 
   private HttpResponse<String> get(String path) throws Exception {

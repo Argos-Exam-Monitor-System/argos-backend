@@ -7,6 +7,35 @@ spring:
     banner-mode: off
   autoconfigure:
     exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      # Este profile inicia os testes HTTP sem datasource nem EntityManager.
+      - org.springframework.modulith.events.jpa.JpaEventPublicationAutoConfiguration
+      - org.springframework.modulith.events.config.EventPublicationAutoConfiguration
+      # Sem RabbitMQ: a publicação do lote vira mock (SPEC-015, Q-13).
+      - org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration
   flyway:
     enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Endereço inalcançável: os testes que validam tokens informam o emissor falso.
+          issuer-uri: http://127.0.0.1:9/realms/argos-test
+
+argos:
+  evidence:
+    pending-check:
+      enabled: false
+  retention:
+    enabled: false
+  security:
+    # Chave de assinatura e segredo HMAC efêmeros quando as variáveis faltam (SPEC-014, Q-11).
+    allow-ephemeral-secrets: true
+
+# Este profile não possui DataSource; readiness de produção continua incluindo db.
+management:
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState

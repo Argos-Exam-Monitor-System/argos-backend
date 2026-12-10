@@ -10,7 +10,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -25,3 +25,28 @@ jobs:
           cache-dependency-path: '**/pom.xml'
       - name: Compilação, estilo, testes e arquitetura
         run: ./mvnw -B clean verify
+      - name: Conferir relatório obrigatório
+        run: |
+          test -s application/target/site/jacoco-aggregate/index.html
+          test -s application/target/site/jacoco-aggregate/jacoco.xml
+      - name: Publicar cobertura disponível
+        if: ${{ !cancelled() && hashFiles('**/target/site/jacoco*/**', '**/target/*.exec') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: |
+            application/target/site/jacoco-aggregate/
+            */target/site/jacoco/
+            */target/*.exec
+          if-no-files-found: error
+      # Teste de mutação (SPEC-024): só testes de unidade, ~2 min. Sem limite mínimo de score
+      # (P-04): o relatório é a medição. O test-compile resolve os módulos irmãos no reactor.
+      - name: Teste de mutação (PIT)
+        run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+      - name: Publicar relatório do PIT
+        if: ${{ !cancelled() && hashFiles('application/target/pit-reports/**') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-mutation-report
+          path: application/target/pit-reports/
+          if-no-files-found: error

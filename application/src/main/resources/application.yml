@@ -3,17 +3,170 @@ spring:
     name: argos-backend
   modulith:
     detection-strategy: explicitly-annotated
+    events:
+      completion-mode: update
+      # Uma interrupção pode deixar a entrega em voo. O registry libera repetições
+      # pelos ouvintes que fazem reenvio filtrado (T23/T27).
+      staleness:
+        published: PT2M
+        processing: PT2M
+        resubmitted: PT2M
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    # Campos ausentes são omitidos das respostas (SPEC-006, seção 7.3).
+    default-property-inclusion: non_null
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Emissor do realm (SPEC-007, seção 7.2). Obrigatório fora do profile local: sem
+          # KEYCLOAK_ISSUER_URI a aplicação não sobe. Não realiza discovery remoto.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          # Vazio usa o endpoint padrão do realm configurado; pode ser endereço interno autorizado.
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
+  web:
+    # Mensagens de validação sempre em português, independentemente do Accept-Language (SPEC-007).
+    locale: pt_BR
+    locale-resolver: fixed
   flyway:
     enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
+  rabbitmq:
+    # RabbitMQ do argos-infra (SPEC-015, seção 7.4, Q-03), com o usuário da API: escrita só em
+    # argos.api e leitura só das filas da API (INF-I5). Os valores ficam só no ambiente.
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_API_USER:}
+    password: ${RABBITMQ_API_PASSWORD:}
+    # A API não declara exchanges, filas nem bindings, só confere que existem: sem RabbitAdmin.
+    dynamic: false
+    connection-timeout: 5s
+    channel-rpc-timeout: 5s
+    # O 202 do lote só sai depois da confirmação do broker; mensagem sem rota volta (MQ-001).
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        # Ack manual depois do commit, um lote por consumidor; com o broker fora, a API sobe e
+        # o contêiner reconecta sozinho (MQ-003, MQ-007).
+        acknowledge-mode: manual
+        prefetch: 1
+        missing-queues-fatal: false
+
+argos:
+  metrics:
+    api-key: ${ARGOS_METRICS_API_KEY:}
+    allow-loopback: false
+  resilience:
+    sliding-window-size: 10
+    minimum-number-of-calls: 5
+    failure-rate-threshold: 50
+    wait-duration-in-open-state: PT10S
+    permitted-calls-in-half-open-state: 2
+    # Tentativas totais, com a inicial. Com o Keycloak travado, o pior caso por requisição é
+    # max-attempts × (connect-timeout + read-timeout) até o circuito abrir: 2 × 5 s ≈ 10 s.
+    max-attempts: 2
+    retry-wait-duration: PT0.2S
+    connect-timeout: PT2S
+    read-timeout: PT3S
+  signing:
+    # Chave privada EC P-256 da API em PEM PKCS#8 (SPEC-014, Q-11). Obrigatória fora dos profiles
+    # local e test; o valor fica só no ambiente.
+    private-key: ${ARGOS_SIGNING_KEY:}
+  participation:
+    # Segredo de onde a chave HMAC de cada entrega é derivada (SPEC-014, P-01), em base64 com
+    # pelo menos 32 bytes. Obrigatório fora dos profiles local e test.
+    hmac-secret: ${ARGOS_HMAC_SECRET:}
+  monitoring:
+    # Lote de eventos (SPEC-015). Tolerância do relógio na janela de ocorrência (Q-02).
+    clock-tolerance: PT5S
+    # Publicação: espera da confirmação, lotes em voo e Retry-After do 503 e do 429 (Q-03).
+    publish-confirm-timeout: PT5S
+    max-in-flight-batches: 32
+    unavailable-retry-after: PT10S
+    overload-retry-after: PT5S
+    # Consumo: consumidores e esperas antes do nack na 1ª e na 2ª falha (Q-04; MQ-RT-18).
+    consumer-concurrency: 4
+    retry-delays: 5s,15s
+    # Lacunas de sequência (P-04): intervalo da conferência, prazo e janela de vigilância.
+    gap-check-interval: PT10S
+    gap-grace: PT60S
+    gap-watch-window: PT15M
+  evidence:
+    pending-check:
+      enabled: true
+      interval: PT30S
+      batch-size: 50
+      retry-delay: PT60S
+      run-budget: PT20S
+    storage:
+      endpoint: ${MINIO_ENDPOINT:}
+      access-key: ${MINIO_API_ACCESS_KEY:}
+      secret-key: ${MINIO_API_SECRET_KEY:}
+      bucket: ${MINIO_EVIDENCE_BUCKET:argos-evidence}
+  retention:
+    enabled: true
+    schedule: "03:00"
+    zone: America/Fortaleza
+    batch-size: 500
+    max-batches: 10
+    run-budget: PT60S
+  reports:
+    # Relatórios (SPEC-022). Publicação em api.relatorios.gerar: espera da confirmação (P-03) e
+    # reenvio das publicações incompletas a cada intervalo, com idade mínima (Q-13).
+    publish-confirm-timeout: PT5S
+    publication-retry-interval: PT30S
+    publication-retry-age: PT30S
+    # Consumo de api.relatorios.concluidos (Q-08; MQ-RT-18).
+    consumer-concurrency: 2
+    retry-delays: 5s,15s
+    # Download: tamanho máximo do PDF lido do MinIO (Q-06).
+    max-download-size: 50MB
+    storage:
+      # MinIO do argos-infra com o usuário de leitura da API (Q-07). Sem endpoint ou credenciais,
+      # a API sobe e o download responde 503. Os valores ficam só no ambiente.
+      endpoint: ${MINIO_ENDPOINT:}
+      access-key: ${MINIO_API_ACCESS_KEY:}
+      secret-key: ${MINIO_API_SECRET_KEY:}
+      bucket: ${MINIO_REPORTS_BUCKET:argos-relatorios}
+      timeout: PT10S
+  security:
+    # Sem a chave ou o segredo, gera valores efêmeros em vez de recusar a subida. Só local e test.
+    allow-ephemeral-secrets: false
 
 management:
+  health:
+    rabbit:
+      # Broker fora não derruba a API: só o lote de eventos responde 503 (MQ-007).
+      enabled: false
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       show-details: never
       show-components: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+# Contrato OpenAPI (SPEC-006): desligado por padrão; somente o profile local liga.
+springdoc:
+  api-docs:
+    enabled: false
+    version: openapi_3_0
+  swagger-ui:
+    enabled: false
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true

@@ -12,9 +12,70 @@
   <packaging>jar</packaging>
   <name>ARGOS realtime</name>
   <dependencies>
+    <!-- reports :: api: pedido e mudança de estado do relatório (SPEC-022, seção 7.8). -->
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>reports</artifactId>
+    </dependency>
+    <!-- auth :: api: dono do evento, usuário atual e perfis dos participantes (SPEC-018, 7.1). -->
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>auth</artifactId>
+    </dependency>
+    <!-- sessions :: api: existência, estado e eventos da sessão (SPEC-018, 7.3). -->
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>sessions</artifactId>
+    </dependency>
+    <!-- participation :: api: conexões da sessão e eventos da participação (SPEC-018, 7.3). -->
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>participation</artifactId>
+    </dependency>
+    <!-- monitoring :: api: consulta, marcação e eventos gravados (SPEC-018, 7.5 a 7.8). -->
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>monitoring</artifactId>
+    </dependency>
+    <!-- evidence :: api: estado da evidência do evento (SPEC-018, Q-10). -->
+    <dependency>
+      <groupId>br.edu.argos</groupId>
+      <artifactId>evidence</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-api</artifactId>
+    </dependency>
+    <!-- SseEmitter e rotas da dashboard (SPEC-018, 7.2). -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-webmvc</artifactId>
+    </dependency>
+    <!-- Envio só depois do commit (SPEC-018, Q-05). -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-tx</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.validation</groupId>
+      <artifactId>jakarta.validation-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-annotations</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.swagger.core.v3</groupId>
+      <artifactId>swagger-annotations-jakarta</artifactId>
+    </dependency>
+    <!-- Avisos só com ids de sessão e de inscrição (SPEC-018, 7.11). -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
     </dependency>
   </dependencies>
 </project>

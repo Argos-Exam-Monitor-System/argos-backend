@@ -7,7 +7,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.16</version>
+    <version>4.1.2</version>
     <relativePath/>
   </parent>
 
@@ -21,10 +21,13 @@
   <modules>
     <module>auth</module>
     <module>sessions</module>
+    <module>presets</module>
     <module>participation</module>
-    <module>events</module>
+    <module>monitoring</module>
     <module>evidence</module>
     <module>realtime</module>
+    <module>reports</module>
+    <module>audit</module>
     <module>application</module>
   </modules>
 
@@ -32,21 +35,78 @@
     <java.version>21</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <spring-modulith.version>1.4.13</spring-modulith.version>
+    <spring-modulith.version>2.1.2</spring-modulith.version>
+    <resilience4j.version>2.4.0</resilience4j.version>
+    <springdoc-openapi.version>3.2.0</springdoc-openapi.version>
     <spotless-maven-plugin.version>2.46.1</spotless-maven-plugin.version>
     <google-java-format.version>1.25.2</google-java-format.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <checkstyle.version>10.21.4</checkstyle.version>
     <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
     <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
+    <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+    <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+    <!-- Teste de mutação (SPEC-024): passo próprio no CI, fora do clean verify. -->
+    <pitest-maven.version>1.30.2</pitest-maven.version>
+    <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
+    <pit.threads>2</pit.threads>
+    <!-- Módulos de negócio da issue #24; restringível na linha de comando. -->
+    <pit.targetClasses>br.edu.argos.sessions.*,br.edu.argos.participation.*,br.edu.argos.monitoring.*,br.edu.argos.evidence.*</pit.targetClasses>
+    <!--
+      Só testes de unidade (SPEC-024, P-07): ficam de fora as classes que sobem contexto Spring
+      ou contêiner. Para medir também com integração (horas):
+      -Dpit.excludedTestClasses=br.edu.argos.Nenhum -Dpit.timeoutConstant=120000
+    -->
+    <pit.excludedTestClasses>br.edu.argos.*IntegrationTest*,br.edu.argos.ArgosApplicationTest*,br.edu.argos.architecture.ApplicationModulesTest*,br.edu.argos.config.ApiErrorHandlingTest*,br.edu.argos.contract.OpenApiDocumentTest*,br.edu.argos.persistence.PostgreSQLDerConstraintsTest*,br.edu.argos.security.ApiAuthorizationMatrixTest*,br.edu.argos.security.CurrentUserTest*,br.edu.argos.security.IdentityProviderUnavailableTest*,br.edu.argos.security.KeycloakResilienceHttpTest*,br.edu.argos.security.OutsideLocalProfileTest*,br.edu.argos.security.ReportReservationWithoutSecretTest*,br.edu.argos.security.SecurityTestJwtTest*,br.edu.argos.security.SessionOwnershipFailClosedTest*,br.edu.argos.security.IssuerRequiredTest*,br.edu.argos.security.SigningSecretsRequiredTest*</pit.excludedTestClasses>
+    <!-- Padrão do PIT; com integração, a subida do contexto pede 120000 (SPEC-024, seção 7.11). -->
+    <pit.timeoutConstant>3000</pit.timeoutConstant>
+    <!-- Cliente S3 do MinIO no módulo reports (SPEC-022, Q-07), a mesma versão do argos-report. -->
+    <aws-sdk.version>2.59.16</aws-sdk.version>
+    <!-- Avaliação tardia preserva argumentos adicionais e permite invocações sem o agente. -->
+    <argLine/>
+    <jacocoArgLine/>
   </properties>
 
   <dependencyManagement>
     <dependencies>
       <dependency>
+        <groupId>io.github.resilience4j</groupId>
+        <artifactId>resilience4j-circuitbreaker</artifactId>
+        <version>${resilience4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.resilience4j</groupId>
+        <artifactId>resilience4j-retry</artifactId>
+        <version>${resilience4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.resilience4j</groupId>
+        <artifactId>resilience4j-micrometer</artifactId>
+        <version>${resilience4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>reports</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>
         <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-sdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springdoc</groupId>
+        <artifactId>springdoc-openapi-bom</artifactId>
+        <version>${springdoc-openapi.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -62,12 +122,17 @@
       </dependency>
       <dependency>
         <groupId>br.edu.argos</groupId>
+        <artifactId>presets</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
         <artifactId>participation</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
         <groupId>br.edu.argos</groupId>
-        <artifactId>events</artifactId>
+        <artifactId>monitoring</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -80,12 +145,94 @@
         <artifactId>realtime</artifactId>
         <version>${project.version}</version>
       </dependency>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>reports</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.edu.argos</groupId>
+        <artifactId>audit</artifactId>
+        <version>${project.version}</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
   <build>
     <pluginManagement>
       <plugins>
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>${jacoco-maven-plugin.version}</version>
+          <executions>
+            <execution>
+              <id>coverage-agent</id>
+              <goals><goal>prepare-agent</goal></goals>
+              <configuration>
+                <propertyName>jacocoArgLine</propertyName>
+                <append>true</append>
+              </configuration>
+            </execution>
+            <execution>
+              <id>coverage-report</id>
+              <phase>verify</phase>
+              <goals><goal>report</goal></goals>
+            </execution>
+          </executions>
+        </plugin>
+        <!--
+          PIT (SPEC-024). Desligado em todos os módulos; o application, único com testes,
+          liga e configura a mutação cruzada dos módulos de negócio.
+        -->
+        <plugin>
+          <groupId>org.pitest</groupId>
+          <artifactId>pitest-maven</artifactId>
+          <version>${pitest-maven.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>org.pitest</groupId>
+              <artifactId>pitest-junit5-plugin</artifactId>
+              <version>${pitest-junit5-plugin.version}</version>
+            </dependency>
+          </dependencies>
+          <configuration>
+            <skip>true</skip>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>com.github.spotbugs</groupId>
+          <artifactId>spotbugs-maven-plugin</artifactId>
+          <version>${spotbugs-maven-plugin.version}</version>
+          <configuration>
+            <effort>Max</effort>
+            <threshold>Low</threshold>
+            <failOnError>true</failOnError>
+            <maxAllowedViolations>0</maxAllowedViolations>
+            <xmlOutput>true</xmlOutput>
+          </configuration>
+          <executions>
+            <execution>
+              <id>bug-check</id>
+              <phase>verify</phase>
+              <goals><goal>check</goal></goals>
+            </execution>
+          </executions>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <argLine>@{jacocoArgLine} @{argLine}</argLine>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-failsafe-plugin</artifactId>
+          <configuration>
+            <argLine>@{jacocoArgLine} @{argLine}</argLine>
+          </configuration>
+        </plugin>
         <!-- Os plugins padrão e o plugin Boot têm versões gerenciadas pelo parent Boot. -->
         <plugin>
           <groupId>com.diffplug.spotless</groupId>
@@ -168,6 +315,15 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-checkstyle-plugin</artifactId>
+      </plugin>
+      <!-- Relatórios precedem SpotBugs para preservar cobertura em falhas da análise. -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
       </plugin>
     </plugins>
   </build>

@@ -1,0 +1,582 @@
+{
+  "date": "2026-12-07",
+  "timezone": "America/Fortaleza",
+  "branch": "feature/metricas-resiliencia-api",
+  "base": "01b0f3bf3b4bc2298960013386a88340bff29d2a",
+  "command": "./mvnw clean verify",
+  "build": "SUCCESS",
+  "duration": "05:14 min",
+  "verification_directory": "/tmp/argos-t35-verify-xlreutgr",
+  "build_inputs_match_workspace": true,
+  "build_inputs_sha256": "85927e397ef2491e957ab59f2c8e4b72fcefc8023e2e37f67ce5067bda82afa8",
+  "surefire": {
+    "tests": 954,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "br.edu.argos.ArgosApplicationTest",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.architecture.ApplicationModulesTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.audit.AuditIntegrationTest",
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.auth.security.oidc.ResilientJwksRestTemplateTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.auth.security.signing.ApiSigningKeyTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.config.ApiErrorHandlingTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.config.ResilienceConfigurationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.config.SessionAccessTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.contract.ContractCollectionSnapshotsTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.contract.ContractNamingTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.contract.ContractValidationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.contract.OpenApiDocumentTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.EventBatchApiIntegrationTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.EventBrokerOutageIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.RabbitDefinitionsCopyTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.domain.BlacklistTest",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.domain.ClientEventTypesTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.domain.OccurrenceWindowTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.domain.exceptions.MonitoringExceptionsSerializationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.domain.integrity.ChainVerificationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.domain.integrity.EventChainHmacTest",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.domain.integrity.EventHmacVectorTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.messaging.EventBatchMessagesTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.messaging.RabbitEventBatchPublisherTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.messaging.RetryDelaysTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.monitoring.usecases.SequenceGapWatchTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.ComputerSwitchIntegrationTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.HeartbeatApiIntegrationTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.ParticipationApiIntegrationTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.config.HmacSecretConfigurationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.domain.HmacKeyDerivationTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.domain.OpenConnectionsTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.domain.ParticipationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.domain.PresenceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.participation.domain.WindowsUserTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.persistence.PostgreSQLDerConstraintsTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.persistence.PostgreSQLMigrationIntegrationTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.persistence.ReportDataApiIntegrationTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.persistence.ReportGenerationReservationsIntegrationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.persistence.ReportReservationHttpIntegrationTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.presets.PresetsApiIntegrationTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.presets.domain.PresetTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.presets.http.dto.FreeItemValueTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.presets.http.dto.PresetDtoCollectionsTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.realtime.RealtimeApiIntegrationTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.realtime.http.stream.SubscriptionTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.realtime.listeners.DashboardEventListenerTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.realtime.usecases.SessionLanesTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.ApiAuthorizationMatrixTest",
+      "tests": 510,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.CurrentUserTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.IdentityProviderUnavailableTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.IssuerRequiredTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.KeycloakResilienceHttpTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.OutsideLocalProfileTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.ReportReservationWithoutSecretTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.SecurityTestJwtTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.SessionOwnershipFailClosedTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.security.SigningSecretsRequiredTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.sessions.SessionsApiIntegrationTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.sessions.api.CanonicalJsonTest",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.sessions.domain.AccessCodeTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "br.edu.argos.sessions.domain.SessionTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "jacoco_aggregate": {
+    "INSTRUCTION": {
+      "missed": 1226,
+      "covered": 27317
+    },
+    "BRANCH": {
+      "missed": 281,
+      "covered": 1320
+    },
+    "LINE": {
+      "missed": 220,
+      "covered": 5911
+    },
+    "COMPLEXITY": {
+      "missed": 300,
+      "covered": 2093
+    },
+    "METHOD": {
+      "missed": 42,
+      "covered": 1514
+    },
+    "CLASS": {
+      "missed": 15,
+      "covered": 467
+    }
+  },
+  "spotbugs": [
+    {
+      "module": "application",
+      "bugs": 0
+    },
+    {
+      "module": "audit",
+      "bugs": 0
+    },
+    {
+      "module": "auth",
+      "bugs": 0
+    },
+    {
+      "module": "evidence",
+      "bugs": 0
+    },
+    {
+      "module": "monitoring",
+      "bugs": 0
+    },
+    {
+      "module": "participation",
+      "bugs": 0
+    },
+    {
+      "module": "presets",
+      "bugs": 0
+    },
+    {
+      "module": "realtime",
+      "bugs": 0
+    },
+    {
+      "module": "reports",
+      "bugs": 0
+    },
+    {
+      "module": "sessions",
+      "bugs": 0
+    }
+  ],
+  "manual_insomnia": "A EXECUTAR",
+  "remote_ci": "NAO EXECUTADO",
+  "human_review": "PENDENTE",
+  "minio_http": "BLOCKED: adapter ausente; pendencia aceita pelo responsavel",
+  "artifacts_directory": "application/target/t35-verified",
+  "coverage_directory": "application/target/site/jacoco-aggregate",
+  "ci_required_artifacts": "PASS",
+  "dependency_tree": "PASS: versoes resolvidas sem conflito; sem Boot 3, SDK MinIO ou mecanismos extras",
+  "diff_check": "PASS",
+  "binder_probe": "PASS: bibliotecas extraidas do JAR validado; registro sintetico, sem consulta externa",
+  "prometheus_families": [
+    {
+      "name": "argos_alerts_generated_total",
+      "type": "counter"
+    },
+    {
+      "name": "argos_batches_rejected_total",
+      "type": "counter"
+    },
+    {
+      "name": "argos_events_accepted_total",
+      "type": "counter"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_buffered_calls",
+      "type": "gauge"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_calls_seconds",
+      "type": "summary"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_calls_seconds_max",
+      "type": "gauge"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_failure_rate",
+      "type": "gauge"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_not_permitted_calls_total",
+      "type": "counter"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_slow_call_rate",
+      "type": "gauge"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_slow_calls",
+      "type": "gauge"
+    },
+    {
+      "name": "resilience4j_circuitbreaker_state",
+      "type": "gauge"
+    },
+    {
+      "name": "resilience4j_retry_calls_total",
+      "type": "counter"
+    }
+  ]
+}

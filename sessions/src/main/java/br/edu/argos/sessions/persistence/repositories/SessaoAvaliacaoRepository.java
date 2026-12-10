@@ -4,6 +4,7 @@ import br.edu.argos.sessions.persistence.entities.SessaoAvaliacao;
 import br.edu.argos.sessions.persistence.entities.StatusSessaoAvaliacao;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,19 @@ import org.springframework.data.repository.query.Param;
 
 public interface SessaoAvaliacaoRepository
     extends JpaRepository<SessaoAvaliacao, UUID>, JpaSpecificationExecutor<SessaoAvaliacao> {
+
+  @Query(
+      "select s.id from SessaoAvaliacao s where locate(lower(:title), lower(s.tituloAvaliacao)) > 0")
+  List<UUID> findIdsByTitle(@Param("title") String title);
+
+  interface Title {
+    UUID getId();
+
+    String getTitle();
+  }
+
+  @Query("select s.id as id, s.tituloAvaliacao as title from SessaoAvaliacao s where s.id in :ids")
+  List<Title> findTitlesByIds(@Param("ids") Collection<UUID> ids);
 
   /** {@code SELECT … FOR UPDATE}: bloqueia a linha até o fim da transação. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)

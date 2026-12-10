@@ -2,6 +2,7 @@ package br.edu.argos.auth.persistence.repositories;
 
 import br.edu.argos.auth.persistence.entities.Usuario;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,9 @@ import org.springframework.data.repository.query.Param;
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
   Optional<Usuario> findByIdentitySubject(String identitySubject);
+
+  @Query("select u.id from Usuario u where locate(lower(:name), lower(u.nomeCompleto)) > 0")
+  List<UUID> findIdsByName(@Param("name") String name);
 
   /**
    * Registra o usuário quando nenhuma unicidade de {@code Usuarios} é violada. Duas requisições

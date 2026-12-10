@@ -72,7 +72,7 @@
     },
     "/api/v1/audit" : {
       "get" : {
-        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros exatos combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
+        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
         "operationId" : "listAudit",
         "parameters" : [ {
           "description" : "Filtra pela sessão.",
@@ -91,6 +91,26 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "description" : "Trecho literal do título da sessão, sem distinção de caixa.",
+          "in" : "query",
+          "name" : "session_title",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Trecho literal do nome do autor, sem distinção de caixa.",
+          "in" : "query",
+          "name" : "user_name",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
           }
         }, {
           "description" : "Filtra pela ação.",
@@ -4543,11 +4563,26 @@
             "format" : "uuid",
             "example" : "ad170000-0000-4000-8000-000000000003"
           },
+          "session_title" : {
+            "type" : "string",
+            "description" : "Título atual da sessão em registros de sessão ou relatório.",
+            "example" : "Prova 2 · Redes I"
+          },
           "user_id" : {
             "type" : "string",
             "description" : "Quem fez a ação.",
             "format" : "uuid",
             "example" : "ad170000-0000-4000-8000-000000000002"
+          },
+          "user_name" : {
+            "type" : "string",
+            "description" : "Nome cadastrado do autor do registro.",
+            "example" : "Docente de demonstração"
+          },
+          "user_registration" : {
+            "type" : "string",
+            "description" : "Matrícula cadastrada do autor do registro.",
+            "example" : "90000001"
           }
         },
         "description" : "Registro da trilha de auditoria (DER: Auditoria; T52)."

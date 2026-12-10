@@ -3,6 +3,7 @@ package br.edu.argos.security;
 import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
 
 import br.edu.argos.auth.api.UserDirectory;
@@ -201,8 +202,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
 
   @BeforeEach
   void examplePresets() {
-    when(audit.find(
-            any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+    when(audit.find(any(), any(), any(), anyInt(), anyInt()))
         .thenReturn(
             org.springframework.data.domain.Page.empty(
                 org.springframework.data.domain.PageRequest.of(0, 50)));

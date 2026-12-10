@@ -1,6 +1,7 @@
 package br.edu.argos.auth.api;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +27,9 @@ public interface UserDirectory {
 
   /** {@code identity_subject} do usuário, para resolver o dono de uma sessão (SPEC-011). */
   Optional<String> findSubject(UUID id);
+
+  /** IDs de usuários cujo nome contém o trecho literal, ignorando maiúsculas e minúsculas. */
+  List<UUID> findIdsByName(String name);
 
   /** Usuários encontrados entre os ids pedidos; os ids inexistentes ficam de fora. */
   Map<UUID, UserSummary> findByIds(Collection<UUID> ids);

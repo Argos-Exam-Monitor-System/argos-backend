@@ -9,6 +9,7 @@ import br.edu.argos.auth.persistence.entities.Usuario;
 import br.edu.argos.auth.persistence.repositories.UsuarioRepository;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -61,6 +62,12 @@ class RegisteredUserDirectory implements UserDirectory {
   @Transactional(readOnly = true)
   public Optional<String> findSubject(UUID id) {
     return usuarios.findById(id).map(Usuario::getIdentitySubject);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<UUID> findIdsByName(String name) {
+    return usuarios.findIdsByName(name);
   }
 
   @Override

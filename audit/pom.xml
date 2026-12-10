@@ -14,6 +14,10 @@
   <dependencies>
     <dependency>
       <groupId>br.edu.argos</groupId>
+      <artifactId>auth</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.argos</groupId>
       <artifactId>reports</artifactId>
     </dependency>
     <!-- Consumo dos eventos públicos de participação e sessão (SPEC-027). -->

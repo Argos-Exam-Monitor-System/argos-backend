@@ -1011,7 +1011,7 @@ a coluna. Cada chamada JDBC usa autocommit.
 ## 12. Registro de implementação e validação
 
 A implementação partiu da SPEC-009 v1.0 com status `APROVADA`. O PDF do DER
-rev. 3 (01/12/2026) e o [DBML oficial versionado](../reference/der-rev3-2026-12-01.dbml)
+rev. 3 (01/12/2026) e o [DBML oficial versionado](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/modelo-de-dados/der-rev3.dbml)
 coincidem na lista de 13 tabelas e de 117 colunas, nos tipos e tamanhos exibidos.
 O DBML detalha as 21 FKs, a nulabilidade, as unicidades e os valores dos 12 enums.
 O modelo não declara defaults de coluna. `usuarios.email` é opcional e único
@@ -1171,7 +1171,7 @@ testes DER, JPA e de arquitetura.
 
 - Issue #9 — T06.
 - ARGOS — DER rev. 3, de 01/12/2026.
-- [DBML oficial da revisão 3](../reference/der-rev3-2026-12-01.dbml).
+- [DBML oficial da revisão 3](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/modelo-de-dados/der-rev3.dbml).
 - Declaração de Escopo.
 - Documento de Requisitos.
 - Arquitetura C4.

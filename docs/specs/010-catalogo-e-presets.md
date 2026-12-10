@@ -351,7 +351,7 @@ professores foram registrados com a matrícula do realm.
 - Declaração de Requisitos (01/12/2026): RF-07 a RF-11, RN-19, RN-20 e seção 9.
 - Plano de Testes v5.6: CT-008 a CT-011, CT-075, CT-076, CT-109, CT-110, DER-010, TRN-20 e
   PD-08.
-- [DBML do DER rev. 3](../reference/der-rev3-2026-12-01.dbml).
+- [DBML do DER rev. 3](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/modelo-de-dados/der-rev3.dbml).
 - [SPEC-006](006-contrato-da-api-no-swagger.md), [SPEC-007](007-seguranca-jwt-papeis-e-erros.md)
   e [SPEC-009](009-migracao-v2-modelo-relacional.md).
 - [docs/architecture/modules.md](../architecture/modules.md) e

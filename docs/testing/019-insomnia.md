@@ -2,7 +2,7 @@
 
 Use somente contas fictícias do realm `argos-dev`, a sessão de teste criada abaixo e o
 JPEG sintético de `argos-evidence/tests/fixtures/synthetic.jpg`. As rotinas estão
-habilitadas por padrão no profile local. Confira a configuração descrita no [README](../../README.md#rotinas-agendadas-t29).
+habilitadas por padrão no profile local. Confira a configuração descrita no [guia de desenvolvimento](../desenvolvimento.md#rotinas-agendadas).
 
 ## Inicialização
 

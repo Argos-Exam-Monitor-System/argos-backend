@@ -60,7 +60,7 @@ Os critérios originais não foram recuperados. Nenhum CA retrospectivo foi inve
 ## 9. Estratégia de testes
 
 Não há casos ou resultados históricos atribuíveis à issue #1. Consulte
-[o plano de referência](../reference/test-plan.md) após a recuperação da fonte.
+[o plano de referência](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/testes/plano-de-testes.md) após a recuperação da fonte.
 
 ## 10. Plano de implementação
 

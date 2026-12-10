@@ -45,7 +45,7 @@ Cada item de contrato traz a origem:
 - **Revisão de 02/12**: decisão da revisão do Murilo no PR #31, registrada na seção 11.
 
 Os itens PD aparecem em dois registros com a mesma numeração. Nesta spec,
-“PD-xx do repositório” é [pending-decisions.md](../reference/pending-decisions.md), e
+“PD-xx do repositório” é [pending-decisions.md](https://github.com/Argos-Exam-Monitor-System/argos-backend/blob/8633e8564eb8f5993f5f45077b40e25ad6a7e43a/docs/reference/pending-decisions.md) (removido na `0312-Q17`; as decisões vigentes estão no [registro de decisões](https://github.com/Argos-Exam-Monitor-System/argos-infra/blob/develop/docs/project/decisoes.md)), e
 “PD-xx do Plano v5.6” é a seção 15 do Plano de Testes v5.6.
 
 ## 1. Contexto

@@ -1,6 +1,6 @@
 # Módulos e camadas do ARGOS
 
-## Estado desta fundação
+## Estado atual
 
 Há um pai/agregador Maven e dez projetos filhos: `application`, `auth`, `sessions`, `presets`, `participation`, `monitoring`, `evidence`, `realtime`, `audit` e `reports`. Todos executam no mesmo processo; somente `application` produz um JAR Spring Boot executável. Os módulos funcionais são bibliotecas JAR comuns. Têm casos de uso implementados `presets` (T12, [SPEC-010](../specs/010-catalogo-e-presets.md)) `sessions` (T13, [SPEC-011](../specs/011-sessoes-ciclo-de-vida.md); visão da coordenação na T28, [SPEC-023](../specs/023-historico-e-coordenacao.md)), `participation` (T14, [SPEC-013](../specs/013-participacao-ingresso.md); heartbeat e presença na T15, [SPEC-014](../specs/014-heartbeat-blacklist-assinada-e-token-da-prova.md)), `monitoring` (lote de eventos, fila e alertas, T20, [SPEC-015](../specs/015-eventos-recepcao-fila-e-alertas.md); era `events` até a T20), `reports` (dados internos dos relatórios, T51, [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md); pedido, estado e download, T27, [SPEC-022](../specs/022-relatorios-na-api.md)), `realtime` (stream SSE por sessão, consulta de eventos e alerta analisado, T21, [SPEC-018](../specs/018-sse-por-sessao-e-alerta-analisado.md)), `audit` (T52, [SPEC-027](../specs/027-modulo-auditoria.md)) e, em parte, `auth` (assinatura ES256 da API e JWKS, T15).
 
@@ -20,7 +20,7 @@ Os limites funcionais são reconhecidos por packages anotados, mesmo estando em 
 
 Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout; não representam funcionalidades.
 
-## Responsabilidades futuras dos módulos funcionais
+## Responsabilidades dos módulos funcionais
 
 | Módulo | Responsabilidades | Limites |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Os `.gitkeep` preservam apenas os diretórios mínimos acordados em um checkout;
 | `realtime` | Atualizações da dashboard (T21): `GET /sessions/{id}/stream` com `SseEmitter` (mensagens `participante`, `evento`, `alerta`, `sessao` e, desde a T27, `relatorio`; comentário `: connected` ao abrir e `: keep-alive` a cada 15 s; fim no `exp` do token), `GET /sessions/{id}/events` e `POST /events/{id}/reviewed`, e a porta de dono do recurso EVENT. Ouve os eventos internos de `sessions`, `participation`, `monitoring` e `reports` e entrega depois do commit, em ordem por sessão, numa fila limitada por inscrição. As inscrições ficam em memória (uma instância da API, Q-06). | Sem reenvio (`Last-Event-ID` é ignorado): a dashboard recarrega pelas consultas. Sem WebSocket ou broker externo. |
 | `reports` | Compor os dados internos do relatório geral e individual pelas APIs nomeadas dos donos, conforme a [SPEC-016](../specs/016-rotas-internas-dados-relatorio.md). Desde a T27 ([SPEC-022](../specs/022-relatorios-na-api.md)): `POST` e `GET /sessions/{id}/reports`, `GET /reports/{id}` e `/download`, a tabela `relatorios`, a publicação em `api.relatorios.gerar` com confirmação e reenvio pelo registro de publicações, o consumo de `api.relatorios.concluidos` com a conferência do recibo da reserva, a leitura do PDF no MinIO e a porta de dono do recurso REPORT. Publica `RelatorioSolicitado` e `RelatorioAtualizado` em `reports :: api`. | A geração do PDF é do Serviço de Relatórios (argos-report). A reserva de geração e suas rotas internas continuam em `application` (`0612-reservas`); `reports` só lê a tabela. |
 
-O monitoramento só poderá ocorrer em uma sessão iniciada e autorizada. Os futuros fluxos de eventos/evidências devem verificar explicitamente esse contexto.
+O monitoramento só ocorre em uma sessão iniciada e autorizada. Os fluxos de eventos e evidências verificam explicitamente esse contexto.
 
 ## Composição em application
 
@@ -115,6 +115,9 @@ Essa árvore é uma convenção, não uma lista de diretórios ou classes a cria
 Um UseCase não depende de DTOs HTTP, controllers, adapters de infraestrutura nem de entidades JPA/repositories concretos de outro módulo. As operações não são agrupadas em serviços genéricos sem responsabilidade clara. Não se criam módulos compartilhados sem uma necessidade demonstrada.
 
 ### Adequação da T52 à decisão B3
+
+As regras da `B3` (comunicação, dados e camadas) estão registradas na
+[ADR 0003](../adr/0003-comunicacao-entre-modulos.md).
 
 O planejamento do backend (01/12/2026, B3, páginas 6–7; PDF externo disponibilizado em
 05/12) define entidade JPA como modelo, DTOs na borda HTTP e ports para sistemas externos.

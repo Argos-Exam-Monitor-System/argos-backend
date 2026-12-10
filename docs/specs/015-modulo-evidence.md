@@ -397,7 +397,7 @@ houver. Relatos anteriores de T06, T08, T20, T22 e T26 são referências de depe
    MinIO (9000/9001) e Keycloak (8081) (`http://localhost:8081/realms/argos-dev`).
    Conferir saúde, definições e políticas sem recriar filas, buckets, objetos ou volumes.
 2. Executar o backend no host em 8080 com profile `local`, pelo roteiro do
-   [README](../../README.md#compilar-e-executar-localmente). Usar os valores já
+   [README](../../README.md#desenvolvimento). Usar os valores já
    disponíveis no `.env` para `DB_*`, a identidade RabbitMQ da API, o endpoint local
    e as variáveis de leitura do MinIO. Usar as chaves locais existentes quando
    precisar preservar tokens e HMAC em um reinício. Se a configuração habitual for

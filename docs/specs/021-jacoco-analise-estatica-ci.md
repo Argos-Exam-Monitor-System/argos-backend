@@ -734,7 +734,7 @@ Na raiz: `./mvnw clean verify`; abrir
 No GitHub: Actions → CI → execução → Artifacts → jacoco-coverage-report; extrair o ZIP
 inteiro e abrir `application/target/site/jacoco-aggregate/index.html`. Os passos exatos,
 fixture e comandos de branch/commit/PR negativo estão em
-[README — teste negativo](../../README.md#teste-negativo-controlado-do-spotbugs).
+[teste negativo do SpotBugs](../quality/spotbugs-teste-negativo.md).
 As instruções remotas são para execução manual posterior, não foram executadas aqui.
 
 Commit sugerido: `feat: integrar JaCoCo e SpotBugs ao CI`.

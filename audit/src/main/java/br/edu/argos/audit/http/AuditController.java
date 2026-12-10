@@ -75,7 +75,7 @@ class AuditController {
       summary = "Consultar a trilha de auditoria",
       description =
           "Quem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. "
-              + "Filtros exatos combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
+              + "Filtros combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
       extensions =
           @Extension(
               properties =
@@ -92,6 +92,18 @@ class AuditController {
       @Parameter(description = "Filtra pelo usuário.")
           @RequestParam(name = "user_id", required = false)
           UUID userId,
+      @Parameter(
+              description =
+                  "Filtra por trecho do título da sessão, sem diferenciar maiúsculas e minúsculas.")
+          @RequestParam(name = "session_title", required = false)
+          @Size(max = 200)
+          String sessionTitle,
+      @Parameter(
+              description =
+                  "Filtra por trecho do nome do autor, sem diferenciar maiúsculas e minúsculas.")
+          @RequestParam(name = "user_name", required = false)
+          @Size(max = 150)
+          String userName,
       @Parameter(description = "Filtra pela ação.")
           @RequestParam(required = false)
           @Size(min = 1, max = 80)
@@ -121,7 +133,10 @@ class AuditController {
       throw invalid("page", "deslocamento de página muito grande");
     }
     var result =
-        listAudit.execute(new AuditFilter(sessionId, userId, action, from, to), page, size);
+        listAudit.execute(
+            new AuditFilter(sessionId, userId, sessionTitle, userName, action, from, to),
+            page,
+            size);
     return new Page<>(
         result.getContent().stream()
             .map(

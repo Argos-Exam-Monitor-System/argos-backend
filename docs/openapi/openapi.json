@@ -72,7 +72,7 @@
     },
     "/api/v1/audit" : {
       "get" : {
-        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros exatos combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
+        "description" : "**Papéis:** coordenador.\n\nQuem, o quê, quando e em qual sessão (T52, RNF-10). Só a coordenação. Filtros combinados por AND; período inclusivo. Ordem occurred_at DESC, id DESC.",
         "operationId" : "listAudit",
         "parameters" : [ {
           "description" : "Filtra pela sessão.",
@@ -91,6 +91,26 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "description" : "Filtra por trecho do título da sessão, sem diferenciar maiúsculas e minúsculas.",
+          "in" : "query",
+          "name" : "session_title",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Filtra por trecho do nome do autor, sem diferenciar maiúsculas e minúsculas.",
+          "in" : "query",
+          "name" : "user_name",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
           }
         }, {
           "description" : "Filtra pela ação.",
@@ -671,6 +691,16 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "description" : "Filtra por trecho do nome do professor, sem diferenciar maiúsculas e minúsculas.",
+          "in" : "query",
+          "name" : "teacher_name",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
           }
         }, {
           "description" : "Filtra pela turma: igualdade sem diferenciar maiúsculas e minúsculas e sem os espaços das pontas. Vazio não filtra.",

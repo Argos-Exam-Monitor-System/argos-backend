@@ -463,6 +463,15 @@ class AuditIntegrationTest {
     awaitCount(other.session(), 1);
     assertTotal("session_id=" + f.session(), 3);
     assertTotal("user_id=" + f.author(), 3);
+    var byName =
+        query(
+            "session_id="
+                + f.session()
+                + "&session_title=%20DITORIA%20&user_name=U%C3%81RIO&size=1");
+    assertThat(byName.path("items")).hasSize(1);
+    assertThat(byName.path("total_items").asLong()).isEqualTo(3);
+    assertTotal("session_id=" + f.session() + "&session_title=%25", 0);
+    assertTotal("session_id=" + f.session() + "&user_name=outro", 0);
     var byAction = query("action=participation.rejected");
     assertThat(byAction.path("items")).isNotEmpty();
     for (var entry : byAction.path("items")) {

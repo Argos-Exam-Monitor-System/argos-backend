@@ -123,6 +123,10 @@ class HistoryAndCoordinationIntegrationTest {
     var teacherA = teacherOf(all, a1.id());
     var teacherB = teacherOf(all, b1.id());
     assertThat(teacherA).isNotEqualTo(teacherB);
+    var byName = coordination(since + "&teacher_name=%20FESSOR%20b%20&size=1");
+    assertThat(ids(byName)).containsExactly(b1.id());
+    assertThat(byName.path("total_items").asLong()).isEqualTo(1);
+    assertThat(ids(coordination(since + "&teacher_name=%25"))).isEmpty();
     assertThat(ids(coordination(since + "&teacher_id=" + teacherB))).containsExactly(b1.id());
     assertThat(ids(coordination(since + "&teacher_id=" + teacherA)))
         .containsExactly(a2.id(), a1.id());

@@ -3,10 +3,11 @@ package br.edu.argos.audit.persistence;
 import br.edu.argos.audit.persistence.entities.Auditoria;
 import br.edu.argos.audit.usecases.AuditFilter;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
+import java.util.UUID;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -42,7 +43,7 @@ public class AuditRepository {
   }
 
   public Page<Auditoria> find(AuditFilter filter, int page, int size) {
-    var builder = entityManager.getCriteriaBuilder();
+    var builder = (HibernateCriteriaBuilder) entityManager.getCriteriaBuilder();
     var query = builder.createQuery(Auditoria.class);
     var root = query.from(Auditoria.class);
     query.where(predicates(builder, root, filter));
@@ -61,13 +62,33 @@ public class AuditRepository {
   }
 
   private static Predicate[] predicates(
-      CriteriaBuilder builder, Root<Auditoria> root, AuditFilter f) {
+      HibernateCriteriaBuilder builder, Root<Auditoria> root, AuditFilter f) {
     var predicates = new ArrayList<Predicate>();
     if (f.sessionId() != null) {
       predicates.add(builder.equal(root.get("sessaoId"), f.sessionId()));
     }
     if (f.userId() != null) {
       predicates.add(builder.equal(root.get("usuarioId"), f.userId()));
+    }
+    if (f.sessionTitle() != null) {
+      predicates.add(
+          builder.gt(
+              builder.sql(
+                  "strpos((select lower(s.titulo_avaliacao) from sessoes_avaliacao s where s.id = ?), lower(?))",
+                  Integer.class,
+                  root.<UUID>get("sessaoId"),
+                  builder.literal(f.sessionTitle())),
+              0));
+    }
+    if (f.userName() != null) {
+      predicates.add(
+          builder.gt(
+              builder.sql(
+                  "strpos((select lower(u.nome_completo) from usuarios u where u.id = ?), lower(?))",
+                  Integer.class,
+                  root.<UUID>get("usuarioId"),
+                  builder.literal(f.userName())),
+              0));
     }
     if (f.action() != null) {
       predicates.add(builder.equal(root.get("acao"), f.action()));

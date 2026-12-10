@@ -63,6 +63,12 @@ class CoordinationController {
           UUID teacherId,
       @Parameter(
               description =
+                  "Filtra por trecho do nome do professor, sem diferenciar maiúsculas e minúsculas.")
+          @RequestParam(name = "teacher_name", required = false)
+          @Size(max = 150)
+          String teacherName,
+      @Parameter(
+              description =
                   "Filtra pela turma: igualdade sem diferenciar maiúsculas e minúsculas e sem os"
                       + " espaços das pontas. Vazio não filtra.")
           @RequestParam(name = "class_group", required = false)
@@ -92,7 +98,8 @@ class CoordinationController {
       throw SessionProblems.periodEndsBeforeStart();
     }
     var filter =
-        new SessionFilter(teacherId, classGroup, from, to, SessionHttpMapper.toStatus(status));
+        new SessionFilter(
+            teacherId, teacherName, classGroup, from, to, SessionHttpMapper.toStatus(status));
     return SessionHttpMapper.toPage(listAllSessions.execute(filter, page, size));
   }
 }

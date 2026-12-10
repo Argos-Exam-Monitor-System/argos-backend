@@ -374,6 +374,12 @@ imutabilidade).
 | Defeitos encontrados | Nenhum no código. No teste, um usuário do Windows com `\` quebrava o JSON montado pelo apoio `MonitoringApi`; trocado por valor sem barra |
 | Limitações | Conteúdo e regra de dono da evidência, EVD-008 e EVD-009: T23 (P-03). NFR-10 só pela API: acesso SQL administrativo e retenção do MinIO fora (P-04). Relatório `ready` gravado por SQL e download não repetido (Q-12). Casos ainda não marcados na issue #23; Propostas a registrar no `decisoes.md` do argos-infra |
 
+### Filtro por nome do professor
+
+`teacher_name` busca por trecho literal do nome cadastrado, sem diferenciar maiúsculas e minúsculas. O limite é de 150 caracteres. Um valor em branco é tratado como filtro ausente. O filtro é combinado com os demais antes da paginação e mantém o parâmetro `teacher_id` disponível.
+
+Validação dos filtros por texto. O comando `mvnw.cmd -pl application -am test -Dtest=OpenApiDocumentTest,AuditIntegrationTest,HistoryAndCoordinationIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false -Dargos.openapi.update=true` regenerou o OpenAPI e passou com 44 testes, incluindo consultas paginadas no PostgreSQL. Em `mvnw.cmd -B clean verify`, os testes de auditoria, coordenação e OpenAPI passaram novamente. A suíte completa executou 994 testes e terminou com duas falhas de hash em arquivos do checkout com finais CRLF e um erro de provisionamento do leitor S3 no Docker Desktop.
+
 ## 13. Definition of Done
 
 - [x] Escopo implementado sem alterações fora da issue.

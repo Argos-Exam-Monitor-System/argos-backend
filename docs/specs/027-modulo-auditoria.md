@@ -1072,6 +1072,12 @@ Descrição sugerida:
 > Testcontainers, Flyway real, autorização, rollback, recuperação do registry e arquitetura.
 > B3/B9 conferidas. Pendências: produtor de relatório, Insomnia, NFR-10 integral e CI remoto.
 
+### Filtros por título e nome
+
+`session_title` (até 200 caracteres) e `user_name` (até 150) buscam por trecho literal do título da sessão e do nome cadastrado do autor, respectivamente, sem diferenciar maiúsculas e minúsculas. Um valor em branco é tratado como filtro ausente. A consulta combina os filtros antes da paginação e mantém os parâmetros por ID. Um registro sem sessão ou autor associado não corresponde ao respectivo filtro por texto.
+
+Validação dos filtros por texto. O comando `mvnw.cmd -pl application -am test -Dtest=OpenApiDocumentTest,AuditIntegrationTest,HistoryAndCoordinationIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false -Dargos.openapi.update=true` regenerou o OpenAPI e passou com 44 testes, incluindo consultas paginadas no PostgreSQL. Em `mvnw.cmd -B clean verify`, os testes de auditoria, coordenação e OpenAPI passaram novamente. A suíte completa executou 994 testes e terminou com duas falhas de hash em arquivos do checkout com finais CRLF e um erro de provisionamento do leitor S3 no Docker Desktop.
+
 ## 13. Definition of Done
 
 - [x] Módulo audit implementado.

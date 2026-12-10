@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -147,6 +148,17 @@ class JpaSessionStore implements SessionStore {
       var predicates = new ArrayList<Predicate>();
       if (filter.teacherId() != null) {
         predicates.add(builder.equal(root.get("professorId"), filter.teacherId()));
+      }
+      if (filter.teacherName() != null) {
+        var hibernate = (HibernateCriteriaBuilder) builder;
+        predicates.add(
+            hibernate.gt(
+                hibernate.sql(
+                    "strpos((select lower(u.nome_completo) from usuarios u where u.id = ?), lower(?))",
+                    Integer.class,
+                    root.<UUID>get("professorId"),
+                    hibernate.literal(filter.teacherName())),
+                0));
       }
       if (filter.classGroup() != null) {
         predicates.add(

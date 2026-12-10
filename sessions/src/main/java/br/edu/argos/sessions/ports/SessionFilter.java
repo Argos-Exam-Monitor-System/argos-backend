@@ -9,6 +9,7 @@ import java.util.UUID;
  * somam (Q-05).
  *
  * @param teacherId professor responsável (Q-01)
+ * @param teacherName trecho do nome do professor responsável
  * @param classGroup turma, comparada sem diferenciar maiúsculas e sem os espaços das pontas (Q-02)
  * @param createdFrom início do período pela data de criação, inclusivo (P-02, Q-03)
  * @param createdTo fim do período pela data de criação, exclusivo (P-02, Q-03)
@@ -16,12 +17,14 @@ import java.util.UUID;
  */
 public record SessionFilter(
     UUID teacherId,
+    String teacherName,
     String classGroup,
     Instant createdFrom,
     Instant createdTo,
     SessionStatus status) {
 
   public SessionFilter {
+    teacherName = teacherName == null || teacherName.isBlank() ? null : teacherName.strip();
     classGroup = classGroup == null || classGroup.isBlank() ? null : classGroup.strip();
   }
 }

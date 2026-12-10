@@ -981,8 +981,8 @@ segredos. Utilize usuários/dados sintéticos de laboratório.
 8. Como professor, `POST /api/v1/sessions/{{session_id}}/end`: 200.
 9. Como coordenador, após processamento assíncrono, consultar
    `GET {{base_url}}/api/v1/audit?session_id={{session_id}}`: 200, ações, autores e horários
-   das operações, incluindo a recusa anterior e os dois pedidos. Se executou leave, seis linhas;
-   sem leave, cinco. Evitar outras chamadas de ingresso para manter a contagem prevista.
+   das operações, incluindo a criação, a recusa anterior e os dois pedidos. Com saída voluntária
+   são sete linhas. Sem a saída voluntária são seis. Evite ingressos extras para manter a contagem.
 10. Exercitar filtros: `&user_id={{professor_id_interno}}&action=participation.approved`,
     `&from=<UTC>&to=<UTC>`, `&page=0&size=1`. Esperado: interseção correta, janela inclusiva
     e ordem decrescente determinística. `size=201`, UUID inválido ou from > to: 400 + errors.
@@ -990,8 +990,9 @@ segredos. Utilize usuários/dados sintéticos de laboratório.
 12. Guardar JSON original e o id de uma auditoria. Tentar PATCH, PUT e DELETE em
     `{{base_url}}/api/v1/audit/{{audit_id}}`, inclusive como coordenador; 403. POST na coleção:
     403. Consultar novamente como coordenador: 200, conteúdo idêntico. Não usar SQL de alteração.
-13. Não contabilizar o `POST /sessions/{id}/reports` de exemplo como prova de auditoria:
-    aguardar implementação do produtor T27. O listener já é validado pelos testes transacionais.
+13. Após a comparação, envie `POST /api/v1/sessions/{{session_id}}/reports` com
+    `{"type":"general"}` para verificar também `report.requested`. Espere `202` e filtre esse
+    tipo de ação em uma nova consulta. A verificação da geração do PDF segue o roteiro da T27.
 
 ### SQL somente leitura para conferência
 
@@ -1110,3 +1111,208 @@ A implementação local não representa automaticamente a conclusão integral da
 - https://spring.io/projects/spring-security
 
 Utilizar as referências correspondentes às versões efetivamente instaladas no projeto.
+
+## Revisão da cobertura
+
+Revisão de 10/12/2026, branch `fix/auditoria-eventos-sessao`, a partir de
+`argos-backend@d440750`, `argos-infra@d021f4a` e `argos-dashboard@22114b1`.
+Fontes principais: issue #27, T52 RT-07, B3/B9 do Planejamento do Backend (pp. 6–8),
+T13, T14, T27 e T30. A fonte comum está em `argos-infra/docs/project` após a T43-infra:
+`requisitos/{escopo,requisitos}.md`, `testes/{plano-de-testes,estrategia-de-testes}.md`,
+`arquitetura/{README.md,c4.drawio}`, `modelo-de-dados/der-rev3.dbml`,
+`decisoes.md` e `contratos/{README,identidade,eventos-e-integridade}.md`.
+A API está em [OpenAPI](../openapi/openapi.json) e os eventos internos estão no
+[catálogo do backend](../contracts/application-events.md).
+
+### Diagnóstico e correção
+
+Na base, `CreateSessionUseCase.execute` salvava a sessão e a versão inicial da
+blacklist e devolvia `CreatedSession`. A resposta HTTP `SessionCreated` é um DTO.
+O caso de uso terminava sem publicar um evento de aplicação. Consequentemente, não
+havia publicação para o Modulith entregar a `AuditListeners`. A busca da API já
+aceitava uma ação textual e a dashboard podia renderizar seu código, mas o rótulo
+e a opção do filtro dependiam do catálogo da dashboard. A reprodução HTTP no
+PostgreSQL mostrou `201` e zero linhas de auditoria para cada papel.
+
+O caso de uso agora publica `sessions.api.SessaoCriada` na transação de criação.
+O novo ouvinte `AuditListeners.on(SessaoCriada)` grava `session.created` após o
+commit, em nova transação. A PK da linha vem do UUID de evento criado na origem e
+serializado no registry. Reentregar o mesmo evento faz o `ON CONFLICT (id) DO
+NOTHING` já existente preservar a linha original, inclusive o horário. O operador
+continua sendo o UUID interno resolvido pelo backend. A sessão é simultaneamente
+o recurso e a referência do registro. `ocorrido_em` recebe `Session.createdAt` e
+`detalhes` recebe `{}`. Título, nome e matrícula textual são resolvidos na leitura
+pelos diretórios existentes, como no encerramento. A dashboard exibe **Sessão
+criada** e usa `session.created` no filtro. O envelope, a ordenação decrescente
+por data e id e a autorização da coordenação continuam valendo.
+
+### Matriz
+
+`on` designa a sobrecarga de `AuditListeners` para o evento indicado. Nas linhas
+com API, a consulta é `GET /api/v1/audit`, restrita à coordenação. `AuditIT`
+designa `AuditIntegrationTest`. A classificação para operações fora do catálogo
+se refere à trilha institucional. O requisito de negócio consta quando existe.
+
+| Operação | Fonte | Evento de aplicação | Ouvinte | Ação / entidade | Autor | Recurso | API e dashboard | Evidência automatizada | Situação |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Criar sessão | RF-11, CT-012, RN-23, autorização desta correção | `SessaoCriada` | `on` | `session.created` / `session` | Usuário autenticado, professor ou coordenador | Sessão | GET e Sessão criada, com filtro | AuditIT HTTP, rollback, reentrega, recuperação. Vitest tela e filtro | IMPLEMENTADA E FUNCIONAL após a correção. Na base, PREVISTA, MAS NÃO IMPLEMENTADA para a trilha |
+| Iniciar sessão | RF-13, CT-016 | `SessaoIniciada` | — | — | — | Sessão | Fora da trilha | `SessionsApiIntegrationTest` do negócio | NÃO PREVISTA NOS REQUISITOS da trilha |
+| Finalizar sessão manualmente | T52 RT-07, RF-15, CT-018 | `SessaoEncerrada` | `on` | `session.ended` / `session` | Usuário que encerrou | Sessão | GET e Sessão finalizada | AuditIT HTTP. CT-018 no teste de sessões | IMPLEMENTADA E FUNCIONAL |
+| Finalizar automaticamente | T52 RT-07, RF-15, CT-019 | `SessaoEncerrada` | `on` | `session.ended` / `session`, `closure=deadline` | Nulo, origem automática | Sessão | GET e Sessão finalizada | AuditIT com horário-limite original | IMPLEMENTADA E FUNCIONAL |
+| Cancelar sessão antes do início | SPEC-011 Q-06, CT-018, T52 RT-07 (encerramento) | `SessaoEncerrada` pelo mesmo POST /end | `on` | `session.ended` / `session`, `closure=teacher` | Usuário que cancelou | Sessão | GET e Sessão finalizada | AuditIT encerra sessão ainda criada. Teste de sessões cobre cancelamento | IMPLEMENTADA E FUNCIONAL pelo registro de encerramento |
+| Alterar horário-limite | RF-14, CT-017 | `HorarioLimiteAlterado` | — | — | — | Sessão | Fora da trilha | `SessionsApiIntegrationTest` do negócio | NÃO PREVISTA NOS REQUISITOS da trilha |
+| Solicitar ingresso ou reabrir após recusa | T52 RT-07, T14, PT-PD-09, CT-108 | `IngressoSolicitado` | `on` | `participation.requested` / `participation` | Participante autenticado | Participação, sessão e conexão | GET e Ingresso solicitado | AuditIT HTTP com reabertura | IMPLEMENTADA E FUNCIONAL |
+| Aprovar participação | T52 RT-07, T14 | `ParticipanteAprovado` | `on` | `participation.approved` / `participation` | Usuário que aprovou | Participação, sessão e conexão | GET e Participação aprovada | AuditIT HTTP, rollback, reentrega e recuperação | IMPLEMENTADA E FUNCIONAL |
+| Recusar participação | T52 RT-07, PT-PD-09, CT-108 | `ParticipanteRecusado` | `on` | `participation.rejected` / `participation` | Usuário que recusou | Participação, sessão e conexão | GET e Participação recusada | AuditIT HTTP verifica a recusa anterior após reabertura | IMPLEMENTADA E FUNCIONAL |
+| Saída voluntária | Catálogo T52, SPEC-013 §7.6, PT-PD-05 | `ParticipanteSaiu` | `on` | `participation.left` / `participation` | Participante autenticado | Participação, sessão e conexão | GET e Saída voluntária | AuditIT HTTP | IMPLEMENTADA E FUNCIONAL |
+| Remover ou revogar participação já aprovada por ação de terceiro | T14, que define recusa, saída e encerramento | — | — | — | — | Participação | Fora da trilha | — | NÃO PREVISTA NOS REQUISITOS como operação autônoma |
+| Solicitar relatório geral ou individual | T52 RT-07, T27, RF-45/46 | `RelatorioSolicitado` | `on` | `report.requested` / `report` | Solicitante autenticado | Relatório, sessão e participação quando aplicável | GET e Relatório solicitado | AuditIT HTTP para pedido geral e integração dos dois tipos de evento | IMPLEMENTADA E FUNCIONAL |
+| Acompanhar geração, baixar PDF ou visualizar evidência | T23/T27/T30 | `RelatorioAtualizado` para o estado do relatório | — | — | — | Relatório ou evidência | Fora da trilha | Specs T23/T27 validam os fluxos próprios | NÃO PREVISTA NOS REQUISITOS da trilha |
+| Criar, editar, copiar ou excluir preset e alterar blacklist da sessão antes do início | RF-08/10, PT-PD-08, RN-19, T12/T13 | — | — | — | — | Preset ou versão da blacklist | Fora da trilha | Specs T12/T13 e testes de negócio | NÃO PREVISTA NOS REQUISITOS da trilha |
+| Alterar papéis, permissões ou configurações administrativas | RN-23 e contrato de identidade | — no backend | — | — | — | Usuário ou configuração | Fora da trilha ARGOS. Configuração do log administrativo do Keycloak em produção NÃO VERIFICADA | — | NÃO PREVISTA NOS REQUISITOS da trilha |
+| Regenerar código de ingresso | RF-12, T13 | `CodigoRegenerado` | — | — | — | Sessão | Fora da trilha | `SessionsApiIntegrationTest` do negócio | NÃO PREVISTA NOS REQUISITOS da trilha |
+
+A tabela `auditoria` é o histórico de ações institucionais. O catálogo de
+monitoramento documenta eventos de computadores e do servidor, tratados em
+`monitoring` e no histórico da sessão. O Prometheus mede saúde e desempenho.
+A revisão não encontrou outra ausência em operações explicitamente exigidas
+no catálogo da T52. Os filtros continuam cumulativos. Os testes de recuperação
+invocam `IncompleteEventPublications` e usam o evento serializado real. O registry
+mantém a entrega falha. O módulo audit não tem um agendador próprio de reenvio
+automático.
+
+### Registro de implementação e validação da revisão
+
+- **Reprodução:** `AuditIntegrationTest#sessionCreationAuditsTheAuthenticatedAuthorAndIsQueryable+rejectedSessionRequestsLeaveNoCreationAuditOrPublication` na base, com PostgreSQL 16.6 e tokens sintéticos assinados. Três execuções: uma passou (requisições rejeitadas) e duas terminaram com zero linhas depois do `201`, quando esperavam uma. Os nomes e matrículas foram conferidos na consulta após a correção. O teste de coordenador usa matrícula sintética com zeros à esquerda.
+- **Backend:** 571 testes passaram. AuditIntegrationTest (34), SessionsApiIntegrationTest (15), ApplicationModulesTest (2), ApiAuthorizationMatrixTest (510) e OpenApiDocumentTest (10). Spotless e Checkstyle passaram no mesmo reactor. Os testes usaram um PostgreSQL descartável compartilhado, com a fila de relatórios substituída no teste de auditoria. Validação de NFR-10, CT-012, CT-018/019, CT-108, filtros, autor, RBAC, rejeições, rollback e reentrega para o resumo T42. O teste HTTP de ingresso até o pedido de relatório é `realEnrollmentRejectionReopeningApprovalLeaveSessionEndAndReportRequestAreAudited`.
+- **Dashboard:** três testes focados da trilha passaram. `npm run build`, `npm run lint` e `npm run format:check` passaram. O Vite reportou um chunk maior que 500 kB. O teste cobre o resumo, o rótulo, o filtro, a apresentação do autor, matrícula, título e horário, a expansão e o acesso restrito.
+- **Roteiro local:** a configuração Compose de PostgreSQL e Keycloak foi validada. O Maven gerou o JAR executável com os testes já executados em comando separado. A coleção Insomnia é JSON válido, os dez scripts passaram na verificação de sintaxe e a etapa 09 salvou a resposta simulada com sete registros.
+- **Limites:** suites completas, mutação e homologação ponta a ponta em navegador com Keycloak e Insomnia ficam para a revisão. Esta rodada verificou a integração da auditoria com o pedido de relatório, com o transporte AMQP substituído. O mínimo observado nas amostras durante os comandos Maven foi 1,3 GiB de memória disponível.
+
+```bash
+# argos-backend
+MAVEN_OPTS=-Xmx256m ./mvnw -o -B -pl sessions,audit,application spotless:apply
+MAVEN_OPTS=-Xmx256m ./mvnw -o -B -pl application -am \
+  -Dtest=AuditIntegrationTest,SessionsApiIntegrationTest,ApplicationModulesTest,ApiAuthorizationMatrixTest,OpenApiDocumentTest \
+  -Dsurefire.failIfNoSpecifiedTests=false '-DargLine=-Xmx416m -XX:ActiveProcessorCount=2' test
+MAVEN_OPTS=-Xmx256m ./mvnw -o -B -pl application -am -DskipTests package
+
+# argos-dashboard
+npm test -- src/routes/index.test.tsx -t 'auditoria|quatro registros' --maxWorkers=1
+npm run build
+npm run lint
+npm run format:check
+```
+
+### Homologação local
+
+Em terminais separados, a partir dos repositórios indicados, use o Compose e o
+`.env` que já pertencem ao ambiente local.
+
+```bash
+# argos-infra
+docker compose up -d --wait postgres keycloak
+```
+
+```bash
+# argos-backend
+set -a
+source ../argos-infra/.env
+set +a
+export DB_HOST=127.0.0.1 DB_PORT="$POSTGRES_PORT" DB_NAME="$POSTGRES_DB"
+export DB_USERNAME="$POSTGRES_USER" DB_PASSWORD="$POSTGRES_PASSWORD"
+export KEYCLOAK_ISSUER_URI=http://localhost:8081/realms/argos-dev
+./mvnw -B -pl application -am -DskipTests package
+java -jar application/target/application-0.0.1-SNAPSHOT.jar \
+  --spring.profiles.active=local --spring.rabbitmq.listener.simple.auto-startup=false
+```
+
+```bash
+# argos-dashboard, com as dependências instaladas
+VITE_DATA_SOURCE=api VITE_API_BASE_URL=http://localhost:8080 \
+  VITE_KEYCLOAK_URL=http://localhost:8081 VITE_KEYCLOAK_REALM=argos-dev \
+  VITE_KEYCLOAK_CLIENT_ID=argos-dashboard npm run dev
+```
+
+1. Em `http://localhost:5173/sessoes`, entre como `professor-a`, matrícula fictícia
+   `90000001`. Use a senha local da conta fictícia do realm.
+2. Crie a sessão **Auditoria de criação — teste**, turma **TESTE**, com um preset
+   existente e um horário-limite aproximadamente uma hora à frente. Guarde o UUID
+   da resposta `POST /api/v1/sessions` ou da URL da sala.
+3. Em outra sessão de navegador, entre como `coordenador`, matrícula fictícia
+   `90000003`. Abra `http://localhost:5173/coordenacao/auditoria`. Filtre pelo
+   título e pela ação **Sessão criada**. Confira o título, o professor, a
+   matrícula, o horário e o código expandido `session.created`.
+4. Na sessão do professor, inicie a sessão na sala de espera e clique em **Finalizar
+   sessão** na tela ao vivo. Confirme na janela de finalização.
+5. Na coordenação, limpe o filtro de ação e reenvie o filtro de título para conferir
+   **Sessão finalizada** acima de **Sessão criada**. A auditoria é assíncrona.
+   Se necessário, repita a consulta mantendo a mesma sessão de teste.
+
+No [Insomnia](../testing/027-auditoria-insomnia.md), obtenha o access token de
+`coordenador` com Authorization Code e PKCE no client `argos-dashboard`, no realm
+`argos-dev`. Envie **GET** com autenticação Bearer para:
+
+```text
+http://localhost:8080/api/v1/audit?session_id=<UUID>&action=session.created
+```
+
+Confira `user_id`, `user_name`, `user_registration`, `session_title`, `entity_id`
+e `occurred_at`. Remova o parâmetro `action` para conferir as duas ações da sessão.
+O token de `professor-a` deve receber `403` nesse GET.
+
+Se precisar conferir o banco local, entre com
+`docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`
+e substitua o marcador do UUID na consulta de leitura:
+
+```sql
+SELECT id, acao, usuario_id, sessao_id, entidade_id, ocorrido_em
+FROM auditoria
+WHERE sessao_id = '<UUID>'::uuid
+  AND acao IN ('session.created', 'session.ended')
+ORDER BY ocorrido_em DESC, id DESC;
+```
+
+### Produção e revisão histórica
+
+Depois de revisar e integrar os dois PRs, publique primeiro a API, depois a
+dashboard. Substitua as refs abaixo pelas aprovadas e execute o deploy por
+serviço da T34 em `/opt/argos/argos-infra`.
+
+```bash
+bash scripts/deploy.sh api 'REF_BACKEND_APROVADA'
+bash scripts/deploy.sh dashboard 'REF_DASHBOARD_APROVADA'
+bash scripts/deploy.sh status
+```
+
+A correção usa a tabela e o registry existentes. Os únicos ajustes no `.env` são as
+refs das imagens, gerenciadas pelo script. Valide a saúde dos dois serviços. Em
+sessão de homologação autorizada, crie uma sessão e confira na API a autoria e o
+horário, depois confira o rótulo e o filtro na dashboard. Os dados históricos
+permanecem intactos. A correção se aplica a criações posteriores à implantação.
+
+**Avaliação histórica opcional, sujeita a aprovação.** No fluxo oficial, a criação
+preenche `sessoes_avaliacao.professor_id` e `criado_em` com o autor autenticado e
+o instante da criação. Esses valores permitem preparar um inventário somente
+leitura de sessões sem `session.created` e recuperar autoria e instante com
+confiança para as linhas cuja origem pelo fluxo oficial possa ser confirmada.
+Antes de propor inserir registros, é preciso validar a proveniência por versão e
+período, excluir importações ou intervenções diretas, tratar o corte de implantação
+e identificar possíveis entregas pendentes. Nome e matrícula à época não são
+recuperáveis a partir dos valores atuais do cadastro. Sem evidência de origem,
+a sessão deve permanecer sem atribuição histórica.
+
+### Propostas sujeitas a aprovação
+
+| ID e operação | Finalidade e problema operacional | Dados mínimos | Repositórios e contrato | Armazenamento e privacidade | Complexidade, prioridade e recomendação |
+| --- | --- | --- | --- | --- | --- |
+| P1 · Alterar horário-limite | Investigar extensões ou reduções da janela autorizada | Autor, sessão, horário anterior, novo horário, instante e id de evento | Backend e dashboard. Evoluir evento de sessão com compatibilidade de replay. Nova ação no catálogo | Uma linha por alteração bem-sucedida, sem dados de participantes | Baixa a média. Alta prioridade, pois altera a janela de monitoramento. Recomendada |
+| P2 · Conceder ou retirar papel de coordenação | Identificar a origem de mudanças no acesso institucional | Administrador, usuário afetado, papel, concessão ou retirada e instante | Primeiro infra/Keycloak. Backend e dashboard somente se o contrato de integração for aprovado | Poucas linhas, identificadores de contas sob acesso administrativo, sem payload do IdP | Média. Alta prioridade. Conferir a trilha nativa e a retenção antes de integrar ao ARGOS |
+| P3 · Criar, editar, copiar ou excluir presets e trocar preset da sessão | Explicar por que as regras aplicadas diferem do esperado | Autor, preset, operação, origem da cópia ou versão quando aplicável, sessão se houver e instante | Backend e dashboard. Novas ações e regras explícitas de acesso. Sem mudança no envelope | Uma linha por alteração confirmada. Guardar IDs e versões, sem copiar regras ou URLs | Média. Prioridade média. Recomendada em duas etapas, começando por troca de preset da sessão e alterações em presets compartilhados |
+| P4 · Iniciar sessão | Identificar quem abriu a janela de coleta e quando | Autor, sessão, instante e id de evento | Backend e dashboard. Acrescentar autoria ao evento com compatibilidade de replay e definir ação | Uma linha por sessão, com os mesmos dados mínimos da criação | Baixa. Prioridade média. Recomendada quando houver demanda de atribuição além do horário já registrado na sessão |
+| P5 · Distinguir cancelamento na auditoria de encerramento | Distinguir cancelamento antes do início de encerramento de uma sessão iniciada | Estado anterior, além dos campos de `session.ended` | Backend e dashboard. Detalhe opcional de `session.ended` e tratamento de históricos sem esse detalhe | Mesma linha de encerramento. Um indicador adicional | Baixa. Prioridade baixa. Recomendável se a coordenação precisar distinguir os dois casos sem abrir a sessão |
+| P6 · Revogar participação aprovada | Atribuir uma interrupção manual a quem a autorizou | Autor, sessão, participação, instante e motivo categorizado quando aprovado | Backend e dashboard. Depende da aprovação do fluxo de revogação e de seus efeitos no cliente | Uma linha por revogação. Restringir o motivo a categorias aprovadas | Alta. Prioridade baixa até existir o requisito de negócio |
+
+Operações administrativas excepcionais dependem de um fluxo definido, com autor,
+autorização e recurso registrados na origem. Qualquer mudança adicional é uma
+decisão separada desta correção.

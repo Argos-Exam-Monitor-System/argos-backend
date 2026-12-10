@@ -7,6 +7,7 @@ import br.edu.argos.participation.api.ParticipanteAprovado;
 import br.edu.argos.participation.api.ParticipanteRecusado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
 import br.edu.argos.reports.api.RelatorioSolicitado;
+import br.edu.argos.sessions.api.SessaoCriada;
 import br.edu.argos.sessions.api.SessaoEncerrada;
 import br.edu.argos.sessions.api.SessionClosure;
 import java.util.Map;
@@ -83,6 +84,20 @@ class AuditListeners {
             e.participationId(),
             Map.of("connection_id", e.connectionId()),
             e.leftAt()));
+  }
+
+  @ApplicationModuleListener
+  void on(SessaoCriada e) {
+    store.append(
+        Auditoria.forAction(
+            e.eventId(),
+            e.createdBy(),
+            e.sessionId(),
+            "session.created",
+            "session",
+            e.sessionId(),
+            Map.of(),
+            e.createdAt()));
   }
 
   @ApplicationModuleListener

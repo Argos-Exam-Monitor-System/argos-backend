@@ -8,9 +8,12 @@ import br.edu.argos.participation.api.ParticipanteAprovado;
 import br.edu.argos.participation.api.ParticipanteRecusado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
 import br.edu.argos.reports.ports.ReportQueue;
+import br.edu.argos.sessions.api.SessaoCriada;
 import br.edu.argos.sessions.api.SessaoEncerrada;
 import br.edu.argos.sessions.api.SessionClosure;
+import br.edu.argos.sessions.domain.SessionDraft;
 import br.edu.argos.sessions.usecases.CloseExpiredSessionsUseCase;
+import br.edu.argos.sessions.usecases.CreateSessionUseCase;
 import br.edu.argos.sessions.usecases.EndSessionUseCase;
 import br.edu.argos.support.ApiHttpTest;
 import br.edu.argos.support.FakeIssuer;
@@ -62,6 +65,7 @@ class AuditIntegrationTest {
   @Container static final TestDatabase POSTGRES = new TestDatabase();
 
   static final String PRESET = "ca7a1060-0000-4000-8000-000000000901";
+  static final String COORDINATOR_REGISTRATION = "00900003";
   static final Instant ORIGINAL = Instant.parse("2026-12-05T12:00:00.123456Z");
   static final AtomicInteger REGISTRATIONS = new AtomicInteger(92_000_000);
   static final HttpClient CLIENT =
@@ -72,6 +76,7 @@ class AuditIntegrationTest {
   @Autowired ApplicationEventPublisher events;
   @Autowired PlatformTransactionManager transactions;
   @Autowired IncompleteEventPublications incomplete;
+  @Autowired CreateSessionUseCase createSession;
   @Autowired EndSessionUseCase endSession;
   @Autowired CloseExpiredSessionsUseCase closeExpired;
 
@@ -98,8 +103,66 @@ class AuditIntegrationTest {
   record Fixture(
       UUID author, UUID participant, UUID session, UUID participation, UUID connection) {}
 
+  @ParameterizedTest
+  @ValueSource(strings = {"professor", "coordenador"})
+  void sessionCreationAuditsTheAuthenticatedAuthorAndIsQueryable(String role) throws Exception {
+    var subject = role.equals("professor") ? TestUsers.PROFESSOR_A : TestUsers.COORDINATOR;
+    var registration =
+        role.equals("professor") ? TestUsers.PROFESSOR_A_REGISTRATION : COORDINATOR_REGISTRATION;
+    var response = send("POST", "/api/v1/sessions", token(subject, role), sessionRequest(PRESET));
+    assertStatus(response, 201);
+    var created = json(response);
+    var sessionId = UUID.fromString(created.path("id").asString());
+    var createdAt = Instant.parse(created.path("created_at").asString());
+    var author = userId(subject);
+    awaitCount(sessionId, 1);
+
+    var row = action(sessionId, "session.created");
+    assertThat(row.get("usuario_id")).isEqualTo(author);
+    assertThat(row.get("entidade_id")).isEqualTo(sessionId);
+    assertThat(at(row)).isEqualTo(createdAt);
+    var query =
+        query(
+            "session_id="
+                + sessionId
+                + "&user_id="
+                + author
+                + "&action=session.created&session_title=sint%C3%A9tica"
+                + "&user_name=sint%C3%A9tico&from="
+                + createdAt
+                + "&to="
+                + createdAt);
+    assertThat(query.path("total_items").asInt()).isOne();
+    var entry = query.path("items").get(0);
+    assertThat(entry.path("action").asString()).isEqualTo("session.created");
+    assertThat(entry.path("entity").asString()).isEqualTo("session");
+    assertThat(entry.path("entity_id").asString()).isEqualTo(sessionId.toString());
+    assertThat(entry.path("session_title").asString()).isEqualTo(created.path("title").asString());
+    assertThat(entry.path("user_id").asString()).isEqualTo(author.toString());
+    assertThat(entry.path("user_name").asString()).isEqualTo("Usuário sintético");
+    assertThat(entry.path("user_registration").isString()).isTrue();
+    assertThat(entry.path("user_registration").asString()).isEqualTo(registration);
+    assertThat(Instant.parse(entry.path("occurred_at").asString())).isEqualTo(createdAt);
+    assertThat(entry.path("details").propertyNames()).isEmpty();
+  }
+
   @Test
-  void realEnrollmentRejectionReopeningApprovalLeaveAndSessionEndAreAudited() throws Exception {
+  void rejectedSessionRequestsLeaveNoCreationAuditOrPublication() throws Exception {
+    var before = query("action=session.created").path("total_items").asInt();
+    var publications = creationPublications();
+    var invalid = sessionRequest(UUID.randomUUID().toString());
+    assertStatus(send("POST", "/api/v1/sessions", teacher(), invalid), 422);
+    var participant = token(UUID.randomUUID().toString(), "participante");
+    var valid = sessionRequest(PRESET);
+    assertStatus(send("POST", "/api/v1/sessions", participant, valid), 403);
+    assertStatus(send("POST", "/api/v1/sessions", null, valid), 401);
+    assertTotal("action=session.created", before);
+    assertThat(creationPublications()).isEqualTo(publications);
+  }
+
+  @Test
+  void realEnrollmentRejectionReopeningApprovalLeaveSessionEndAndReportRequestAreAudited()
+      throws Exception {
     var session = createSession();
     var subject = UUID.randomUUID().toString();
     var participantToken = token(subject, "participante");
@@ -123,17 +186,26 @@ class AuditIntegrationTest {
     assertStatus(leave, 200);
     var end = send("POST", "/api/v1/sessions/" + session.id() + "/end", teacher(), null);
     assertStatus(end, 200);
-    awaitCount(session.id(), 6);
+    var report =
+        send(
+            "POST",
+            "/api/v1/sessions/" + session.id() + "/reports",
+            teacher(),
+            "{\"type\":\"general\"}");
+    assertStatus(report, 202);
+    awaitCount(session.id(), 8);
     var rows = rows(session.id());
     assertThat(rows)
         .extracting(row -> row.get("acao"))
         .containsExactlyInAnyOrder(
+            "session.created",
             "participation.requested",
             "participation.rejected",
             "participation.requested",
             "participation.approved",
             "participation.left",
-            "session.ended");
+            "session.ended",
+            "report.requested");
     var approved = action(session.id(), "participation.approved");
     assertThat(approved.get("usuario_id")).isEqualTo(teacher).isNotEqualTo(participant);
     assertThat(approved.get("entidade_id")).isEqualTo(participation);
@@ -144,6 +216,10 @@ class AuditIntegrationTest {
     assertThat(action(session.id(), "session.ended").get("usuario_id")).isEqualTo(teacher);
     assertThat(at(action(session.id(), "session.ended")))
         .isEqualTo(Instant.parse(json(end).path("ended_at").asString()));
+    var requestedReport = action(session.id(), "report.requested");
+    assertThat(requestedReport.get("entidade_id"))
+        .isEqualTo(UUID.fromString(json(report).path("id").asString()));
+    assertThat(requestedReport.get("usuario_id")).isEqualTo(teacher);
     var ingress =
         query("session_id=" + session.id() + "&action=participation.requested")
             .path("items")
@@ -158,7 +234,8 @@ class AuditIntegrationTest {
       }
       var details = json(row.get("detalhes").toString());
       assertThat(details.propertyNames())
-          .allMatch(List.of("connection_id", "late_entry", "reopened", "closure")::contains);
+          .allMatch(
+              List.of("connection_id", "late_entry", "reopened", "closure", "type")::contains);
       assertThat(row.get("detalhes").toString())
           .doesNotContain(
               participantToken,
@@ -234,14 +311,14 @@ class AuditIntegrationTest {
         Timestamp.from(deadline),
         session.id());
     closeExpired.execute(Instant.now());
-    awaitCount(session.id(), 1);
+    awaitCount(session.id(), 2);
     var row = action(session.id(), "session.ended");
     assertThat(row.get("usuario_id")).isNull();
     assertThat(row.get("entidade_id")).isEqualTo(session.id());
     assertThat(at(row)).isEqualTo(deadline);
     assertThat(json(row.get("detalhes").toString()).path("closure").asString())
         .isEqualTo("deadline");
-    var entry = query("session_id=" + session.id()).path("items").get(0);
+    var entry = query("session_id=" + session.id() + "&action=session.ended").path("items").get(0);
     assertThat(entry.has("user_name")).isFalse();
     assertThat(entry.has("user_registration")).isFalse();
     assertThat(entry.path("session_title").asString()).isEqualTo("Auditoria sintética");
@@ -293,6 +370,10 @@ class AuditIntegrationTest {
   @Test
   void producerRollbackRemovesBusinessChangeAndRegistryPublication() throws Exception {
     var session = createSession();
+    awaitCount(session.id(), 1);
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(() -> assertThat(pendingForSession(session.id())).isZero());
     var jwt =
         Jwt.withTokenValue("synthetic-test-token")
             .header("alg", "RS256")
@@ -308,13 +389,24 @@ class AuditIntegrationTest {
                 new org.springframework.security.core.authority.SimpleGrantedAuthority(
                     "ROLE_PROFESSOR"))));
     SecurityContextHolder.setContext(context);
+    UUID rolledBackCreation;
     try {
-      new TransactionTemplate(transactions)
-          .executeWithoutResult(
-              status -> {
-                endSession.execute(session.id());
-                status.setRollbackOnly();
-              });
+      rolledBackCreation =
+          new TransactionTemplate(transactions)
+              .execute(
+                  status -> {
+                    var draft =
+                        new SessionDraft(
+                            "Criação revertida",
+                            "TEST",
+                            null,
+                            Instant.now().plusSeconds(3600),
+                            UUID.fromString(PRESET));
+                    var createdId = createSession.execute(draft).details().session().id();
+                    endSession.execute(session.id());
+                    status.setRollbackOnly();
+                    return createdId;
+                  });
     } finally {
       SecurityContextHolder.clearContext();
     }
@@ -324,14 +416,18 @@ class AuditIntegrationTest {
                 String.class,
                 session.id()))
         .isEqualTo("criada");
-    assertThat(count(session.id())).isZero();
+    assertThat(rows(session.id()))
+        .extracting(row -> row.get("acao"))
+        .containsExactly("session.created");
     assertThat(pendingForSession(session.id())).isZero();
     assertThat(
             jdbc.queryForObject(
-                "SELECT count(*) FROM event_publication WHERE serialized_event LIKE ?",
+                "SELECT count(*) FROM sessoes_avaliacao WHERE id = ?",
                 Integer.class,
-                "%" + session.id() + "%"))
+                rolledBackCreation))
         .isZero();
+    assertThat(count(rolledBackCreation)).isZero();
+    assertThat(pendingForSession(rolledBackCreation)).isZero();
   }
 
   @Test
@@ -403,19 +499,24 @@ class AuditIntegrationTest {
     assertThat(count(f.session())).isOne();
   }
 
-  @Test
-  void failedListenerRemainsInRegistryAndRecoversWithItsSerializedIdentity() {
+  @ParameterizedTest
+  @ValueSource(strings = {"participation.approved", "session.created"})
+  void failedListenerRemainsInRegistryAndRecoversWithItsSerializedIdentity(String action) {
     var f = fixture();
     var missingAuthor = UUID.randomUUID();
+    var eventId = UUID.randomUUID();
     var event =
-        new ParticipanteAprovado(
-            f.participation(),
-            f.session(),
-            f.participant(),
-            f.connection(),
-            false,
-            missingAuthor,
-            ORIGINAL);
+        action.equals("session.created")
+            ? new SessaoCriada(f.session(), missingAuthor, ORIGINAL, eventId)
+            : new ParticipanteAprovado(
+                f.participation(),
+                f.session(),
+                f.participant(),
+                f.connection(),
+                false,
+                missingAuthor,
+                ORIGINAL,
+                eventId);
     publish(event);
     await()
         .atMost(Duration.ofSeconds(15))
@@ -425,23 +526,22 @@ class AuditIntegrationTest {
                         jdbc.queryForObject(
                             "SELECT status FROM event_publication WHERE serialized_event LIKE ?",
                             String.class,
-                            "%" + event.eventId() + "%"))
+                            "%" + eventId + "%"))
                     .isEqualTo("FAILED"));
     assertThat(count(f.session())).isZero();
     insertUser(missingAuthor);
     incomplete.resubmitIncompletePublications(
         ResubmissionOptions.defaults()
             .withMinAge(Duration.ZERO)
-            .withFilter(
-                publication ->
-                    publication.getEvent() instanceof ParticipanteAprovado approved
-                        && event.eventId().equals(approved.eventId())));
+            .withFilter(publication -> event.equals(publication.getEvent())));
     awaitCount(f.session(), 1);
     await()
         .atMost(Duration.ofSeconds(15))
         .untilAsserted(() -> assertThat(pendingForSession(f.session())).isZero());
-    assertThat(actionById(event.eventId()).get("usuario_id")).isEqualTo(missingAuthor);
-    assertThat(at(actionById(event.eventId()))).isEqualTo(ORIGINAL);
+    var row = actionById(eventId);
+    assertThat(row.get("acao")).isEqualTo(action);
+    assertThat(row.get("usuario_id")).isEqualTo(missingAuthor);
+    assertThat(at(row)).isEqualTo(ORIGINAL);
     publish(event);
     await()
         .atMost(Duration.ofSeconds(10))
@@ -636,7 +736,7 @@ class AuditIntegrationTest {
             teacher(),
             null),
         200);
-    awaitCount(session.id(), 2);
+    awaitCount(session.id(), 3);
     var path = "/api/v1/audit?session_id=" + session.id();
     var beforeResponse = send("GET", path, coordinator(), null);
     assertStatus(beforeResponse, 200);
@@ -652,7 +752,7 @@ class AuditIntegrationTest {
     var afterResponse = send("GET", path, coordinator(), null);
     assertStatus(afterResponse, 200);
     assertThat(json(afterResponse)).isEqualTo(before);
-    assertThat(count(session.id())).isEqualTo(2);
+    assertThat(count(session.id())).isEqualTo(3);
     var evidence = Path.of("target", "audit-evidence");
     Files.createDirectories(evidence);
     Files.writeString(evidence.resolve("nfr10-before.json"), beforeResponse.body());
@@ -733,6 +833,13 @@ class AuditIntegrationTest {
         "%" + id + "%");
   }
 
+  private int creationPublications() {
+    return jdbc.queryForObject(
+        "SELECT count(*) FROM event_publication WHERE event_type = ?",
+        Integer.class,
+        SessaoCriada.class.getName());
+  }
+
   private int count(UUID session) {
     return jdbc.queryForObject(
         "SELECT count(*) FROM auditoria WHERE sessao_id = ?", Integer.class, session);
@@ -768,20 +875,18 @@ class AuditIntegrationTest {
   }
 
   private Session createSession() throws Exception {
-    var response =
-        send(
-            "POST",
-            "/api/v1/sessions",
-            teacher(),
-            """
-        {"title":"Auditoria sintética","class_group":"TEST","deadline":"%s","preset_id":"%s"}
-        """
-                .formatted(
-                    Instant.now().plusSeconds(3600).truncatedTo(ChronoUnit.SECONDS), PRESET));
+    var response = send("POST", "/api/v1/sessions", teacher(), sessionRequest(PRESET));
     assertStatus(response, 201);
     return new Session(
         UUID.fromString(json(response).path("id").asString()),
         json(response).path("code").asString());
+  }
+
+  private static String sessionRequest(String preset) {
+    return """
+        {"title":"Auditoria sintética","class_group":"TEST","deadline":"%s","preset_id":"%s"}
+        """
+        .formatted(Instant.now().plusSeconds(3600).truncatedTo(ChronoUnit.SECONDS), preset);
   }
 
   private JsonNode enroll(Session session, String token) throws Exception {
@@ -809,9 +914,11 @@ class AuditIntegrationTest {
                     .subject(subject)
                     .claim(
                         "matricula",
-                        subject.equals(TestUsers.PROFESSOR_A)
-                            ? TestUsers.PROFESSOR_A_REGISTRATION
-                            : subject.substring(0, 12))
+                        switch (subject) {
+                          case TestUsers.PROFESSOR_A -> TestUsers.PROFESSOR_A_REGISTRATION;
+                          case TestUsers.COORDINATOR -> COORDINATOR_REGISTRATION;
+                          default -> subject.substring(0, 12);
+                        })
                     .claim("name", "Usuário sintético")
                     .claim(
                         "realm_access", Map.of("roles", List.of(role, FakeIssuer.DEFAULT_ROLES))));

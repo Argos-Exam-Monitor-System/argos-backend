@@ -246,7 +246,7 @@
       "_type": "request",
       "parentId": "grp_flow_t52",
       "name": "03 — Participante pede ingresso (201)",
-      "description": "Usa participante-1 (matrícula 90000004). Não repetir fora das etapas 03 e 05 se quiser comparar a contagem final de seis registros.",
+      "description": "Usa participante-1 (matrícula 90000004). Não repetir fora das etapas 03 e 05 se quiser comparar a contagem final de sete registros.",
       "method": "POST",
       "url": "{{ _.base_url }}/api/v1/enrollments",
       "body": {
@@ -403,8 +403,8 @@
       "_id": "req_t52_audit_original",
       "_type": "request",
       "parentId": "grp_audit_t52",
-      "name": "09 — Coordenador consulta trilha (200; seis registros)",
-      "description": "Depois das etapas 01–08, esperado: seis registros. Se o processamento ainda estiver pendente, envie novamente esta consulta. Só salva audit_id e a fotografia original quando há seis registros.",
+      "name": "09 — Coordenador consulta trilha (200; sete registros)",
+      "description": "Depois das etapas 01–08, esperado: sete registros. Se o processamento ainda estiver pendente, envie novamente esta consulta. Só salva audit_id e a fotografia original quando há sete registros.",
       "method": "GET",
       "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}",
       "body": {},
@@ -421,7 +421,7 @@
       "settingStoreCookies": false,
       "settingSendCookies": false,
       "settingFollowRedirects": "global",
-      "afterResponseScript": "if (insomnia.response.code === 200) {\n  const body = insomnia.response.json();\n  if (body.total_items === 6 && body.items.length === 6) {\n    insomnia.environment.set(\"audit_id\", body.items[0].id);\n    insomnia.environment.set(\"audit_original\", JSON.stringify(body));\n  }\n}"
+      "afterResponseScript": "if (insomnia.response.code === 200) {\n  const body = insomnia.response.json();\n  if (body.total_items === 7 && body.items.length === 7) {\n    insomnia.environment.set(\"audit_id\", body.items[0].id);\n    insomnia.environment.set(\"audit_original\", JSON.stringify(body));\n  }\n}"
     },
     {
       "_id": "req_t52_filter",
@@ -450,7 +450,7 @@
       "_id": "req_t52_period",
       "_type": "request",
       "parentId": "grp_audit_t52",
-      "name": "11 — Filtrar período (200; seis registros)",
+      "name": "11 — Filtrar período (200; sete registros)",
       "description": "",
       "method": "GET",
       "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}&from={{ _.created_at }}&to={{ _.query_to }}",
@@ -474,7 +474,7 @@
       "_id": "req_t52_page",
       "_type": "request",
       "parentId": "grp_audit_t52",
-      "name": "12 — Paginar (200; um item de seis)",
+      "name": "12 — Paginar (200; um item de sete)",
       "description": "",
       "method": "GET",
       "url": "{{ _.base_url }}/api/v1/audit?session_id={{ _.session_id }}&page=0&size=1",
@@ -689,7 +689,7 @@
       "settingStoreCookies": false,
       "settingSendCookies": false,
       "settingFollowRedirects": "global",
-      "afterResponseScript": "if (insomnia.response.code === 200) {\n  const original = insomnia.environment.get(\"audit_original\");\n  if (!original) throw new Error(\"Execute a etapa 09 até obter os seis registros antes de comparar.\");\n  function normalize(value) {\n    if (Array.isArray(value)) return value.map(normalize);\n    if (value !== null && typeof value === \"object\") return Object.fromEntries(Object.keys(value).sort().map(key => [key, normalize(value[key])]));\n    return value;\n  }\n  insomnia.test(\"Conteúdo original preservado\", () => {\n    insomnia.expect(normalize(insomnia.response.json())).to.deep.equal(normalize(JSON.parse(original)));\n  });\n}"
+      "afterResponseScript": "if (insomnia.response.code === 200) {\n  const original = insomnia.environment.get(\"audit_original\");\n  if (!original) throw new Error(\"Execute a etapa 09 até obter os sete registros antes de comparar.\");\n  function normalize(value) {\n    if (Array.isArray(value)) return value.map(normalize);\n    if (value !== null && typeof value === \"object\") return Object.fromEntries(Object.keys(value).sort().map(key => [key, normalize(value[key])]));\n    return value;\n  }\n  insomnia.test(\"Conteúdo original preservado\", () => {\n    insomnia.expect(normalize(insomnia.response.json())).to.deep.equal(normalize(JSON.parse(original)));\n  });\n}"
     }
   ]
 }

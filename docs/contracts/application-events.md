@@ -10,24 +10,24 @@ serialização persistida no registry é gerenciada pelo Modulith e não é o pa
 | `participation.api.ParticipanteAprovado` | SPEC-013 §7.5, T14; exemplo `AuditEntry` da T05 | `participation.approved` / `participation` | `approvedBy` | `approvedAt` | `eventId` |
 | `participation.api.ParticipanteRecusado` | SPEC-013 §7.5, PT-PD-09 | `participation.rejected` / `participation` | `rejectedBy` | `rejectedAt` | `eventId` |
 | `participation.api.ParticipanteSaiu` | SPEC-013 §7.6, PT-PD-05 | `participation.left` / `participation` | `participantId` | `leftAt` | `eventId` |
+| `sessions.api.SessaoCriada` | Correção da T52, RF-11 e CT-012 | `session.created` / `session` | `createdBy` | `createdAt` | `eventId` |
 | `sessions.api.SessaoEncerrada` | SPEC-011 §7.5, 011-Q-07 | `session.ended` / `session` | `endedBy`, nulo no automático | `endedAt` | `eventId` |
 | `reports.api.RelatorioSolicitado` | [Issue #22 (T27)](https://github.com/Argos-Exam-Monitor-System/argos-backend/issues/22), [api.relatorios.gerar](messaging.md#apirelatoriosgerar) | `report.requested` / `report` | `requestedBy` | `requestedAt` | `reportId` |
 
-A T52 consolida este catálogo de `action` (a coluna é VARCHAR, não enum). Não trata
-`UsuarioWindowsDivergente` como ação institucional: esse evento já alimenta o histórico
-de monitoramento em `events`. B3/B9 foram conferidas no planejamento do backend de
-01/12/2026 (PDF disponibilizado em 05/12, páginas 6–8): B9 determina auditoria por ouvintes,
-sem estabelecer um catálogo adicional de ações. Os eventos `SessaoIniciada`,
-`ParticipanteDesconectado`, `AlertaGerado` e `PrintRegistrado`, listados no desenho geral de
-B3, ainda não existem neste checkout e não são declarados por B9 como ações adicionais
-obrigatórias da T52. Nenhum listener sem contrato implementado foi inventado.
+A T52 consolida este catálogo de `action`, persistido como VARCHAR. B3 e B9 definem a
+comunicação por ouvintes e a autoria, ação, horário e sessão que compõem o registro.
+`SessaoIniciada` e `HorarioLimiteAlterado` têm outros consumidores no Modulith.
+`UsuarioWindowsDivergente` alimenta o histórico de monitoramento. A cobertura da trilha
+institucional está na [SPEC-027](../specs/027-modulo-auditoria.md#revisão-da-cobertura).
 
 ## Autoria e transação
 
 Todos os autores são `Usuarios.id`, nunca `identity_subject`, matrícula ou id enviado
-livremente pelo cliente. Os produtores de participação já resolvem o usuário no contexto
-autenticado. `EndSessionUseCase` agora usa `UserDirectory.registerCurrentUser()` antes
-de publicar `endedBy`. A tarefa automática publica autor nulo e o horário-limite original.
+livremente pelo cliente. Os produtores de participação resolvem o usuário no contexto
+autenticado. `CreateSessionUseCase` resolve o autor com `UserDirectory.registerCurrentUser()`
+e publica `SessaoCriada` após salvar a sessão e a primeira versão da blacklist.
+`EndSessionUseCase` usa o mesmo diretório para obter `endedBy`. A tarefa automática publica
+autor nulo e o horário-limite original.
 `auditoria.usuario_id` é anulável desde a V2; não se cria usuário de sistema.
 
 Cada evento é publicado na transação produtora. Os consumidores
@@ -38,9 +38,8 @@ Falhas de gravação propagam; o registry mantém a publicação falha para recu
 
 ## Identidade e compatibilidade
 
-Os quatro eventos de participação e `SessaoEncerrada` passam a transportar `UUID eventId`
-criado na origem. Os construtores públicos anteriores continuam disponíveis e geram esse
-id uma única vez. O registry serializa o id com o evento; reprocessar significa usar o
+Os quatro eventos de participação, `SessaoCriada` e `SessaoEncerrada` transportam um
+`UUID eventId` criado na origem. O registry serializa o id com o evento. Reprocessar usa o
 mesmo payload e o mesmo id, não criar um novo evento pelo construtor de origem.
 Duas ações distintas recebem ids distintos, inclusive com autor, entidade e horário iguais.
 
@@ -102,5 +101,7 @@ a paginação interna usa `Page<Auditoria>` e é convertida para o envelope HTTP
 Detalhes permitidos: `connection_id`, `late_entry`, `reopened` para ingresso;
 `connection_id`, `late_entry` para aprovação; `connection_id` para recusa/saída;
 `closure` (`teacher`/`deadline`) para encerramento; `type` e `participation_id` opcional
-para relatório. Não se copiam entidades, tokens, códigos de ingresso, situação inicial,
+para relatório. A criação persiste `detalhes = {}`. A consulta resolve o título atual,
+o nome e a matrícula no diretório, conforme o contrato de `GET /api/v1/audit`.
+Não se copiam entidades, tokens, códigos de ingresso, situação inicial,
 usuário do Windows, senhas, secrets nem requisições completas.

@@ -9,6 +9,7 @@ import br.edu.argos.participation.usecases.AuthorizeConnectionUseCase;
 import br.edu.argos.participation.usecases.LeaveParticipationUseCase;
 import br.edu.argos.participation.usecases.ListParticipationsUseCase;
 import br.edu.argos.participation.usecases.RejectParticipationUseCase;
+import br.edu.argos.participation.usecases.RemoveParticipationUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.extensions.Extension;
@@ -37,6 +38,7 @@ class ParticipationController {
   private final ApproveParticipationUseCase approve;
   private final RejectParticipationUseCase reject;
   private final LeaveParticipationUseCase leave;
+  private final RemoveParticipationUseCase remove;
   private final AuthorizeConnectionUseCase authorizeConnection;
   private final ParticipationHttpMapper mapper;
 
@@ -45,12 +47,14 @@ class ParticipationController {
       ApproveParticipationUseCase approve,
       RejectParticipationUseCase reject,
       LeaveParticipationUseCase leave,
+      RemoveParticipationUseCase remove,
       AuthorizeConnectionUseCase authorizeConnection,
       ParticipationHttpMapper mapper) {
     this.listParticipations = listParticipations;
     this.approve = approve;
     this.reject = reject;
     this.leave = leave;
+    this.remove = remove;
     this.authorizeConnection = authorizeConnection;
     this.mapper = mapper;
   }
@@ -122,6 +126,32 @@ class ParticipationController {
           @PathVariable
           UUID id) {
     return mapper.toResponse(ParticipationProblems.handle(() -> reject.execute(id)));
+  }
+
+  @PostMapping("/api/v1/participations/{id}/remove")
+  @Operation(
+      summary = "Retirar participante da sessão",
+      description =
+          "Só o professor dono. Encerra a participação aprovada e todas as conexões abertas,"
+              + " preserva o histórico e registra participant_removed com o professor responsável."
+              + " O aluno pode pedir ingresso novamente, sujeito a nova aprovação (SPEC-029).",
+      extensions =
+          @Extension(
+              properties =
+                  @ExtensionProperty(
+                      name = ContractDocs.ROLES_EXTENSION,
+                      value = ContractDocs.DASHBOARD,
+                      parseValue = true)))
+  @ApiResponse(responseCode = "200", description = "Participação encerrada, no estado ended.")
+  @ApiResponse(responseCode = "404", description = "Participação inexistente.")
+  @ApiResponse(
+      responseCode = "409",
+      description = "A participação não está aprovada ou a sessão já está finalizada.")
+  Participation removeParticipation(
+      @Parameter(description = "Id da participação.", example = Examples.PARTICIPATION_ID)
+          @PathVariable
+          UUID id) {
+    return mapper.toResponse(ParticipationProblems.handle(() -> remove.execute(id)));
   }
 
   @PostMapping("/api/v1/participations/{id}/leave")

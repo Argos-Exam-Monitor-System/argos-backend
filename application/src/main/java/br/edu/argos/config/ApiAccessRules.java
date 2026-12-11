@@ -95,6 +95,11 @@ final class ApiAccessRules {
               SessionResource.PARTICIPATION),
           session(
               POST,
+              "/api/v1/participations/{id}/remove",
+              Access.SESSION_CONDUCT,
+              SessionResource.PARTICIPATION),
+          session(
+              POST,
               "/api/v1/participations/{id}/connections/{connectionId}/authorize",
               Access.SESSION_CONDUCT,
               SessionResource.PARTICIPATION),

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import br.edu.argos.monitoring.api.AlertaAnalisado;
+import br.edu.argos.participation.api.ParticipanteRetirado;
 import br.edu.argos.participation.api.TrocaDeComputadorAutorizada;
 import br.edu.argos.participation.api.TrocaDeComputadorSolicitada;
 import br.edu.argos.realtime.ports.DashboardPublisher;
@@ -119,6 +120,28 @@ class DashboardEventListenerTest {
     listener.on(reviewed);
 
     verify(publisher).publish(session, update);
+  }
+
+  @Test
+  void removalPublishesEndedParticipationWithItsOwnKind() {
+    var event =
+        new ParticipanteRetirado(
+            UUID.randomUUID(),
+            session,
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            Instant.parse("2026-12-11T12:00:00Z"),
+            UUID.randomUUID());
+    listener.on(event);
+    verify(updates)
+        .participant(
+            ParticipantChange.REMOVED,
+            ParticipationStatus.ENDED,
+            event.participationId(),
+            event.connectionId(),
+            event.participantId(),
+            event.removedAt());
   }
 
   /** Troca pedida (T54): {@code requested} com a participação aprovada e a conexão que aguarda. */

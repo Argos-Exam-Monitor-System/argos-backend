@@ -116,6 +116,11 @@ public record Participation(
 
   /** Saída voluntária (PT-PD-05; CT-079). */
   public Participation leave(Instant now) {
+    return remove(now);
+  }
+
+  /** Encerra uma participação aprovada, preservando histórico e possibilidade de novo pedido. */
+  public Participation remove(Instant now) {
     if (status != ParticipationStatus.APPROVED) {
       throw new ParticipationConflictException(NOT_APPROVED);
     }

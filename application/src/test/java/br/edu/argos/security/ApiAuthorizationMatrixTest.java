@@ -137,6 +137,7 @@ class ApiAuthorizationMatrixTest extends ApiHttpTest {
           entry("GET /api/v1/sessions/{id}/participations", Rule.SESSION_READ),
           entry("POST /api/v1/participations/{id}/approve", Rule.SESSION_CONDUCT),
           entry("POST /api/v1/participations/{id}/reject", Rule.SESSION_CONDUCT),
+          entry("POST /api/v1/participations/{id}/remove", Rule.SESSION_CONDUCT),
           entry(
               "POST /api/v1/participations/{id}/connections/{connectionId}/authorize",
               Rule.SESSION_CONDUCT),

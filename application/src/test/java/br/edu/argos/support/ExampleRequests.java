@@ -111,7 +111,7 @@ public final class ExampleRequests {
    * e a autorização da troca usa a conexão que aguarda, porque só ela é autorizada (SPEC-028).
    */
   public static String path(String template) {
-    if (template.equals(LEAVE)) {
+    if (template.equals(LEAVE) || template.equals("/api/v1/participations/{id}/remove")) {
       return template.replace("{id}", ExampleParticipations.APPROVED.toString());
     }
     if (template.equals(HEARTBEAT)) {

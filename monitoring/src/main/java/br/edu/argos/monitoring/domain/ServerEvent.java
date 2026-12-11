@@ -25,6 +25,7 @@ public record ServerEvent(
 
   public static final String WINDOWS_USER_MISMATCH = "windows_user_mismatch";
   public static final String PARTICIPANT_LEFT = "participant_left";
+  public static final String PARTICIPANT_REMOVED = "participant_removed";
   public static final String PARTICIPANT_DISCONNECTED = "participant_disconnected";
   public static final String PARTICIPANT_RECONNECTED = "participant_reconnected";
   public static final String HMAC_KEY_REISSUED = "hmac_key_reissued";
@@ -69,6 +70,19 @@ public record ServerEvent(
         WINDOWS_USER_MISMATCH,
         EventClassification.ALERT,
         "{\"windows_user\":" + JsonString.quote(windowsUser) + "}",
+        occurredAt,
+        occurredAt);
+  }
+
+  /** Retirada pelo professor: registro distinto de saída voluntária (SPEC-029). */
+  public static ServerEvent participantRemoved(
+      UUID connectionId, UUID removedBy, Instant occurredAt) {
+    return new ServerEvent(
+        UUID.randomUUID(),
+        connectionId,
+        PARTICIPANT_REMOVED,
+        EventClassification.RECORD,
+        "{\"removed_by\":\"" + removedBy + "\"}",
         occurredAt,
         occurredAt);
   }

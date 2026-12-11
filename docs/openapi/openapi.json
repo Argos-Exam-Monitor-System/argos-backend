@@ -1911,6 +1911,118 @@
         "x-argos-roles" : [ "professor", "coordenador" ]
       }
     },
+    "/api/v1/participations/{id}/remove" : {
+      "post" : {
+        "description" : "**Papéis:** professor, coordenador.\n\nSó o professor dono. Encerra a participação aprovada e todas as conexões abertas, preserva o histórico e registra participant_removed com o professor responsável. O aluno pode pedir ingresso novamente, sujeito a nova aprovação (SPEC-029).",
+        "operationId" : "removeParticipation",
+        "parameters" : [ {
+          "description" : "Id da participação.",
+          "example" : "5a8f0c2e-1b3d-4e5f-8a9b-0c1d2e3f4a5b",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Participation"
+                }
+              }
+            },
+            "description" : "Participação encerrada, no estado ended."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "Credencial ausente, inválida ou expirada.",
+                  "instance" : "/api/v1/participations/{id}/remove",
+                  "status" : 401,
+                  "title" : "Não autenticado",
+                  "type" : "urn:argos:problem:unauthorized"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Token ausente, inválido ou expirado.",
+            "headers" : {
+              "WWW-Authenticate" : {
+                "description" : "Bearer, ou Bearer error=\"invalid_token\" quando o token é inválido ou expirado (RFC 6750).",
+                "schema" : {
+                  "type" : "string",
+                  "example" : "Bearer"
+                }
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "O papel ou a propriedade do recurso não permite esta operação.",
+                  "instance" : "/api/v1/participations/{id}/remove",
+                  "status" : 403,
+                  "title" : "Acesso negado",
+                  "type" : "urn:argos:problem:forbidden"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Papel ou propriedade do recurso não permite a operação."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "O recurso não existe ou não está visível para o usuário.",
+                  "instance" : "/api/v1/participations/{id}/remove",
+                  "status" : 404,
+                  "title" : "Recurso não encontrado",
+                  "type" : "urn:argos:problem:not-found"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Participação inexistente."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "example" : {
+                  "detail" : "A operação conflita com o estado atual do recurso.",
+                  "instance" : "/api/v1/participations/{id}/remove",
+                  "status" : 409,
+                  "title" : "Conflito de estado",
+                  "type" : "urn:argos:problem:conflict"
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A participação não está aprovada ou a sessão já está finalizada."
+          }
+        },
+        "security" : [ {
+          "bearer-jwt" : [ ]
+        } ],
+        "summary" : "Retirar participante da sessão",
+        "tags" : [ "Participations" ],
+        "x-argos-roles" : [ "professor", "coordenador" ]
+      }
+    },
     "/api/v1/presets" : {
       "get" : {
         "description" : "**Papéis:** professor, coordenador.\n\nPágina de presets de todos os autores, sem os excluídos, por nome. Qualquer professor ou coordenador usa qualquer preset (RF-09). Os filtros se somam (SPEC-030).",
@@ -5523,7 +5635,7 @@
         "type" : "string",
         "description" : "Pedido, aprovado, recusado, conectado (volta depois de desconectado ou computador novo autorizado), desconectado ou saída voluntária confirmada (PD-05 do Plano v5.6).",
         "example" : "approved",
-        "enum" : [ "requested", "approved", "rejected", "connected", "disconnected", "left" ]
+        "enum" : [ "requested", "approved", "rejected", "connected", "disconnected", "left", "removed" ]
       },
       "ParticipantMessage" : {
         "required" : [ "kind", "occurred_at", "participant", "participation_id", "status" ],

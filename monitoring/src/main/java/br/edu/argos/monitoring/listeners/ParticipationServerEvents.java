@@ -7,6 +7,7 @@ import br.edu.argos.participation.api.ChaveHmacEntregue;
 import br.edu.argos.participation.api.ConexaoSimultanea;
 import br.edu.argos.participation.api.ParticipanteDesconectado;
 import br.edu.argos.participation.api.ParticipanteReconectado;
+import br.edu.argos.participation.api.ParticipanteRetirado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
 import br.edu.argos.participation.api.SequenciaRegredida;
 import br.edu.argos.participation.api.TrocaDeComputadorAutorizada;
@@ -47,6 +48,14 @@ class ParticipationServerEvents {
   void on(ParticipanteSaiu event) {
     save(
         ServerEvent.participantLeft(event.connectionId(), event.leftAt()),
+        event.sessionId(),
+        event.participationId());
+  }
+
+  @EventListener
+  void on(ParticipanteRetirado event) {
+    save(
+        ServerEvent.participantRemoved(event.connectionId(), event.removedBy(), event.removedAt()),
         event.sessionId(),
         event.participationId());
   }

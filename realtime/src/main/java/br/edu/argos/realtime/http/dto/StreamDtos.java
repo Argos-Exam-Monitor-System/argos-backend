@@ -42,7 +42,8 @@ public final class StreamDtos {
     rejected,
     connected,
     disconnected,
-    left
+    left,
+    removed
   }
 
   @Schema(

@@ -5,6 +5,7 @@ import br.edu.argos.audit.persistence.entities.Auditoria;
 import br.edu.argos.participation.api.IngressoSolicitado;
 import br.edu.argos.participation.api.ParticipanteAprovado;
 import br.edu.argos.participation.api.ParticipanteRecusado;
+import br.edu.argos.participation.api.ParticipanteRetirado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
 import br.edu.argos.reports.api.RelatorioSolicitado;
 import br.edu.argos.sessions.api.SessaoCriada;
@@ -98,6 +99,20 @@ class AuditListeners {
             e.sessionId(),
             Map.of(),
             e.createdAt()));
+  }
+
+  @ApplicationModuleListener
+  void on(ParticipanteRetirado e) {
+    store.append(
+        Auditoria.forAction(
+            e.eventId(),
+            e.removedBy(),
+            e.sessionId(),
+            "participation.removed",
+            "participation",
+            e.participationId(),
+            Map.of("connection_id", e.connectionId()),
+            e.removedAt()));
   }
 
   @ApplicationModuleListener

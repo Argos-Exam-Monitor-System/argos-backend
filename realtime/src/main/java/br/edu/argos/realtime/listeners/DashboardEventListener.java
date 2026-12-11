@@ -8,6 +8,7 @@ import br.edu.argos.participation.api.ParticipanteAprovado;
 import br.edu.argos.participation.api.ParticipanteDesconectado;
 import br.edu.argos.participation.api.ParticipanteReconectado;
 import br.edu.argos.participation.api.ParticipanteRecusado;
+import br.edu.argos.participation.api.ParticipanteRetirado;
 import br.edu.argos.participation.api.ParticipanteSaiu;
 import br.edu.argos.participation.api.TrocaDeComputadorAutorizada;
 import br.edu.argos.participation.api.TrocaDeComputadorSolicitada;
@@ -142,6 +143,20 @@ class DashboardEventListener {
                 event.connectionId(),
                 event.participantId(),
                 event.leftAt()));
+  }
+
+  @EventListener
+  void on(ParticipanteRetirado event) {
+    dispatch(
+        event.sessionId(),
+        () ->
+            updates.participant(
+                ParticipantChange.REMOVED,
+                ParticipationStatus.ENDED,
+                event.participationId(),
+                event.connectionId(),
+                event.participantId(),
+                event.removedAt()));
   }
 
   /**

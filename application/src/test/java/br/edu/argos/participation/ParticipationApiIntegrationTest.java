@@ -634,6 +634,39 @@ class ParticipationApiIntegrationTest {
     assertThat(participationRow(id).get("encerrado_em")).isNull();
   }
 
+  @Test
+  void professorRetiraParticipanteEFechaInclusiveTrocaPendente() throws Exception {
+    var session = createSession();
+    var participant = Participant.next();
+    var enrolled = enroll(session, participant);
+    var id = enrolled.path("participation_id").asString();
+    var active = enrolled.path("connection_id").asString();
+    var path = "/api/v1/participations/" + id;
+    assertThat(send("POST", path + "/remove", professorA(), null).statusCode()).isEqualTo(409);
+    assertThat(send("POST", path + "/approve", professorA(), null).statusCode()).isEqualTo(200);
+    assertThat(send("POST", sessionPath(session, "/start"), professorA(), null).statusCode())
+        .isEqualTo(200);
+    var swap = enroll(session, participant);
+    var awaiting = swap.path("connection_id").asString();
+    assertThat(send("POST", path + "/remove", professorB(), null).statusCode()).isEqualTo(403);
+    assertThat(send("POST", path + "/remove", participant.token(), null).statusCode())
+        .isEqualTo(403);
+    var response = send("POST", path + "/remove", professorA(), null);
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    assertThat(json(response).path("status").asString()).isEqualTo("ended");
+    assertThat(connectionRow(active).get("status_conexao")).isEqualTo("encerrada");
+    assertThat(connectionRow(awaiting).get("status_conexao")).isEqualTo("encerrada");
+    assertThat(serverEvents(active, "participant_removed")).hasSize(1);
+    assertThat(serverEvents(active, "participant_left")).isEmpty();
+    assertThat(serverEvents(active, "participant_disconnected")).isEmpty();
+    assertThat(send("POST", path + "/remove", professorA(), null).statusCode()).isEqualTo(409);
+    assertThat(serverEvents(active, "participant_removed")).hasSize(1);
+    var again = enroll(session, participant);
+    assertThat(again.path("participation_id").asString()).isEqualTo(id);
+    assertThat(again.path("status").asString()).isEqualTo("pending");
+    assertThat(send("POST", path + "/approve", professorA(), null).statusCode()).isEqualTo(200);
+  }
+
   // ---------------------------------------------------------------- sem conexão aberta
 
   @Test

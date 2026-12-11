@@ -231,6 +231,49 @@ class RealtimeApiIntegrationTest {
                 && "server".equals(data.path("origin").asString()));
   }
 
+  @Test
+  void retiradaChegaAoStreamEHeartbeatInterrompeMonitoramento() throws Exception {
+    var session = api.createSession(PRESET_NO_AI);
+    var enrolled = api.enrollAndApprove(session);
+    api.start(session);
+    var owner = open(session, MonitoringApi.professorA());
+    var response =
+        api.send(
+            "POST",
+            "/api/v1/participations/" + enrolled.participationId() + "/remove",
+            MonitoringApi.professorA(),
+            null);
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    var change = owner.await("participante", data -> isKind(data, enrolled, "removed")).data();
+    assertThat(change.path("status").asString()).isEqualTo("ended");
+    var event =
+        owner
+            .await(
+                "evento",
+                data ->
+                    "participant_removed".equals(data.path("type").asString())
+                        && enrolled.connectionId().equals(data.path("connection_id").asString()))
+            .data();
+    assertThat(event.path("classification").asString()).isEqualTo("record");
+    assertThat(event.path("origin").asString()).isEqualTo("server");
+    assertThat(event.path("data").path("removed_by").asString()).isNotBlank();
+    var heartbeat = api.heartbeat(enrolled, 0, false);
+    assertThat(heartbeat.statusCode()).as(heartbeat.body()).isEqualTo(200);
+    var ended = MonitoringApi.json(heartbeat);
+    assertThat(ended.path("participation_status").asString()).isEqualTo("ended");
+    assertThat(ended.hasNonNull("hmac_key")).isFalse();
+    assertThat(ended.hasNonNull("proof_token")).isFalse();
+    var again = api.enroll(session, enrolled.participant());
+    assertThat(again.participationId()).isEqualTo(enrolled.participationId());
+    assertThat(
+            owner
+                .await("participante", data -> isKind(data, again, "requested"))
+                .data()
+                .path("status")
+                .asString())
+        .isEqualTo("pending");
+  }
+
   // ------------------------------------------------------------- alertas e registros (CT-060)
 
   @Test

@@ -74,6 +74,7 @@ class OpenApiDocumentTest {
           "GET /api/v1/sessions/{id}/participations",
           "POST /api/v1/participations/{id}/approve",
           "POST /api/v1/participations/{id}/reject",
+          "POST /api/v1/participations/{id}/remove",
           "POST /api/v1/participations/{id}/leave",
           "POST /api/v1/participations/{id}/connections/{connectionId}/authorize",
           "GET /api/v1/sessions/{id}/events",

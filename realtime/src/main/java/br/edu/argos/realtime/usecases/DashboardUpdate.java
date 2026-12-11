@@ -94,7 +94,8 @@ public sealed interface DashboardUpdate {
     REJECTED,
     CONNECTED,
     DISCONNECTED,
-    LEFT
+    LEFT,
+    REMOVED
   }
 
   enum ParticipationStatus {
